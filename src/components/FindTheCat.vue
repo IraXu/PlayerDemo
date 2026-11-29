@@ -11,7 +11,7 @@
     @click="catchCat"
   >
     <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
-      <AnimalArtwork :animal="isBear ? 'bear' : 'cat'" />
+      <AnimalArtwork :animal="isBear ? 'bear' : 'cat'" :variant="isBear ? 'cream' : 'tabby'" />
     </svg>
   </button>
 
