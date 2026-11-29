@@ -1,5 +1,5 @@
 <template>
-  <button ref="dogRef" class="dog-intruder" :class="{ busy: active, dispatched: active && !['notice', 'run'].includes(phase) }" :style="dogPosition" :disabled="active" type="button" :data-dog-style="dogStyle" :aria-label="`${dogNames[dogStyle]}，点击看猫猫遛狗，再一脚把它送飞`" @click="start">
+  <button ref="dogRef" class="dog-intruder" :class="{ busy: active, dispatched: active && !['notice', 'run'].includes(phase) }" :style="dogPosition" :disabled="active" type="button" :data-dog-style="dogStyle" :aria-label="`${dogNames[dogStyle]}，${dogStyle === 'collie' ? '点击看边牧拍按钮讨饭' : '点击看猫猫遛狗，再一脚把它送飞'}`" @click="start">
     <span :key="appearance" class="dog-hideout" aria-hidden="true">
       <span class="sneak-shadow"/>
       <span class="dog-window">
@@ -15,7 +15,7 @@
   </button>
   <Teleport to="body">
     <div v-if="active" class="dog-show" :class="[phase, { quiet: reduced }]" aria-hidden="true">
-      <div v-show="phase !== 'walk'" class="chase-cat" :style="catStyle">
+      <div v-show="phase !== 'walk' && phase !== 'collie'" class="chase-cat" :style="catStyle">
         <div class="cat-performance" :class="{ 'faces-left': dogOnLeft }"><svg viewBox="0 0 100 100" fill="none"><AnimalArtwork :speaking="phase === 'roar'"><template #face-details><path v-if="phase !== 'home'" d="m31 39 12 4m14 0 12-4" stroke="#785d5c" stroke-width="3"/><ellipse v-if="phase === 'roar'" cx="50" cy="61" rx="7" ry="6" fill="#845e64" stroke="none"/></template></AnimalArtwork></svg><svg class="kick-foot" viewBox="0 0 60 32" fill="none"><path d="M4 11Q18 5 34 9L47 6Q58 7 56 18 56 28 44 26L29 23 5 25" fill="#F3ECDD" stroke="#758697" stroke-width="2"/><path d="m45 12 3 3m-5 3 3 3" stroke="#758697" stroke-linecap="round"/></svg><span class="anger">╬</span></div>
         <span v-if="phase === 'notice'" class="notice">！发现破狗！</span>
       </div>
@@ -35,6 +35,7 @@
       <div v-if="['kick', 'roar'].includes(phase)" class="impact" :style="impactStyle"><span class="impact-ring"/><i v-for="i in 12" :key="i" :style="{ '--a': `${i * 30}deg`, '--d': `${65 + i % 3 * 24}px` }"/><b v-if="phase === 'kick'">走你！</b><span class="orbit">✦　✧　✦</span></div>
       <div v-if="phase === 'roar'" class="roar-caption" :class="{ below: captionBelow }" :style="captionStyle" role="presentation"><span>哈哈哈哈，遛完啦！</span><strong>给本喵飞<span class="caption-swash">～</span></strong></div>
     </div>
+    <CollieTheater v-if="active && phase === 'collie' && collieHome" :home="collieHome" :origin="collieOrigin" :reduced="reduced" @status="announcement = $event" @finish="finish"/>
     <div class="dog-announcement" role="status" aria-live="polite">{{ announcement }}</div>
   </Teleport>
 </template>
@@ -43,10 +44,13 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import AnimalArtwork from './AnimalArtwork.vue'
 import DogArtwork from './DogArtwork.vue'
+import CollieTheater from './CollieTheater.vue'
 import { createDogPicker, dogNames, type DogStyle } from '../companion/selection'
 import { CAT_LEASH, DOG_COLLAR, createWalkRoute, sampleWalkPair, leashPath } from '../companion/dogWalk'
 import { playYowl, unlockSoundEffects } from '../sfx'
 const props = defineProps<{ companion: { dispatch: () => DOMRect | undefined; returnHome: () => void } | null }>()
+const collieHome = ref<{ x: number; y: number; size: number } | null>(null)
+const collieOrigin = ref({ x: 0, y: 0 })
 const dogRef = ref<HTMLButtonElement>()
 const dogPosition = ref<Record<string, string>>({ visibility: 'hidden' })
 const appearance = ref(0)
@@ -116,6 +120,12 @@ function start() {
   actor = props.companion
   const home = actor.dispatch()
   if (!home) { actor.returnHome(); actor = null; return }
+  if (dogStyle.value === 'collie') {
+    collieHome.value = { x: home.left, y: home.top, size: home.width }
+    collieOrigin.value = { x: parseFloat(dogPosition.value.left!), y: parseFloat(dogPosition.value.top!) }
+    active.value = true; phase.value = 'collie'
+    return
+  }
   const dog = dogRef.value.getBoundingClientRect()
   const dogSize = dogRef.value.offsetWidth
   const dogLeft = parseFloat(dogPosition.value.left!), dogTop = parseFloat(dogPosition.value.top!)

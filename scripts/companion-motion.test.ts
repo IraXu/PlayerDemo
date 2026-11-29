@@ -1,3 +1,4 @@
+import { sampleCollie, colliePaw, COLLIE_BUTTON } from '../src/companion/collie.ts'
 import { createWalkRoute, sampleWalkRoute, sampleWalkPair, leashPath } from '../src/companion/dogWalk.ts'
 import { createScenePicker, interactionScenes, createDogPicker, dogStyles } from '../src/companion/selection.ts'
 import assert from 'node:assert/strict'
@@ -322,7 +323,7 @@ test('the dog follows behind the cat for the entire walk in both directions', ()
 })
 
 
-test('each dog round shows all three dogs once before refilling', () => {
+test('each dog round shows all four dogs once before refilling', () => {
   for (const value of [0, .2, .5, .999]) {
     const pick = createDogPicker(() => value)
     for (let round = 0; round < 100; round++) {
@@ -333,16 +334,43 @@ test('each dog round shows all three dogs once before refilling', () => {
 })
 
 test('dog draws are uniform among remaining dogs and independent from cat scenes', () => {
-  for (let first = 0; first < 3; first++) {
-    for (let second = 0; second < 2; second++) {
+  for (let first = 0; first < dogStyles.length; first++) {
+    const remaining = dogStyles.filter((_, index) => index !== first)
+    for (let second = 0; second < remaining.length; second++) {
       let draw = 0
-      const pick = createDogPicker(() => draw++ === 0 ? (first + .5) / 3 : (second + .5) / 2)
+      const pick = createDogPicker(() => draw++ === 0 ? (first + .5) / dogStyles.length : (second + .5) / remaining.length)
       assert.equal(pick(), dogStyles[first])
-      const remaining = dogStyles.filter((_, index) => index !== first)
       const scene = createScenePicker(() => 0)
       for (let i = 0; i < 10; i++) scene()
       assert.equal(pick(), remaining[second])
-      assert.equal(pick(), remaining[1 - second])
+      const rest = Array.from({ length: remaining.length - 1 }, () => pick())
+      assert.deepEqual(rest.sort(), remaining.filter((_, index) => index !== second).sort())
     }
   }
+})
+
+
+test('collie waits for the bowl to land before eating and disappears only after finishing', () => {
+  assert.equal(sampleCollie(3.5).arrival, 1)
+  assert.equal(sampleCollie(4.5).place, 1)
+  assert.equal(sampleCollie(4.5).lower, 0)
+  assert.equal(sampleCollie(5.45).eating, true)
+  assert.equal(sampleCollie(5.45).food, 1)
+  assert.equal(sampleCollie(8).food, 0)
+  assert.equal(sampleCollie(8).dogOpacity, 1)
+  assert.equal(sampleCollie(9.3).dogOpacity, 0)
+  assert.equal(sampleCollie(6, true).chew, 0)
+})
+
+
+test('collie paw lifts, presses the button surface, holds contact, then returns to its planted paw', () => {
+  const before = colliePaw(0)
+  const raised = colliePaw(.4)
+  const pressed = colliePaw(.98)
+  const held = colliePaw(1.05)
+  const returned = colliePaw(2.2)
+  assert.ok(raised.y < before.y, 'paw visibly lifts before reaching')
+  assert.deepEqual({ x: pressed.x, y: pressed.y }, COLLIE_BUTTON)
+  assert.deepEqual({ x: held.x, y: held.y }, COLLIE_BUTTON)
+  assert.ok(returned.y > held.y, 'paw lowers back to the floor after tapping')
 })
