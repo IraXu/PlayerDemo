@@ -10,7 +10,7 @@ const CAT_FORTUNES: Fortune[] = [
   { level: '大吉', line: '今天适合被猫踩一脚，也适合什么都不做。', todo: '给自己倒一杯温水。' },
   { level: '中吉', line: '慢一点没关系，猫猫也是睡醒了才伸懒腰的。', todo: '站起来伸一个长长的懒腰。' },
   { level: '小吉', line: '你不需要一直有用，发会儿呆也很好。', todo: '看窗外三分钟，什么都不想。' },
-  { level: '吉', line: '今天的好运藏在很小的东西里，比如一声猫叫。', todo: '认真听一次身边的声音。' },
+  { level: '吉', line: '今天的好运藏在很小的东西里，比如听到一声猫叫。', todo: '认真听一次身边的声音。' },
   { level: '平', line: '如果今天有点累，就把肩膀放下来。', todo: '深呼吸三次，慢慢吐气。' },
   { level: '大吉', line: '猫猫已经把阳光留了一块给你。', todo: '去有光的地方站一会儿。' },
   { level: '中吉', line: '想不明白的事，可以先放在猫爪上。', todo: '把一件烦心事写在纸上，折起来。' },
@@ -44,22 +44,26 @@ const BEAR_FORTUNES: Fortune[] = [
   { level: '中吉', line: '你可以随时回来，小熊都在这儿。', todo: '累了就关掉页面，去好好休息。' },
 ]
 
-function pad(value: number) {
-  return String(value).padStart(2, '0')
+/** 本地日期对应的天数序号，同一天恒定 */
+function dayIndex(date: Date) {
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000)
 }
 
-/** 用日期做种子，保证同一天看到的是同一支签 */
-function hash(value: string) {
-  let result = 2166136261
-  for (let i = 0; i < value.length; i++) {
-    result ^= value.charCodeAt(i)
-    result = Math.imul(result, 16777619)
-  }
-  return result >>> 0
+function gcd(a: number, b: number): number {
+  return b === 0 ? a : gcd(b, a % b)
+}
+
+/** 与签文总数互质的步长，逐日推进时一整轮内不会重复 */
+function stepFor(length: number) {
+  let step = Math.max(1, Math.min(5, length - 1))
+  while (step > 1 && gcd(step, length) !== 1) step -= 1
+  return step
 }
 
 export function fortuneFor(theme: ThemeName, date = new Date()): Fortune {
-  const key = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${theme}`
   const list = theme === 'bear' ? BEAR_FORTUNES : CAT_FORTUNES
-  return list[hash(key) % list.length]
+  // 主题之间错开半轮，切换主题时不会读到同一句
+  const offset = theme === 'bear' ? Math.floor(list.length / 2) : 0
+  const index = (dayIndex(date) * stepFor(list.length) + offset) % list.length
+  return list[index]
 }
