@@ -21,7 +21,7 @@ const CAT_FORTUNES: Fortune[] = [
   { level: '中吉', line: '猫猫在你脚边翻了个身，把今天的好运也翻了出来。', todo: '慢下来，喝口咖啡，享受悠闲时光。' },
   { level: '小吉', line: '有些答案会自己走过来，像猫悄悄跳上你的膝盖。', todo: '把问题留到明天再想。' },
   { level: '吉', line: '今天的风很轻，适合像猫一样慢慢走。', todo: '走一段不带目的的路。' },
-  { level: '平', line: '什么都不发生，也是一种好运，就像猫睡了一整天。', todo: '安静地坐一会儿。' },
+  { level: '平', line: '今天就算什么都没完成，猫猫也不会少喜欢你一点。', todo: '给自己留一段不被打扰的时间。' },
   { level: '中吉', line: '你可以随时回来，猫猫都在这儿。', todo: '累了就关掉页面，去好好休息。' },
   { level: '大吉', line: '今天会有人像摸猫头一样，轻轻地对你好。', todo: '接受别人的一句关心。' },
   { level: '大吉', line: '猫猫偷偷把最后一块小鱼干留在了你的口袋里。', todo: '检查一下口袋，给自己一个小惊喜。' },
@@ -94,7 +94,16 @@ function stepFor(length: number) {
   return step
 }
 
+/** 12 月 1 日：猫咪和狐狸在一起满十二个月的纪念签，只在当天出现。 */
+const CAT_ANNIVERSARY: Fortune = {
+  level: '大吉',
+  line: '十二月一号，是狐狸和猫猫在一起的第十二个月啦～',
+  todo: '和猫猫，安静地庆祝一会儿。',
+}
+
 export function fortuneFor(theme: ThemeName, date = new Date()): Fortune {
+  // 纪念日固定送这一支，不参与轮换，其他日子不会抽到
+  if (theme === 'cat' && date.getMonth() === 11 && date.getDate() === 1) return CAT_ANNIVERSARY
   const list = theme === 'bear' ? BEAR_FORTUNES : CAT_FORTUNES
   // 主题之间错开半轮，切换主题时不会读到同一句
   const offset = theme === 'bear' ? Math.floor(list.length / 2) : 0
