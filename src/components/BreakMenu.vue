@@ -23,6 +23,7 @@
         </g>
         <path d="M3 39h46" stroke="#C5D5DF" stroke-width="1.2" stroke-linecap="round"/>
       </svg>
+      <span class="cafe-tip" aria-hidden="true">猫咖</span>
       <i v-if="searching && !found" class="trigger-dot" aria-label="找猫中"></i>
     </button>
     <dialog id="break-sheet" ref="sheet" class="break-sheet" aria-labelledby="break-title" @cancel.prevent="closeMenu" @close="onClosed" @click="onBackdropClick">
@@ -94,11 +95,16 @@ onBeforeUnmount(closeMenu)
 <style scoped>
 .break-menu{position:fixed;right:20px;bottom:calc(52px + env(safe-area-inset-bottom));z-index:20;color:#809AAD}
 .break-menu[hidden]{display:none}
-.break-trigger{position:relative;display:grid;place-items:center;width:56px;height:48px;padding:2px 4px 0;border:0;border-radius:9px;background:none;font-family:inherit;cursor:pointer;transition:background .2s}
+.break-trigger{position:relative;display:grid;place-items:center;width:58px;height:50px;padding:2px 4px 0;border:0;border-radius:12px;background:none;font-family:inherit;cursor:pointer;transition:background .2s,transform .15s}
 .cafe-art{display:block;width:100%;height:100%;overflow:visible}
 .cafe-items{transform-origin:50% 100%;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
 @media(hover:hover){.break-trigger:hover{background:#F1F5F0}.break-trigger:hover .cafe-items{transform:translateY(-2px)}}
+.break-trigger:active{transform:scale(.96)}
 .break-trigger:active .cafe-items{transform:translateY(0)}
+.cafe-tip{position:absolute;right:calc(100% + 6px);top:50%;transform:translate(5px,-50%);padding:5px 9px;border:1px solid #D8E3E7;border-radius:999px;background:#FAFBF7;color:#7896AA;font-size:10px;line-height:1;letter-spacing:.04em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.cafe-tip::after{content:'';position:absolute;right:-4px;top:50%;width:7px;height:7px;margin-top:-3.5px;background:#FAFBF7;border-top:1px solid #D8E3E7;border-right:1px solid #D8E3E7;transform:rotate(45deg)}
+@media(hover:hover){.break-trigger:hover .cafe-tip{opacity:1;transform:translate(0,-50%)}}
+.break-trigger:focus-visible .cafe-tip{opacity:1;transform:translate(0,-50%)}
 .steam{transform-box:fill-box;transform-origin:50% 100%}
 .steam-a{animation:steamRise 3.4s ease-out infinite}
 .steam-b{animation:steamRise 3.4s ease-out -1.1s infinite}
@@ -106,7 +112,7 @@ onBeforeUnmount(closeMenu)
 .steam-d{animation:steamRise 3.6s ease-out -1.8s infinite}
 /* 触屏没有悬停：小场景轻轻起伏一下，提示可以点开 */
 @media(hover:none){.cafe-items{animation:cafeBob 6s ease-in-out infinite}.break-trigger:active .cafe-items{animation:none;transform:translateY(1px)}}
-.trigger-dot{position:absolute;right:4px;top:2px;width:5px;height:5px;border-radius:50%;background:#86A791}
+.trigger-dot{position:absolute;right:4px;top:2px;width:5px;height:5px;border-radius:50%;background:#86A791;animation:dotPulse 2.2s ease-in-out infinite}
 .break-sheet{position:fixed;inset:auto 24px 128px auto;transform-origin:100% 100%;margin:0;width:300px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:20px 14px 12px;border:1px solid #D8E3E7;border-radius:16px;background:#FAFBF7;color:#617E91;box-shadow:none;overscroll-behavior:contain}
 .break-sheet::backdrop{background:rgb(41 63 76 / .17)}
 .break-sheet[open]{animation:breakOpen .2s ease-out}
@@ -134,6 +140,7 @@ onBeforeUnmount(closeMenu)
 @keyframes breakOpen{from{opacity:0;transform:translateY(7px) rotate(-1.2deg)}to{opacity:1;transform:translateY(0) rotate(0)}}
 @keyframes steamRise{0%{opacity:0;transform:translateY(3px) scaleY(.5)}28%{opacity:.85}60%,100%{opacity:0;transform:translateY(-3.5px) scaleY(1.15)}}
 @keyframes cafeBob{0%,86%,100%{transform:none}92%{transform:translateY(-1.5px)}96%{transform:translateY(0)}}
+@keyframes dotPulse{0%,100%{box-shadow:0 0 0 0 #86A7914D}55%{box-shadow:0 0 0 4px #86A79100}}
 @media(max-width:720px){.break-menu{right:14px;bottom:calc(52px + env(safe-area-inset-bottom))}.break-trigger{width:60px;height:50px}.break-sheet{inset:auto auto calc(12px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:420px;max-height:calc(100dvh - 24px - env(safe-area-inset-bottom));padding:21px 14px 14px;border-radius:19px}.break-sheet[open]{animation:sheetOpen .22s ease-out}.sheet-header{padding-bottom:16px}.break-tool{min-height:60px;padding-inline:13px;gap:16px}.tool-copy strong{font-size:13px}}
 @keyframes sheetOpen{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

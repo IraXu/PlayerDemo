@@ -10,8 +10,8 @@
     >
       <svg class="settings-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M3.5 8.5h3.8M11.7 8.5h8.8M3.5 15.5h.8M8.7 15.5h11.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-        <circle cx="9.5" cy="8.5" r="2.2" stroke="currentColor" stroke-width="1.6"/>
-        <circle cx="6.5" cy="15.5" r="2.2" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="9.5" cy="8.5" r="2.1" fill="currentColor"/>
+        <circle cx="6.5" cy="15.5" r="2.1" fill="currentColor"/>
       </svg>
     </button>
 
@@ -178,10 +178,11 @@ onBeforeUnmount(() => {
 })
 </script>
 <style scoped>
-.settings-entry{display:inline-flex;align-items:center;flex:none}
-.settings-btn{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:9px;background:#edf2f4;color:#7f9caf;cursor:pointer;transition:background .18s,color .18s}
-.settings-icon{display:block;width:15px;height:15px}
-@media(hover:hover){.settings-btn:hover{background:#e3edf2;color:#557b93}}
+.settings-entry{display:inline-flex;align-items:center;flex:none;padding-left:10px;border-left:1px solid #e3ebef}
+.settings-btn{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:transparent;color:#8ea5b5;cursor:pointer;transition:background .18s,color .18s}
+.settings-icon{display:block;width:16px;height:16px}
+@media(hover:hover){.settings-btn:hover{background:#edf3f6;color:#567c93}}
+.settings-btn:active{background:#e3edf2}
 .settings-btn:focus-visible{outline:2px solid #9fbfd5;outline-offset:2px}
 
 .settings-panel{display:grid;gap:12px;text-align:left}
@@ -252,8 +253,9 @@ onBeforeUnmount(() => {
   .settings-done{flex:1 1 auto!important}
 }
 @media(max-width:720px){
-  .settings-btn{width:24px;height:24px;border-radius:8px}
-  .settings-icon{width:14px;height:14px}
+  .settings-entry{padding-left:0;border-left:0}
+  .settings-btn{width:26px;height:26px}
+  .settings-icon{width:15px;height:15px}
 }
 @media(prefers-reduced-motion:reduce){
   .settings-btn,.scene-card,.dog-card,.interval-segments button{transition:none}

@@ -60,7 +60,7 @@ export function createScenePicker(random: () => number = () => Math.random()) {
 export const dogStyles = ['cream', 'husky', 'stubborn', 'collie'] as const
 export type DogStyle = typeof dogStyles[number]
 export const dogNames: Record<DogStyle, string> = {
-  cream: '奶油垂耳狗', husky: '灰白哈士奇', stubborn: '犟种柴犬', collie: '聪明边牧',
+  cream: '奶油垂耳狗', husky: '灰白哈士奇', stubborn: '犟种柴犬', collie: '西卡船长',
 }
 
 export type DogChoice = 'random' | DogStyle
