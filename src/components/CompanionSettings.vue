@@ -214,7 +214,7 @@ onBeforeUnmount(() => {
 .scene-card.active{border-color:#b9d5e4;background:#eef6fa;color:#527b94}
 .scene-card.active .scene-check{background:#7fa6bd;border-color:#7fa6bd;color:#fff}
 
-.dog-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.dog-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
 .dog-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 3px 8px;border:1px solid #e4edf2;border-radius:9px;background:#fff;color:#7c94a5;text-align:center;font:inherit;transition:background .16s,border-color .16s,color .16s}
 .dog-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#f1f6f8;overflow:hidden;transition:background .16s}
 .dog-avatar>svg{display:block;width:100%;height:100%}

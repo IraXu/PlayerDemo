@@ -323,7 +323,7 @@ test('the dog follows behind the cat for the entire walk in both directions', ()
 })
 
 
-test('each dog round shows all four dogs once before refilling', () => {
+test('each dog round shows all dogs once before refilling', () => {
   for (const value of [0, .2, .5, .999]) {
     const pick = createDogRound(() => value)
     for (let round = 0; round < 100; round++) {
@@ -337,7 +337,7 @@ test('a pinned dog is consumed from the round, so switching back to random does 
   const pick = createDogRound(() => 0)
   assert.equal(pick('cream'), 'cream')
   assert.equal(pick('husky'), 'husky')
-  assert.deepEqual([pick(), pick()], ['stubborn', 'collie'])
+  assert.deepEqual([pick(), pick(), pick()], ['stubborn', 'collie', 'wolf'])
   assert.equal(pick(), 'cream')
 })
 

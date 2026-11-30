@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/minify-player.mjs",
     "preview": "vite preview",
     "test:companion": "node --experimental-strip-types --test scripts/companion-motion.test.ts scripts/check-companion-report.cjs"
   },
@@ -15,6 +15,7 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@vitejs/plugin-vue": "^6.0.11",
+    "rolldown": "1.2.19",
     "typescript": "^7.0.2",
     "vite": "^8.3.8"
   }

@@ -57,10 +57,10 @@ export function createScenePicker(random: () => number = () => Math.random()) {
   return createRoundPicker(interactionScenes, random)
 }
 
-export const dogStyles = ['cream', 'husky', 'stubborn', 'collie'] as const
+export const dogStyles = ['cream', 'husky', 'stubborn', 'collie', 'wolf'] as const
 export type DogStyle = typeof dogStyles[number]
 export const dogNames: Record<DogStyle, string> = {
-  cream: '奶油垂耳狗', husky: '好像娇娇', stubborn: '犟种柴犬', collie: '西卡船长',
+  cream: '奶油垂耳狗', husky: '好像娇娇', stubborn: '犟种柴犬', collie: '西卡船长', wolf: '灰太狼',
 }
 
 export type DogChoice = 'random' | DogStyle
@@ -76,6 +76,7 @@ export const dogOptions: readonly DogOption[] = [
   { id: 'husky', label: dogNames.husky },
   { id: 'stubborn', label: dogNames.stubborn },
   { id: 'collie', label: dogNames.collie },
+  { id: 'wolf', label: dogNames.wolf },
 ]
 
 /** 被赶走之后，隔多久再来探头。 */
