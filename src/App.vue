@@ -193,8 +193,8 @@
     </transition>
 
     <BreakMenu :searching="huntSearching" :found="huntFound" :immersive="fullActive" @action="onBreakAction" />
-    <CompanionCat ref="companionRef" />
-    <DogIntruder v-if="!isBear && !fullActive" :companion="companionRef" />
+    <CompanionCat v-if="theaterEnabled" ref="companionRef" />
+    <DogIntruder v-if="!isBear && !fullActive && theaterEnabled" :companion="companionRef" />
   </div>
 </template>
 
@@ -238,6 +238,7 @@ import AnimalArtwork from './components/AnimalArtwork.vue'
 import CompanionCat from './components/CompanionCat.vue'
 import CompanionSettings from './components/CompanionSettings.vue'
 import DogIntruder from './components/DogIntruder.vue'
+import { theaterEnabled } from './companion/settings'
 const companionRef = ref<InstanceType<typeof CompanionCat> | null>(null)
 import DailyFortune from './components/DailyFortune.vue'
 import FindTheCat from './components/FindTheCat.vue'

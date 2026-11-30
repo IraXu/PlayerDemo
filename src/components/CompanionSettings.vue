@@ -17,11 +17,6 @@
 
     <Modal v-model:open="open" title="小设置" :width="520">
       <div class="settings-panel">
-        <div class="settings-intro">
-          <span class="settings-kicker">THE LITTLE CONTROL ROOM</span>
-          <p>给小猫挑一出戏，给小狗定一下来访的节奏。</p>
-        </div>
-
         <section class="settings-card">
           <div class="settings-tabs" role="group" aria-label="设置分类">
             <button class="settings-tab" :class="{ active: activeTab === 'cat' }" type="button" :aria-pressed="activeTab === 'cat'" @click="activeTab = 'cat'">
@@ -42,28 +37,83 @@
             </button>
           </div>
 
-          <div class="settings-caption">
-            <p>{{ activeTab === 'cat' ? '点左下角的小猫时，演哪一出。' : '谁来探头，多久来一次。' }}</p>
-            <span class="settings-current">{{ activeTab === 'cat' ? currentScene : currentDog }}</span>
-          </div>
+          <div v-if="activeTab === 'cat'" class="feature-panel">
+            <div class="feature-head">
+              <div class="feature-copy">
+                <span class="feature-kicker">CAT THEATER</span>
+                <strong>小剧场</strong>
+                <small>{{ theaterEnabled ? '点小猫时，演一出给你看' : '已关闭，小猫会暂时躲起来' }}</small>
+              </div>
+              <button
+                class="feature-power"
+                :class="{ on: theaterEnabled }"
+                type="button"
+                role="switch"
+                :aria-checked="theaterEnabled"
+                :aria-label="theaterEnabled ? '关闭小剧场' : '开启小剧场'"
+                @click="toggleTheater"
+              >
+                <span class="power-track"><span class="power-knob"/></span>
+                <span class="power-text">{{ theaterEnabled ? '关闭' : '开启' }}</span>
+              </button>
+            </div>
 
-          <div v-if="activeTab === 'cat'" class="scene-grid" role="group" aria-label="选择小剧场">
             <button
-              v-for="scene in sceneCards"
-              :key="scene.id"
-              class="scene-card"
-              :class="[`tone-${scene.tone}`, { active: sceneChoice === scene.id, random: scene.id === 'random' }]"
+              class="scene-random"
+              :class="{ active: sceneChoice === 'random', locked: !theaterEnabled }"
               type="button"
-              :aria-pressed="sceneChoice === scene.id"
-              @click="setSceneChoice(scene.id)"
+              :aria-pressed="sceneChoice === 'random'"
+              @click="chooseScene('random')"
             >
-              <span class="scene-seal" aria-hidden="true">{{ scene.seal }}</span>
-              <span class="scene-copy"><strong>{{ scene.label }}</strong><small>{{ scene.short }}</small></span>
+              <span class="scene-seal" :class="`tone-${randomScene.tone}`" aria-hidden="true">{{ randomScene.seal }}</span>
+              <span class="scene-copy"><strong>{{ randomScene.label }}</strong><small>{{ randomScene.short }}</small></span>
               <span class="scene-check" aria-hidden="true">✓</span>
             </button>
+
+            <div
+              class="scene-grid"
+              :class="{ locked: !theaterEnabled }"
+              role="group"
+              :aria-label="theaterEnabled ? '选择小剧场' : '选择小剧场，选择后自动开启'"
+            >
+              <button
+                v-for="scene in sceneCards"
+                :key="scene.id"
+                class="scene-card"
+                :class="{ active: sceneChoice === scene.id }"
+                type="button"
+                :aria-pressed="sceneChoice === scene.id"
+                @click="chooseScene(scene.id)"
+              >
+                <span class="scene-seal" :class="`tone-${scene.tone}`" aria-hidden="true">{{ scene.seal }}</span>
+                <span class="scene-copy"><strong>{{ scene.label }}</strong><small>{{ scene.short }}</small></span>
+                <span class="scene-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+            <p class="scene-more">持续更新中...</p>
           </div>
-          <template v-else>
-            <div class="dog-grid" role="group" aria-label="指定狗狗">
+          <div v-else class="feature-panel">
+            <div class="feature-head">
+              <div class="feature-copy">
+                <span class="feature-kicker">DOG VISITS</span>
+                <strong>狗狗来访</strong>
+                <small>{{ !theaterEnabled ? '小剧场关闭时，小狗暂时不会来' : dogEnabled ? '偶尔来探头，逗它一下' : '已关闭，小狗不会再来' }}</small>
+              </div>
+              <button
+                class="feature-power"
+                :class="{ on: dogEnabled }"
+                type="button"
+                role="switch"
+                :aria-checked="dogEnabled"
+                :aria-label="dogEnabled ? '关闭狗狗来访' : '开启狗狗来访'"
+                @click="toggleDogs"
+              >
+                <span class="power-track"><span class="power-knob"/></span>
+                <span class="power-text">{{ dogEnabled ? '关闭' : '开启' }}</span>
+              </button>
+            </div>
+
+            <div class="dog-grid" :class="{ locked: !dogEnabled }" role="group" :aria-label="dogEnabled ? '指定狗狗' : '指定狗狗，选择后自动开启'">
               <button
                 v-for="option in dogOptions"
                 :key="option.id"
@@ -71,7 +121,7 @@
                 :class="{ active: dogChoice === option.id }"
                 type="button"
                 :aria-pressed="dogChoice === option.id"
-                @click="setDogChoice(option.id)"
+                @click="chooseDog(option.id)"
               >
                 <span class="dog-avatar">
                   <svg v-if="option.id === 'random'" class="dog-shuffle" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -84,8 +134,9 @@
                 <span class="dog-check" aria-hidden="true">✓</span>
               </button>
             </div>
-            <div class="interval-block">
-              <div class="interval-head"><span>出现间隔</span><small>{{ intervalHint }}</small></div>
+
+            <div class="interval-block" :class="{ locked: !dogEnabled }">
+              <div class="interval-head"><span>出现间隔</span><small>被赶走后再出现</small></div>
               <div class="interval-segments" role="group" aria-label="狗狗出现间隔">
                 <button
                   v-for="option in dogIntervalOptions"
@@ -93,14 +144,13 @@
                   :class="{ active: dogInterval === option.value }"
                   type="button"
                   :aria-pressed="dogInterval === option.value"
+                  :disabled="!dogEnabled"
                   @click="setDogInterval(option.value)"
                 >{{ option.label }}</button>
               </div>
             </div>
-          </template>
+          </div>
         </section>
-
-        <p class="settings-note" :class="{ flash: note }" role="status" aria-live="polite">{{ note || defaultNote }}</p>
       </div>
       <template #footer>
         <Button class="settings-reset" @click="resetDefaults">恢复默认</Button>
@@ -110,65 +160,58 @@
   </div>
 </template>
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { ref } from 'vue'
 import { Button, Modal } from '../ui'
 import DogArtwork from './DogArtwork.vue'
 import {
   dogIntervalOptions,
   dogOptions,
+  randomSceneOption,
   sceneOptions,
+  type DogChoice,
   type SceneChoice,
 } from '../companion/selection'
 import {
   dogChoice,
+  dogEnabled,
   dogInterval,
   sceneChoice,
   setDogChoice,
+  setDogEnabled,
   setDogInterval,
   setSceneChoice,
+  setTheaterEnabled,
+  theaterEnabled,
 } from '../companion/settings'
 
 const open = ref(false)
 const activeTab = ref<'cat' | 'dog'>('cat')
-// 每一出的印章字、简短说明和颜色倾向，只影响设置面板的展示。
-const sceneMeta: Record<SceneChoice, { seal: string; short: string; tone: 'blue' | 'rose' | 'plum' }> = {
-  random: { seal: '随', short: '每轮都会演到', tone: 'blue' },
-  pet: { seal: '摸', short: '听它打呼噜', tone: 'rose' },
-  nuzzle: { seal: '蹭', short: '靠过来贴贴', tone: 'rose' },
-  bite: { seal: '咬', short: '轻轻咬一口', tone: 'blue' },
-  grape: { seal: '葡', short: '是葡萄味哎', tone: 'plum' },
-  coffee: { seal: '冰', short: '喝口冰的', tone: 'blue' },
-  cry: { seal: '哭', short: '抱一会儿', tone: 'rose' },
+// 场景的展示信息集中在 selection.ts，新增剧目时这里不用再改。
+const randomScene = randomSceneOption
+const sceneCards = sceneOptions.filter((option) => option.id !== 'random')
+
+function toggleTheater() {
+  setTheaterEnabled(!theaterEnabled.value)
 }
-const sceneCards = sceneOptions.map((option) => ({ ...option, ...sceneMeta[option.id] }))
-
-const currentScene = computed(() => sceneOptions.find((option) => option.id === sceneChoice.value)?.label ?? '随机轮换')
-const currentDog = computed(() => dogOptions.find((option) => option.id === dogChoice.value)?.label ?? '随机')
-const intervalHint = computed(() => {
-  const option = dogIntervalOptions.find((item) => item.value === dogInterval.value)
-  return option && option.value > 0 ? `被赶走后 ${option.label}再来` : '被赶走后马上再来'
-})
-
-const defaultNote = '正在表演的小猫和小狗不会被打断，下一次出场时按新设置来。'
-const note = ref('')
-let noteTimer: ReturnType<typeof setTimeout> | null = null
-function flashNote(text: string) {
-  note.value = text
-  if (noteTimer) clearTimeout(noteTimer)
-  noteTimer = setTimeout(() => {
-    note.value = ''
-    noteTimer = null
-  }, 1800)
+function toggleDogs() {
+  setDogEnabled(!dogEnabled.value)
+}
+function chooseScene(id: SceneChoice) {
+  // 关闭状态下点任一剧目，顺手把功能打开，少一步操作。
+  if (!theaterEnabled.value) setTheaterEnabled(true)
+  setSceneChoice(id)
+}
+function chooseDog(id: DogChoice) {
+  if (!dogEnabled.value) setDogEnabled(true)
+  setDogChoice(id)
 }
 function resetDefaults() {
+  setTheaterEnabled(true)
   setSceneChoice('random')
+  setDogEnabled(true)
   setDogChoice('random')
   setDogInterval(0)
-  flashNote('已经恢复成默认设置')
 }
-onBeforeUnmount(() => {
-  if (noteTimer) clearTimeout(noteTimer)
-})
 </script>
 <style scoped>
 /* 入口：沿用页头的排版语言，细分隔线 + 细图标 + 文字，安静但不隐身 */
@@ -181,9 +224,6 @@ onBeforeUnmount(() => {
 .settings-btn:focus-visible{outline:2px solid #9fbfd5;outline-offset:2px}
 
 .settings-panel{display:grid;gap:12px;text-align:left}
-.settings-intro{padding:0 3px 1px}
-.settings-kicker{display:block;font-size:8px;letter-spacing:.14em;color:#a0b1b9}
-.settings-intro p{margin:6px 0 0;font-size:11px;line-height:1.8;color:#8ba2b1}
 
 .settings-card{padding:12px 13px 14px;border:1px solid #e2ebf0;border-radius:12px;background:#fbfcf9}
 .settings-tabs{display:flex;gap:3px;padding:3px;border:1px solid #e2ebf0;border-radius:10px;background:#f2f7f9;overflow-x:auto;scrollbar-width:none}
@@ -194,27 +234,48 @@ onBeforeUnmount(() => {
 @media(hover:hover){.settings-tab:hover{color:#5d7f94}}
 .settings-tab.active{background:#fff;color:#54798f;box-shadow:0 1px 2px #56748a14}
 .settings-tab:focus-visible{outline:2px solid #9fbfd5;outline-offset:2px}
-.settings-caption{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:11px 2px 9px}
-.settings-caption p{margin:0;font-size:10px;line-height:1.5;color:#9db0bc}
-.settings-current{flex:none;max-width:122px;padding:3px 8px;border:1px solid #dde8ee;border-radius:999px;background:#f4f9fb;color:#7e9caf;font-size:9.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.scene-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.scene-card{position:relative;display:flex;align-items:center;gap:8px;min-height:50px;padding:7px 22px 7px 9px;border:1px solid #e4edf2;border-radius:9px;background:#fff;color:#7c94a5;text-align:left;font:inherit;transition:background .16s,border-color .16s,color .16s}
-.scene-card.random{grid-column:1/-1}
+.feature-panel{display:grid;gap:9px;margin-top:11px}
+.feature-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px}
+.feature-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.feature-kicker{font-size:8px;letter-spacing:.15em;color:#a0b2bc}
+.feature-copy strong{font-size:12.5px;font-weight:500;line-height:1.4;color:#5d7c8f}
+.feature-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9.8px;line-height:1.5;color:#8499a7}
+.feature-power{flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 2px;border:0;border-radius:8px;background:transparent;color:#8aa2b1;font:10px/1 inherit;cursor:pointer;transition:color .16s}
+.power-track{position:relative;width:36px;height:20px;border-radius:999px;background:#d5e1e8;transition:background .2s}
+.power-knob{position:absolute;left:2.5px;top:2.5px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #4f6b7a3d;transition:transform .22s cubic-bezier(.3,1.3,.4,1)}
+.feature-power.on .power-track{background:#6f9fb7}
+.feature-power.on .power-knob{transform:translateX(16px)}
+.power-text{min-width:22px;text-align:left;color:#8fa6b4;transition:color .16s}
+.feature-power.on .power-text{color:#5f8499}
+.feature-power:focus-visible{outline:2px solid #9fbfd5;outline-offset:3px}
+@media(hover:hover){.feature-power:hover{color:#5d7f94}}
+
+.scene-random{position:relative;display:flex;align-items:center;gap:9px;width:100%;min-height:46px;padding:7px 22px 7px 9px;border:1px solid #e4edf2;border-radius:11px;background:#fff;color:#7c94a5;text-align:left;font:inherit;transition:background .16s,border-color .16s,color .16s,box-shadow .16s}
+.scene-random.locked{opacity:.55}
+.scene-random.active{border-color:#b9d5e4;background:#eef6fa;color:#527b94;box-shadow:0 2px 8px #7fa6bd1a}
+.scene-random.active .scene-check{background:#7fa6bd;border-color:#7fa6bd;color:#fff}
+.scene-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:7px;max-height:252px;overflow-y:auto;overscroll-behavior:contain;padding:1px 3px 1px 1px;scrollbar-width:thin;scrollbar-color:#cddde6 transparent}
+.scene-grid.locked{opacity:.55}
+.scene-grid::-webkit-scrollbar{width:6px}
+.scene-grid::-webkit-scrollbar-thumb{border-radius:999px;background:#d6e3ea}
+.scene-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:78px;padding:9px 22px 8px 9px;border:1px solid #e4edf2;border-radius:11px;background:#fff;color:#7c94a5;text-align:left;font:inherit;transition:background .16s,border-color .16s,color .16s,box-shadow .16s}
 .scene-seal{flex:none;display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:#edf4f8;color:#7b9cb1;font-size:13px;line-height:1}
-.scene-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.scene-copy{display:flex;flex-direction:column;gap:2px;min-width:0;width:100%}
 .scene-copy strong,.scene-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.scene-copy strong{font-size:11.5px;font-weight:400;line-height:1.4;color:inherit}
-.scene-copy small{font-size:9.5px;line-height:1.4;color:#a3b4bf}
+.scene-copy strong{font-size:11.5px;font-weight:500;line-height:1.4;color:inherit}
+.scene-copy small{font-size:9.6px;line-height:1.4;color:#92a5b1}
 .scene-check,.dog-check{position:absolute;right:7px;top:7px;display:grid;place-items:center;width:14px;height:14px;border:1px solid #dce7ed;border-radius:50%;background:#fbfcf9;color:transparent;font-size:8px;line-height:1}
 .tone-rose .scene-seal{background:#f7f0f1;color:#a98d98}
 .tone-plum .scene-seal{background:#f4eef6;color:#9582a4}
-@media(hover:hover){.scene-card:hover{background:#f4f9fb;border-color:#cfdfe9}}
-.scene-card:focus-visible,.dog-card:focus-visible,.interval-segments button:focus-visible{outline:2px solid #9fbfd5;outline-offset:2px}
-.scene-card.active{border-color:#b9d5e4;background:#eef6fa;color:#527b94}
+@media(hover:hover){.scene-card:hover,.scene-random:hover{background:#f4f9fb;border-color:#cfdfe9}}
+.scene-card:focus-visible,.scene-random:focus-visible,.dog-card:focus-visible,.interval-segments button:focus-visible{outline:2px solid #9fbfd5;outline-offset:2px}
+.scene-card.active{border-color:#b9d5e4;background:#eef6fa;color:#527b94;box-shadow:0 2px 8px #7fa6bd1a}
 .scene-card.active .scene-check{background:#7fa6bd;border-color:#7fa6bd;color:#fff}
+.scene-more{margin:0;text-align:center;font-size:9.3px;line-height:1.6;color:#98a9b4}
 
 .dog-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.dog-grid.locked{opacity:.55}
 .dog-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 3px 8px;border:1px solid #e4edf2;border-radius:9px;background:#fff;color:#7c94a5;text-align:center;font:inherit;transition:background .16s,border-color .16s,color .16s}
 .dog-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#f1f6f8;overflow:hidden;transition:background .16s}
 .dog-avatar>svg{display:block;width:100%;height:100%}
@@ -227,6 +288,7 @@ onBeforeUnmount(() => {
 .dog-card.active .dog-check{background:#7fa6bd;border-color:#7fa6bd;color:#fff}
 
 .interval-block{margin-top:12px;padding-top:11px;border-top:1px dashed #e3ecf1}
+.interval-block.locked{opacity:.55}
 .interval-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
 .interval-head>span{font-size:10.5px;color:#7d97a8}
 .interval-head small{font-size:9.5px;line-height:1.5;color:#a3b4bf;text-align:right}
@@ -234,9 +296,7 @@ onBeforeUnmount(() => {
 .interval-segments button{padding:7px 2px;border:0;border-radius:6px;background:transparent;color:#8ba1b1;font:10px/1.2 inherit;cursor:pointer;transition:background .16s,color .16s,box-shadow .16s}
 @media(hover:hover){.interval-segments button:hover{color:#5d7f94}}
 .interval-segments button.active{background:#fff;color:#54798f;box-shadow:0 1px 2px #56748a14}
-
-.settings-note{margin:0;padding:0 4px;text-align:center;font-size:10px;line-height:1.7;color:#9cafbb;transition:color .2s}
-.settings-note.flash{color:#6f8f7d}
+.interval-segments button:disabled{opacity:.5;cursor:not-allowed}
 
 .settings-reset{flex:0 0 auto!important;min-height:42px;padding-inline:14px;border-color:transparent!important;background:transparent!important;color:#93a9b7!important}
 .settings-done{flex:0 0 132px!important;min-height:42px;margin-left:auto}
@@ -244,9 +304,9 @@ onBeforeUnmount(() => {
 @media(max-width:520px){
   .settings-card{padding:11px 10px 12px}
   .settings-tab{min-height:33px;font-size:10.5px}
-  .settings-caption{margin:10px 1px 8px}
-  .scene-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .scene-card{min-height:50px;padding-right:20px}
+  .feature-head{padding:0 1px}
+  .scene-grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));max-height:232px}
+  .scene-card{min-height:76px;padding-right:20px}
   .scene-copy strong{font-size:11px}
   .dog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .dog-avatar{width:44px;height:44px}
@@ -259,6 +319,6 @@ onBeforeUnmount(() => {
   .settings-icon{width:13px;height:13px}
 }
 @media(prefers-reduced-motion:reduce){
-  .settings-btn,.settings-icon,.scene-card,.dog-card,.interval-segments button{transition:none}
+  .settings-btn,.settings-icon,.feature-power,.power-track,.power-knob,.scene-card,.dog-card,.interval-segments button{transition:none}
 }
 </style>

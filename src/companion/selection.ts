@@ -9,16 +9,31 @@ export interface SceneOption {
   id: SceneChoice
   label: string
   desc: string
+  short: string
+  seal: string
+  tone: 'blue' | 'rose' | 'plum'
+}
+
+/**
+ * 每出戏的展示信息集中在这里。
+ * 新增场景时只需补一条，设置面板会自动排进网格，不需要再改 UI。
+ */
+const scenePresentation: Record<TheaterScene, Omit<SceneOption, 'id'>> = {
+  pet: { label: '摸摸', desc: '只给猫猫摸摸，听它打小呼噜', short: '听它打小呼噜', seal: '摸', tone: 'rose' },
+  nuzzle: { label: '狐狸蹭蹭', desc: '小狐狸跑过来，和猫猫贴贴', short: '靠过来贴贴', seal: '蹭', tone: 'rose' },
+  bite: { label: '狐狸扑咬', desc: '轻轻咬一口，不疼的', short: '轻轻咬一口', seal: '咬', tone: 'blue' },
+  grape: { label: '葡萄味', desc: '一颗葡萄滚下来，是葡萄味哎', short: '是葡萄味哎', seal: '葡', tone: 'plum' },
+  coffee: { label: '冰咖啡', desc: '狐狸渴了，必须喝口冰的了！', short: '喝口冰的', seal: '冰', tone: 'blue' },
+  cry: { label: '抱抱小哭猫', desc: '猫猫抱着狐狸，哭一小会儿', short: '抱一会儿', seal: '哭', tone: 'rose' },
+}
+
+export const randomSceneOption: SceneOption = {
+  id: 'random', label: '随机轮换', desc: '每一出都会演到，不偏袒任何一位主角', short: '每轮不重样', seal: '随', tone: 'blue',
 }
 
 export const sceneOptions: readonly SceneOption[] = [
-  { id: 'random', label: '随机轮换', desc: '每一出都会演到，不偏袒任何一位主角' },
-  { id: 'pet', label: '摸摸', desc: '只给猫猫摸摸，听它打小呼噜' },
-  { id: 'nuzzle', label: '狐狸蹭蹭', desc: '小狐狸跑过来，和猫猫贴贴' },
-  { id: 'bite', label: '狐狸扑咬', desc: '轻轻咬一口，不疼的' },
-  { id: 'grape', label: '葡萄味', desc: '一颗葡萄滚下来，是葡萄味哎' },
-  { id: 'coffee', label: '冰咖啡', desc: '狐狸渴了，必须喝口冰的了！' },
-  { id: 'cry', label: '抱抱小哭猫', desc: '猫猫抱着狐狸，哭一小会儿' },
+  randomSceneOption,
+  ...interactionScenes.map((id) => ({ id, ...scenePresentation[id] })),
 ]
 
 const SCENE_CHOICE_KEY = 'cat-theater-choice'
@@ -42,6 +57,33 @@ export function saveSceneChoice(choice: SceneChoice) {
   } catch {
     /* 隐私模式下忽略 */
   }
+}
+
+const THEATER_ENABLED_KEY = 'cat-theater-enabled'
+
+/** 功能开关默认开启；只有明确存过 '0' 才算关闭。 */
+function readEnabled(key: string) {
+  try {
+    return localStorage.getItem(key) !== '0'
+  } catch {
+    return true
+  }
+}
+
+function writeEnabled(key: string, enabled: boolean) {
+  try {
+    localStorage.setItem(key, enabled ? '1' : '0')
+  } catch {
+    /* 隐私模式下忽略 */
+  }
+}
+
+export function loadTheaterEnabled() {
+  return readEnabled(THEATER_ENABLED_KEY)
+}
+
+export function saveTheaterEnabled(enabled: boolean) {
+  writeEnabled(THEATER_ENABLED_KEY, enabled)
 }
 
 /** Draw uniformly without replacement, then start a fresh round. */
@@ -90,6 +132,7 @@ export type DogInterval = typeof dogIntervalOptions[number]['value']
 
 const DOG_CHOICE_KEY = 'dog-choice'
 const DOG_INTERVAL_KEY = 'dog-respawn-interval'
+const DOG_ENABLED_KEY = 'dog-visits-enabled'
 
 export function loadDogChoice(): DogChoice {
   try {
@@ -125,6 +168,14 @@ export function saveDogInterval(interval: DogInterval) {
   } catch {
     /* 隐私模式下忽略 */
   }
+}
+
+export function loadDogEnabled() {
+  return readEnabled(DOG_ENABLED_KEY)
+}
+
+export function saveDogEnabled(enabled: boolean) {
+  writeEnabled(DOG_ENABLED_KEY, enabled)
 }
 
 /** 一轮之内每只狗只出现一次；指定某只时也会占掉它在本轮的名额。 */

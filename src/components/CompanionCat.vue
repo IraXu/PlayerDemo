@@ -95,7 +95,7 @@ import AnimalArtwork from './AnimalArtwork.vue'
 import CompanionTheater from './CompanionTheater.vue'
 import type { TheaterScene } from '../companion/motion'
 import { createScenePicker } from '../companion/selection'
-import { sceneChoice } from '../companion/settings'
+import { sceneChoice, theaterEnabled } from '../companion/settings'
 import { copy, isBear } from '../theme'
 
 type Mode = 'sniff' | 'sit' | 'walk' | 'sleep' | 'happy' | 'speak' | 'nuzzle' | 'bite'
@@ -753,6 +753,8 @@ function onCatClick() {
   }
   // 小剧场播放中不打断
   if (scene.value !== 'none') return
+  // 关闭小剧场后不再演出；未读留言和长按信箱不受影响。
+  if (!theaterEnabled.value) return
   // 小熊日还是原来的摸摸
   if (isBear.value) {
     reportInteraction('摸摸')

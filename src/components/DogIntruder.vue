@@ -50,7 +50,7 @@ import AnimalArtwork from './AnimalArtwork.vue'
 import DogArtwork from './DogArtwork.vue'
 import CollieTheater from './CollieTheater.vue'
 import { createDogRound, dogNames, type DogStyle } from '../companion/selection'
-import { dogChoice, dogInterval } from '../companion/settings'
+import { dogChoice, dogEnabled, dogInterval } from '../companion/settings'
 import { CAT_LEASH, DOG_COLLAR, createWalkRoute, sampleWalkPair, leashPath } from '../companion/dogWalk'
 import { playYip, playYowl, unlockSoundEffects } from '../sfx'
 const props = defineProps<{ companion: { dispatch: () => DOMRect | undefined; returnHome: () => void } | null }>()
@@ -69,6 +69,7 @@ let waiting = false
 let respawnTimer: ReturnType<typeof setTimeout> | null = null
 let lastSpot: { x: number; y: number } | null = null
 function appear(chooseDog = true) {
+  if (!dogEnabled.value) return
   clearRespawn()
   waiting = false
   const size = window.innerWidth <= 600 ? 57 : 66
@@ -94,6 +95,11 @@ function clearRespawn() {
 }
 function waitForNextVisit() {
   clearRespawn()
+  if (!dogEnabled.value) {
+    waiting = false
+    dogPosition.value = { ...dogPosition.value, visibility: 'hidden' }
+    return
+  }
   waiting = true
   dogPosition.value = { ...dogPosition.value, visibility: 'hidden' }
   if (!dogInterval.value) { appear(); return }
@@ -294,13 +300,13 @@ function start() {
 }
 // 指定某只狗时，正在探头的那只会立刻换过来；表演中不打断。
 watch(dogChoice, (choice) => {
-  if (choice === 'random' || active.value || waiting) return
+  if (!dogEnabled.value || choice === 'random' || active.value || waiting) return
   dogStyle.value = pickDog(choice)
   appearance.value++
 })
 // 改间隔时，如果正等着下一趟，就按新时长重新计时。
 watch(dogInterval, (value) => {
-  if (!waiting || active.value) return
+  if (!dogEnabled.value || !waiting || active.value) return
   clearRespawn()
   if (!value) { appear(); return }
   respawnTimer = setTimeout(() => {
@@ -308,8 +314,21 @@ watch(dogInterval, (value) => {
     appear()
   }, value)
 })
+// 关闭来访时不打断正在表演的小狗；表演结束或正在探头时会安静退场。
+watch(dogEnabled, (enabled) => {
+  if (enabled) {
+    if (!active.value && !waiting) appear()
+    return
+  }
+  clearRespawn()
+  waiting = false
+  if (!active.value) dogPosition.value = { ...dogPosition.value, visibility: 'hidden' }
+})
 
-onMounted(() => { appear(); window.addEventListener('resize', onResize) })
+onMounted(() => {
+  if (dogEnabled.value) appear()
+  window.addEventListener('resize', onResize)
+})
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
   clearRespawn()

@@ -1,27 +1,57 @@
 <template>
   <aside id="breaks" class="break-menu" :hidden="immersive" aria-label="猫咖">
     <button ref="trigger" class="break-trigger" type="button" title="猫咖 · 来坐一会儿" aria-label="猫咖 · 来坐一会儿" aria-haspopup="dialog" :aria-expanded="opened" aria-controls="break-sheet" @click="openMenu">
-      <svg class="cafe-art" viewBox="0 0 52 44" fill="none" aria-hidden="true">
-        <g class="cafe-items" stroke="#86A0B1" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <g stroke="#9DB8C9" stroke-width="1.4" fill="none">
-            <path class="steam steam-a" d="M21.8 12.6q-2.2-2 0-4t0-3.6"/>
-            <path class="steam steam-b" d="M26.2 12.2q-2-1.8 0-3.6t0-3.2"/>
-            <path class="steam steam-c" d="M30.6 12.8q-2.2-2 0-4t0-3.4"/>
+      <svg class="cafe-art" viewBox="0 0 60 56" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="cafe-window-light" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#F9EDD2"/>
+            <stop offset="1" stop-color="#E9D2AA"/>
+          </linearGradient>
+          <clipPath id="cafe-awning-stripes">
+            <path d="M8 15C22 11 38 11 52 15L52 21C38 25 22 25 8 21Z"/>
+          </clipPath>
+        </defs>
+        <g class="cafe-items" stroke="#809AAD" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+          <!-- 小店与暖光橱窗：猫才是主角，咖啡只是窗台上的小道具 -->
+          <ellipse cx="30" cy="50.4" rx="19" ry="2.2" fill="#C7D6DF" stroke="none" opacity=".45"/>
+          <path d="M11 21.5h38V49H11Z" fill="#FBFBF5"/>
+          <path d="M8 15C22 11 38 11 52 15L52 21C38 25 22 25 8 21Z" fill="#A6BECE"/>
+          <g clip-path="url(#cafe-awning-stripes)" stroke="none" fill="#FBFBF5" opacity=".92">
+            <path d="M14 9h5v18h-5z"/>
+            <path d="M24 8h5v20h-5z"/>
+            <path d="M34 8h5v20h-5z"/>
+            <path d="M44 9h5v18h-5z"/>
           </g>
-          <!-- 猫耳咖啡杯 -->
-          <path d="m15.6 17.8-1.4-4.8 5.2 2.6M32.4 17.8l1.4-4.8-5.2 2.6" fill="#FAFBF7"/>
-          <path d="M14.2 17.6h19.6v8.6c0 5.2-4.4 8.6-9.8 8.6s-9.8-3.4-9.8-8.6Z" fill="#FAFBF7"/>
-          <ellipse cx="24" cy="17.6" rx="9.8" ry="2.5" fill="#E7EFE7"/>
-          <path d="M34.2 20.4c3.4.1 5.2 1.9 5.2 4.3s-1.8 4.2-5.2 4.4" fill="none" stroke-width="1.6"/>
-          <!-- 拉花小猫脸 -->
-          <path d="M20.4 22.8q1 1.3 2 0M25.6 22.8q1 1.3 2 0" fill="none" stroke-width="1.2"/>
-          <path d="m23.2 25.2 1.6-.2-1 1.3Z" fill="#C9B7A4" stroke="none"/>
-          <path d="M22.6 27.4q1.4 1.2 2.8 0" fill="none" stroke-width="1.2"/>
-          <path d="m17.2 24.2-2.2-.7M17.2 25.8h-2.4M30.8 24.2l2.2-.7M30.8 25.8h2.4" fill="none" stroke="#AFC3CF" stroke-width="1"/>
-          <!-- 碟子 -->
-          <ellipse cx="24" cy="35.6" rx="11.4" ry="2.1" fill="#F4F2E8" stroke="#A9C0CE" stroke-width="1.2"/>
+          <path d="M8 15C22 11 38 11 52 15L52 21C38 25 22 25 8 21Z"/>
+
+          <rect x="15" y="26" width="21.5" height="16" rx="2.4" fill="url(#cafe-window-light)"/>
+          <path d="M15 40.4h21.5" stroke-width="1.1"/>
+
+          <!-- 窗台上打盹的小猫 -->
+          <path d="M19.4 40.3c0-1.2 1.3-2 3-2h7.2c1.7 0 3 .8 3 2Z" fill="#D9B9B2" stroke="none"/>
+          <g stroke="none" fill="#748791">
+            <ellipse cx="26.4" cy="38.2" rx="5.6" ry="3"/>
+            <circle cx="21.8" cy="36.4" r="2.3"/>
+            <path d="m20.2 34.7-.7-1.6 1.8.7ZM23.4 34.5l.7-1.5-1.8.6Z"/>
+            <g class="cafe-tail"><path d="M31.1 39.7c1.6.4 2.4-.6 2.2-1.8-.1-.7-.5-1-.6-1.5" fill="none" stroke="#748791" stroke-width="1.3"/></g>
+          </g>
+          <g stroke="#F9EDD2" stroke-width=".55" fill="none" stroke-linecap="round">
+            <path d="M20.7 36.3q.5.5 1 0M22.9 36.3q.5.5 1 0"/>
+          </g>
+
+          <!-- 咖啡只是小道具 -->
+          <path d="M32.4 37.7h3.4v2.1a1.7 1.7 0 0 1-3.4 0Z" fill="#FBFBF5" stroke-width="1"/>
+          <path d="M35.8 38.2c1.1 0 1.5.6 1.1 1.2" fill="none" stroke-width="1"/>
+          <path class="cafe-steam" d="M34 36.3q-.7-.9 0-1.8t0-1.6" stroke="#A6BECE" stroke-width=".9"/>
+
+          <path d="M39.5 29.4h8.6V49h-8.6Z" fill="#DDE9EF"/>
+          <circle cx="43.8" cy="34.6" r="1.5" fill="url(#cafe-window-light)" stroke-width="1"/>
+          <circle cx="46.5" cy="40.2" r=".65" fill="#809AAD" stroke="none"/>
+
+          <path d="M11 21.5h38" stroke="#C9D8E1" stroke-width="1"/>
+          <path d="M8 49h44" stroke="#B9CDD8" stroke-width="1.2"/>
+          <path d="M38.8 49h9.8v2.2H38.8Z" fill="#C9D9C9" stroke-width="1"/>
         </g>
-        <path d="M3 39h46" stroke="#C5D5DF" stroke-width="1.2" stroke-linecap="round"/>
       </svg>
       <span class="cafe-tip" aria-hidden="true">猫咖</span>
       <i v-if="searching && !found" class="trigger-dot" aria-label="找猫中"></i>
@@ -95,7 +125,7 @@ onBeforeUnmount(closeMenu)
 <style scoped>
 .break-menu{position:fixed;right:20px;bottom:calc(52px + env(safe-area-inset-bottom));z-index:20;color:#809AAD}
 .break-menu[hidden]{display:none}
-.break-trigger{position:relative;display:grid;place-items:center;width:58px;height:50px;padding:2px 4px 0;border:0;border-radius:12px;background:none;font-family:inherit;cursor:pointer;transition:background .2s,transform .15s}
+.break-trigger{position:relative;display:grid;place-items:center;width:60px;height:54px;padding:1px 3px 0;border:0;border-radius:12px;background:none;font-family:inherit;cursor:pointer;transition:background .2s,transform .15s}
 .cafe-art{display:block;width:100%;height:100%;overflow:visible}
 .cafe-items{transform-origin:50% 100%;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
 @media(hover:hover){.break-trigger:hover{background:#F1F5F0}.break-trigger:hover .cafe-items{transform:translateY(-2px)}}
@@ -105,11 +135,9 @@ onBeforeUnmount(closeMenu)
 .cafe-tip::after{content:'';position:absolute;right:-4px;top:50%;width:7px;height:7px;margin-top:-3.5px;background:#FAFBF7;border-top:1px solid #D8E3E7;border-right:1px solid #D8E3E7;transform:rotate(45deg)}
 @media(hover:hover){.break-trigger:hover .cafe-tip{opacity:1;transform:translate(0,-50%)}}
 .break-trigger:focus-visible .cafe-tip{opacity:1;transform:translate(0,-50%)}
-.steam{transform-box:fill-box;transform-origin:50% 100%}
-.steam-a{animation:steamRise 3.4s ease-out infinite}
-.steam-b{animation:steamRise 3.4s ease-out -1.1s infinite}
-.steam-c{animation:steamRise 3.6s ease-out -.4s infinite}
-.steam-d{animation:steamRise 3.6s ease-out -1.8s infinite}
+.cafe-steam{transform-box:fill-box;transform-origin:50% 100%;animation:steamRise 3.6s ease-out infinite}
+.cafe-tail{transform-box:fill-box;transform-origin:0 60%}
+@media(hover:hover){.break-trigger:hover .cafe-tail{animation:cafeTail 1.8s ease-in-out infinite}}
 /* 触屏没有悬停：小场景轻轻起伏一下，提示可以点开 */
 @media(hover:none){.cafe-items{animation:cafeBob 6s ease-in-out infinite}.break-trigger:active .cafe-items{animation:none;transform:translateY(1px)}}
 .trigger-dot{position:absolute;right:4px;top:2px;width:5px;height:5px;border-radius:50%;background:#86A791;animation:dotPulse 2.2s ease-in-out infinite}
@@ -139,9 +167,10 @@ onBeforeUnmount(closeMenu)
 .search-dot{position:absolute;left:32px;top:10px;width:4px;height:4px;border-radius:50%;background:#88A995}
 @keyframes breakOpen{from{opacity:0;transform:translateY(7px) rotate(-1.2deg)}to{opacity:1;transform:translateY(0) rotate(0)}}
 @keyframes steamRise{0%{opacity:0;transform:translateY(3px) scaleY(.5)}28%{opacity:.85}60%,100%{opacity:0;transform:translateY(-3.5px) scaleY(1.15)}}
+@keyframes cafeTail{0%,100%{transform:rotate(0)}50%{transform:rotate(7deg)}}
 @keyframes cafeBob{0%,86%,100%{transform:none}92%{transform:translateY(-1.5px)}96%{transform:translateY(0)}}
 @keyframes dotPulse{0%,100%{box-shadow:0 0 0 0 #86A7914D}55%{box-shadow:0 0 0 4px #86A79100}}
-@media(max-width:720px){.break-menu{right:14px;bottom:calc(52px + env(safe-area-inset-bottom))}.break-trigger{width:60px;height:50px}.break-sheet{inset:auto auto calc(12px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:420px;max-height:calc(100dvh - 24px - env(safe-area-inset-bottom));padding:21px 14px 14px;border-radius:19px}.break-sheet[open]{animation:sheetOpen .22s ease-out}.sheet-header{padding-bottom:16px}.break-tool{min-height:60px;padding-inline:13px;gap:16px}.tool-copy strong{font-size:13px}}
+@media(max-width:720px){.break-menu{right:14px;bottom:calc(52px + env(safe-area-inset-bottom))}.break-trigger{width:62px;height:54px}.break-sheet{inset:auto auto calc(12px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:420px;max-height:calc(100dvh - 24px - env(safe-area-inset-bottom));padding:21px 14px 14px;border-radius:19px}.break-sheet[open]{animation:sheetOpen .22s ease-out}.sheet-header{padding-bottom:16px}.break-tool{min-height:60px;padding-inline:13px;gap:16px}.tool-copy strong{font-size:13px}}
 @keyframes sheetOpen{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
