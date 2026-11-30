@@ -50,3 +50,7 @@
 @media(hover:hover){.page-cat:hover{opacity:.85}.page-cat:not(.revealed):hover .cat-mascot{right:-23px;rotate:-82deg}}
 @media(max-width:720px){.page-cat{right:0;width:44px;height:54px;top:6px}.page-cat .cat-mascot{width:58px;height:58px;right:-35px}.page-cat.revealed{transform:none}.page-cat.revealed .cat-mascot{right:8px}}
 @media(prefers-reduced-motion:reduce){.page-cat,.page-cat .cat-mascot{transition:none}}
+
+/* 站名旁边的小设置入口，和页头保持同一行。 */
+.wordmark-group{display:flex;align-items:center;gap:12px;min-width:0}
+@media(max-width:720px){.wordmark-group{gap:9px}}

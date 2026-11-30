@@ -4,7 +4,8 @@
     :class="{ immersive: pseudoFullscreen || isFullscreen, touch: touchMode, 'bear-day': isBear, teasing: teasing }"
   >
     <header class="site-header">
-      <a class="wordmark" href="#office" aria-label="回到十七的逗猫室"><span class="wordmark-icon">
+      <div class="wordmark-group">
+        <a class="wordmark" href="#office" aria-label="回到十七的逗猫室"><span class="wordmark-icon">
         <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
           <path d="M8 15 7.5 7.5Q7.5 6 9 7l6 4.5a19 19 0 0 1 6 0L27 7q1.5-1 1.5.5L28 15c5 12-1 16-10 16S3 27 8 15Z" fill="#F3ECDD" stroke="#7896AA" stroke-width="1.4" stroke-linejoin="round"/>
           <path d="m10 10 .5 5 3-2M26 10l-.5 5-3-2" fill="#DCB9B7"/>
@@ -14,6 +15,8 @@
           <path d="m17 12 .5 3m2-3-.5 3" stroke="#C5B7A2" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
       </span><span>十七的逗猫室<small>THE EVERYDAY OFFICE</small></span></a>
+      <CompanionSettings />
+      </div>
       <span class="header-date">{{ officeDate }} <span>宜 · 来逗猫</span></span>
       <button class="page-cat" :class="{ revealed: eggRevealed }" type="button" aria-label="打开隐藏彩蛋" @click="openEgg">
         <svg class="cat-mascot" viewBox="0 0 120 110" fill="none" aria-hidden="true"><AnimalArtwork :animal="isBear ? 'bear' : 'cat'" :pink="!isBear" transform="translate(10 3)" /></svg>
@@ -233,6 +236,7 @@ import QuietWindow from './components/QuietWindow.vue'
 import TeaseEffects from './components/TeaseEffects.vue'
 import AnimalArtwork from './components/AnimalArtwork.vue'
 import CompanionCat from './components/CompanionCat.vue'
+import CompanionSettings from './components/CompanionSettings.vue'
 import DogIntruder from './components/DogIntruder.vue'
 const companionRef = ref<InstanceType<typeof CompanionCat> | null>(null)
 import DailyFortune from './components/DailyFortune.vue'

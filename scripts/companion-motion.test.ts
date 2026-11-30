@@ -1,6 +1,6 @@
 import { sampleCollie, colliePaw, COLLIE_BUTTON } from '../src/companion/collie.ts'
 import { createWalkRoute, sampleWalkRoute, sampleWalkPair, leashPath } from '../src/companion/dogWalk.ts'
-import { createScenePicker, interactionScenes, createDogPicker, dogStyles } from '../src/companion/selection.ts'
+import { createScenePicker, interactionScenes, createDogRound, dogStyles } from '../src/companion/selection.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { catBitePoint, cues, durations, foxMouth, sampleScene } from '../src/companion/motion.ts'
@@ -325,7 +325,7 @@ test('the dog follows behind the cat for the entire walk in both directions', ()
 
 test('each dog round shows all four dogs once before refilling', () => {
   for (const value of [0, .2, .5, .999]) {
-    const pick = createDogPicker(() => value)
+    const pick = createDogRound(() => value)
     for (let round = 0; round < 100; round++) {
       const dogs = Array.from({ length: dogStyles.length }, () => pick())
       assert.deepEqual([...dogs].sort(), [...dogStyles].sort())
@@ -333,12 +333,20 @@ test('each dog round shows all four dogs once before refilling', () => {
   }
 })
 
+test('a pinned dog is consumed from the round, so switching back to random does not repeat it', () => {
+  const pick = createDogRound(() => 0)
+  assert.equal(pick('cream'), 'cream')
+  assert.equal(pick('husky'), 'husky')
+  assert.deepEqual([pick(), pick()], ['stubborn', 'collie'])
+  assert.equal(pick(), 'cream')
+})
+
 test('dog draws are uniform among remaining dogs and independent from cat scenes', () => {
   for (let first = 0; first < dogStyles.length; first++) {
     const remaining = dogStyles.filter((_, index) => index !== first)
     for (let second = 0; second < remaining.length; second++) {
       let draw = 0
-      const pick = createDogPicker(() => draw++ === 0 ? (first + .5) / dogStyles.length : (second + .5) / remaining.length)
+      const pick = createDogRound(() => draw++ === 0 ? (first + .5) / dogStyles.length : (second + .5) / remaining.length)
       assert.equal(pick(), dogStyles[first])
       const scene = createScenePicker(() => 0)
       for (let i = 0; i < 10; i++) scene()

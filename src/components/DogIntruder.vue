@@ -41,14 +41,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AnimalArtwork from './AnimalArtwork.vue'
 import DogArtwork from './DogArtwork.vue'
 import CollieTheater from './CollieTheater.vue'
-import { createDogPicker, dogNames, type DogStyle } from '../companion/selection'
+import { createDogRound, dogNames, type DogStyle } from '../companion/selection'
+import { dogChoice, dogInterval } from '../companion/settings'
 import { CAT_LEASH, DOG_COLLAR, createWalkRoute, sampleWalkPair, leashPath } from '../companion/dogWalk'
 import { playYowl, unlockSoundEffects } from '../sfx'
 const props = defineProps<{ companion: { dispatch: () => DOMRect | undefined; returnHome: () => void } | null }>()
+// 一轮之内不重复；放在组件外，进出全屏重新挂载也不会重置这一轮。
+const pickDog = createDogRound()
 const collieHome = ref<{ x: number; y: number; size: number } | null>(null)
 const collieOrigin = ref({ x: 0, y: 0 })
 const collieDog = ref(66)
@@ -56,9 +59,12 @@ const dogRef = ref<HTMLButtonElement>()
 const dogPosition = ref<Record<string, string>>({ visibility: 'hidden' })
 const appearance = ref(0)
 const dogStyle = ref<DogStyle>('cream')
-const pickDog = createDogPicker()
+let waiting = false
+let respawnTimer: ReturnType<typeof setTimeout> | null = null
 let lastSpot: { x: number; y: number } | null = null
 function appear(chooseDog = true) {
+  clearRespawn()
+  waiting = false
   const size = window.innerWidth <= 600 ? 57 : 66
   const minX = Math.min(96, Math.max(12, window.innerWidth - size - 24))
   const maxX = Math.max(minX, window.innerWidth - size - 24)
@@ -73,10 +79,24 @@ function appear(chooseDog = true) {
   lastSpot = spot
   dogPosition.value = { left: `${spot.x}px`, top: `${spot.y}px`, right: 'auto', bottom: 'auto', '--peek-direction': spot.x < window.innerWidth / 2 ? '-1' : '1' }
   // Choose once per appearance so the same dog stays through the whole interaction.
-  if (chooseDog) dogStyle.value = pickDog()
+  if (chooseDog) dogStyle.value = pickDog(dogChoice.value)
   appearance.value++
 }
-function onResize() { if (active.value) finish(); else appear(false) }
+function clearRespawn() {
+  if (respawnTimer) clearTimeout(respawnTimer)
+  respawnTimer = null
+}
+function waitForNextVisit() {
+  clearRespawn()
+  waiting = true
+  dogPosition.value = { ...dogPosition.value, visibility: 'hidden' }
+  if (!dogInterval.value) { appear(); return }
+  respawnTimer = setTimeout(() => {
+    respawnTimer = null
+    appear()
+  }, dogInterval.value)
+}
+function onResize() { if (active.value) finish(); else if (!waiting) appear(false) }
 
 const dogOnLeft = ref(false)
 const catHandX = computed(() => dogOnLeft.value ? 100 - CAT_LEASH.x : CAT_LEASH.x)
@@ -107,7 +127,12 @@ function finish(respawn = true) {
   animations.forEach(a => a.cancel()); animations = []
   actor?.returnHome(); actor = null
   active.value = false
-  if (respawn) appear()
+  if (respawn) waitForNextVisit()
+  else {
+    clearRespawn()
+    waiting = false
+    dogPosition.value = { ...dogPosition.value, visibility: 'hidden' }
+  }
 }
 function shout() {
   announcement.value = '哈哈哈哈，遛完啦！给本喵飞～'
@@ -210,8 +235,29 @@ function start() {
   }, 8600)
   later(finish, 9500)
 }
+// 指定某只狗时，正在探头的那只会立刻换过来；表演中不打断。
+watch(dogChoice, (choice) => {
+  if (choice === 'random' || active.value || waiting) return
+  dogStyle.value = pickDog(choice)
+  appearance.value++
+})
+// 改间隔时，如果正等着下一趟，就按新时长重新计时。
+watch(dogInterval, (value) => {
+  if (!waiting || active.value) return
+  clearRespawn()
+  if (!value) { appear(); return }
+  respawnTimer = setTimeout(() => {
+    respawnTimer = null
+    appear()
+  }, value)
+})
+
 onMounted(() => { appear(); window.addEventListener('resize', onResize) })
-onBeforeUnmount(() => { window.removeEventListener('resize', onResize); finish(false) })
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+  clearRespawn()
+  finish(false)
+})
 </script>
 
 <style scoped>

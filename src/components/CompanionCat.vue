@@ -95,6 +95,7 @@ import AnimalArtwork from './AnimalArtwork.vue'
 import CompanionTheater from './CompanionTheater.vue'
 import type { TheaterScene } from '../companion/motion'
 import { createScenePicker } from '../companion/selection'
+import { sceneChoice } from '../companion/settings'
 import { copy, isBear } from '../theme'
 
 type Mode = 'sniff' | 'sit' | 'walk' | 'sleep' | 'happy' | 'speak' | 'nuzzle' | 'bite'
@@ -758,8 +759,9 @@ function onCatClick() {
     pet()
     return
   }
-  // 每轮从尚未播放的剧场中等概率抽取，全部触发后开启新一轮。
-  const selected = pickInteractionScene()
+  // 默认从尚未播放的剧场中轮换抽取；在小设置里指定某一出后，每次都演它。
+  const selected = sceneChoice.value
+  const chosen = selected === 'random' ? pickInteractionScene() : selected
   const actions: Record<TheaterScene, { label: string; start: () => void }> = {
     pet: { label: '摸摸', start: pet },
     nuzzle: { label: '狐狸蹭蹭小剧场', start: startNuzzle },
@@ -768,8 +770,8 @@ function onCatClick() {
     cry: { label: '猫猫抱着狐狸哭小剧场', start: () => beginScene('cry', 'sit') },
     coffee: { label: '狐狸喝咖啡小剧场', start: startCoffee },
   }
-  reportInteraction(actions[selected].label)
-  actions[selected].start()
+  reportInteraction(actions[chosen].label)
+  actions[chosen].start()
 }
 
 function markMessageRead(message: OwnerMessage) {
