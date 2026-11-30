@@ -49,11 +49,10 @@
                 type="button"
                 role="switch"
                 :aria-checked="theaterEnabled"
-                :aria-label="theaterEnabled ? '关闭小剧场' : '开启小剧场'"
+                :aria-label="'小剧场开关'"
                 @click="toggleTheater"
               >
                 <span class="power-track"><span class="power-knob"/></span>
-                <span class="power-text">{{ theaterEnabled ? '关闭' : '开启' }}</span>
               </button>
             </div>
 
@@ -93,11 +92,10 @@
                 type="button"
                 role="switch"
                 :aria-checked="dogEnabled"
-                :aria-label="dogEnabled ? '关闭狗狗来访' : '开启狗狗来访'"
+                :aria-label="'狗狗来访开关'"
                 @click="toggleDogs"
               >
                 <span class="power-track"><span class="power-knob"/></span>
-                <span class="power-text">{{ dogEnabled ? '关闭' : '开启' }}</span>
               </button>
             </div>
 
@@ -226,13 +224,11 @@ function resetDefaults() {
 .feature-title{display:flex;align-items:baseline;gap:8px;min-width:0}
 .feature-title strong{flex:none;font-size:12.5px;font-weight:500;line-height:1.4;color:#5d7c8f}
 .feature-title small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9.8px;line-height:1.5;color:#8499a7}
-.feature-power{flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 2px;border:0;border-radius:8px;background:transparent;color:#8aa2b1;font:10px/1 inherit;cursor:pointer;transition:color .16s}
+.feature-power{flex:none;display:inline-flex;align-items:center;padding:6px 0;border:0;border-radius:8px;background:transparent;color:#8aa2b1;font:10px/1 inherit;cursor:pointer;transition:color .16s}
 .power-track{position:relative;width:36px;height:20px;border-radius:999px;background:#d5e1e8;transition:background .2s}
 .power-knob{position:absolute;left:2.5px;top:2.5px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #4f6b7a3d;transition:transform .22s cubic-bezier(.3,1.3,.4,1)}
 .feature-power.on .power-track{background:#6f9fb7}
 .feature-power.on .power-knob{transform:translateX(16px)}
-.power-text{min-width:22px;text-align:left;color:#8fa6b4;transition:color .16s}
-.feature-power.on .power-text{color:#5f8499}
 .feature-power:focus-visible{outline:2px solid #9fbfd5;outline-offset:3px}
 @media(hover:hover){.feature-power:hover{color:#5d7f94}}
 

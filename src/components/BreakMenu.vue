@@ -57,7 +57,16 @@
       <i v-if="searching && !found" class="trigger-dot" aria-label="找猫中"></i>
     </button>
     <dialog id="break-sheet" ref="sheet" class="break-sheet" aria-labelledby="break-title" @cancel.prevent="closeMenu" @close="onClosed" @click="onBackdropClick">
-      <header class="sheet-header"><div><span class="sheet-kicker">WELCOME TO THE CAT CAFÉ</span><h2 id="break-title">猫咖</h2></div><button class="sheet-close" type="button" aria-label="关闭猫咖" @click="closeMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></header>
+      <span class="sheet-awning" aria-hidden="true"></span>
+      <header class="sheet-header">
+        <div class="sheet-brand">
+          <span class="sheet-kicker">WELCOME TO THE CAT CAFÉ</span>
+          <h2 id="break-title">猫咖<span class="sheet-open"><i aria-hidden="true"></i>营业中</span></h2>
+        </div>
+        <button class="sheet-close" type="button" aria-label="关闭猫咖" @click="closeMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+      </header>
+      <p class="sheet-note">猫店长在窗台打盹，随便坐，不催你。</p>
+      <div class="menu-head" aria-hidden="true"><span>今日供应</span><i></i><small>TODAY'S MENU</small></div>
       <div class="break-tools" role="group" aria-label="猫咖功能">
       <button class="break-tool fortune-tool" type="button" title="收一份今天的小小鼓励" @click="choose('fortune')">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3h12v18H6Z" fill="#E1ECF3"/><path d="M6 3h12v18H6ZM9 16h6M9 18h4"/><path d="m12 6 1.1 2.2 2.4.4-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.4Z" fill="#FBFBF5"/></svg>
@@ -77,6 +86,7 @@
         <span class="tool-copy"><strong>树洞</strong><small>有些心事，悄悄说给它听</small></span><span class="tool-arrow" aria-hidden="true">↗</span>
       </button>
       </div>
+      <footer class="sheet-foot" aria-hidden="true"><span>猫咖 · 全天营业</span></footer>
     </dialog>
   </aside>
 </template>
@@ -141,36 +151,48 @@ onBeforeUnmount(closeMenu)
 /* 触屏没有悬停：小场景轻轻起伏一下，提示可以点开 */
 @media(hover:none){.cafe-items{animation:cafeBob 6s ease-in-out infinite}.break-trigger:active .cafe-items{animation:none;transform:translateY(1px)}}
 .trigger-dot{position:absolute;right:4px;top:2px;width:5px;height:5px;border-radius:50%;background:#86A791;animation:dotPulse 2.2s ease-in-out infinite}
-.break-sheet{position:fixed;inset:auto 24px 128px auto;transform-origin:100% 100%;margin:0;width:300px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:20px 14px 12px;border:1px solid #D8E3E7;border-radius:16px;background:#FAFBF7;color:#617E91;box-shadow:none;overscroll-behavior:contain}
+.break-sheet{position:fixed;inset:auto 24px 128px auto;transform-origin:100% 100%;margin:0;width:312px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:0 14px 12px;border:1px solid #E5DCC8;border-radius:16px;background:#FCFAF3;color:#5F7A8B;box-shadow:0 16px 36px #3F5A4E12;overscroll-behavior:contain}
 .break-sheet::backdrop{background:rgb(41 63 76 / .17)}
 .break-sheet[open]{animation:breakOpen .2s ease-out}
-.sheet-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 9px 15px;border-bottom:1px solid #E2E9EB;margin-bottom:5px}
-.sheet-kicker{display:block;font-size:7px;letter-spacing:.14em;color:#A0B1B9}
-.sheet-header h2{font-size:16px;font-weight:400;line-height:1.4;margin:7px 0 0;color:#59798A}
-.sheet-close{display:grid;place-items:center;align-self:flex-start;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#8BA1AE;cursor:pointer}
+.sheet-awning{display:block;height:16px;margin:0 -14px 12px;border-radius:15px 15px 0 0;background:repeating-linear-gradient(90deg,#A9C0CE 0 15px,#FBF6E9 15px 30px);box-shadow:inset 0 -1px 0 #D8CEB8}
+.sheet-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 8px 11px;border-bottom:1px dashed #E3DAC6}
+.sheet-brand{display:flex;flex-direction:column;gap:5px;min-width:0}
+.sheet-kicker{display:block;font-size:7px;letter-spacing:.14em;color:#A4B2B8}
+.sheet-header h2{display:flex;align-items:center;gap:8px;margin:0;font-size:19px;font-weight:400;line-height:1.3;letter-spacing:.04em;color:#54727F}
+.sheet-open{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border:1px solid #D8E2D4;border-radius:999px;background:#F1F5EA;color:#7E9884;font-size:8px;font-weight:400;letter-spacing:.08em;line-height:1.5;white-space:nowrap}
+.sheet-open i{width:4px;height:4px;border-radius:50%;background:#88A995;animation:openPulse 2.4s ease-in-out infinite}
+.sheet-note{margin:9px 8px 11px;font-size:10px;line-height:1.7;color:#98A79F}
+.sheet-close{display:grid;place-items:center;align-self:flex-start;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#8BA1AE;cursor:pointer;transition:background .16s}
 .sheet-close>svg{width:18px;height:18px}
-@media(hover:hover){.sheet-close:hover{background:#EAF0F3}}
-.break-tools{display:grid;gap:2px}
-.break-tool{position:relative;display:flex;align-items:center;gap:14px;min-height:60px;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:inherit;text-align:left;font-family:inherit;cursor:pointer;transition:background .16s,color .16s}
-.break-tool>svg{display:block;flex:none;width:25px;height:25px;stroke:#809AAD;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
-.tool-copy{display:flex;flex-direction:column;gap:6px}
-.tool-copy strong{font-size:12px;font-weight:400;line-height:1.3}
-.tool-copy small{font-size:10px;line-height:1.4;color:#9AAEB8}
-.tool-arrow{margin-left:auto;font-size:12px;color:#ADBDC6}
-@media(hover:hover){.break-tool:hover{background:#EDF3F6;color:#426C88}}
-.break-tool:active{background:#E2EDF3}
+@media(hover:hover){.sheet-close:hover{background:#F3EEDF}}
+.menu-head{display:flex;align-items:center;gap:7px;margin:0 8px 3px}
+.menu-head span{flex:none;font-size:8.5px;letter-spacing:.14em;color:#A8B5AE}
+.menu-head i{flex:1;height:1px;background:repeating-linear-gradient(90deg,#E1D8C3 0 3px,transparent 3px 7px)}
+.menu-head small{flex:none;font-size:6.5px;letter-spacing:.16em;color:#BEC7BF}
+.break-tools{display:grid;gap:0;margin:0 1px}
+.break-tool{position:relative;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px;border:0;border-radius:10px;background:transparent;color:inherit;text-align:left;font-family:inherit;cursor:pointer;transition:background .16s,color .16s}
+.break-tool+.break-tool::before{content:'';position:absolute;left:9px;right:9px;top:0;border-top:1px dashed #E8E0CD;pointer-events:none}
+.break-tool>svg{display:block;flex:none;width:34px;height:34px;padding:6px;border:1px solid #E7DFCC;border-radius:10px;background:#FBF7EC;stroke:#7E9AAB;stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round;transition:background .16s,border-color .16s}
+.tool-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tool-copy strong{font-size:12px;font-weight:400;line-height:1.3;letter-spacing:.02em}
+.tool-copy small{font-size:10px;line-height:1.4;color:#9BA9A2}
+.tool-arrow{margin-left:auto;font-size:11px;color:#B3BFB6}
+@media(hover:hover){.break-tool:hover{background:#F6F1E2;color:#4F7080}.break-tool:hover>svg{background:#FFFDF6;border-color:#D8CEB6}}
+.break-tool:active{background:#EEE7D5}
 .break-tool:focus-visible,.sheet-close:focus-visible,.break-trigger:focus-visible{outline:2px solid #9DBBD0;outline-offset:2px}
 .tree-tool{color:#78947C}
 .tree-tool>svg{stroke:#88A18C}
-@media(hover:hover){.tree-tool:hover{background:#EDF3E9;color:#5D7E62}}
+@media(hover:hover){.tree-tool:hover{background:#F2F4E4;color:#5D7E62}}
 .found-tick{stroke:#6F9277;stroke-width:2;paint-order:stroke;stroke-linecap:round}
-.search-dot{position:absolute;left:32px;top:10px;width:4px;height:4px;border-radius:50%;background:#88A995}
+.search-dot{position:absolute;left:35px;top:9px;width:4px;height:4px;border-radius:50%;background:#88A995}
+.sheet-foot{display:flex;align-items:center;justify-content:center;margin-top:8px;padding-top:9px;border-top:1px dashed #E8E0CD;font-size:8px;letter-spacing:.16em;color:#B0BCB4}
 @keyframes breakOpen{from{opacity:0;transform:translateY(7px) rotate(-1.2deg)}to{opacity:1;transform:translateY(0) rotate(0)}}
+@keyframes openPulse{0%,100%{box-shadow:0 0 0 0 #88A9954D}60%{box-shadow:0 0 0 3px #88A99500}}
 @keyframes steamRise{0%{opacity:0;transform:translateY(3px) scaleY(.5)}28%{opacity:.85}60%,100%{opacity:0;transform:translateY(-3.5px) scaleY(1.15)}}
 @keyframes cafeTail{0%,100%{transform:rotate(0)}50%{transform:rotate(7deg)}}
 @keyframes cafeBob{0%,86%,100%{transform:none}92%{transform:translateY(-1.5px)}96%{transform:translateY(0)}}
 @keyframes dotPulse{0%,100%{box-shadow:0 0 0 0 #86A7914D}55%{box-shadow:0 0 0 4px #86A79100}}
-@media(max-width:720px){.break-menu{right:14px;bottom:calc(52px + env(safe-area-inset-bottom))}.break-trigger{width:62px;height:54px}.break-sheet{inset:auto auto calc(12px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:420px;max-height:calc(100dvh - 24px - env(safe-area-inset-bottom));padding:21px 14px 14px;border-radius:19px}.break-sheet[open]{animation:sheetOpen .22s ease-out}.sheet-header{padding-bottom:16px}.break-tool{min-height:60px;padding-inline:13px;gap:16px}.tool-copy strong{font-size:13px}}
+@media(max-width:720px){.break-menu{right:14px;bottom:calc(52px + env(safe-area-inset-bottom))}.break-trigger{width:62px;height:54px}.break-sheet{inset:auto auto calc(12px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:420px;max-height:calc(100dvh - 24px - env(safe-area-inset-bottom));padding:0 14px 14px;border-radius:19px}.break-sheet[open]{animation:sheetOpen .22s ease-out}.sheet-awning{border-radius:18px 18px 0 0}.sheet-header{padding:12px 8px 12px}.break-tool{min-height:58px;padding-inline:10px;gap:13px}.tool-copy strong{font-size:13px}}
 @keyframes sheetOpen{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
