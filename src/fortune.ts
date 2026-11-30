@@ -97,7 +97,7 @@ function stepFor(length: number) {
 /** 12 月 1 日：猫咪和狐狸在一起满十二个月的纪念签，只在当天出现。 */
 const CAT_ANNIVERSARY: Fortune = {
   level: '大吉',
-  line: '十二月一号，是狐狸和猫猫在一起的第十二个月啦～',
+  line: '今天是狐狸和猫猫在一起的第十二个月～',
   todo: '和猫猫，安静地庆祝一会儿。',
 }
 

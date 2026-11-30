@@ -74,7 +74,7 @@
       </button>
       <button class="break-tool hunt-tool" :class="{ searching: searching && !found, found }" type="button" :title="found ? '明天再来，换个地方见' : searching ? '查看找猫提示' : '在页面角落，找一位同事'" @click="choose('hunt')">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 10V4l5 3q2-1 4 0l5-3v6q2 2 2 5c0 4-4 6-9 6s-9-2-9-6q0-3 2-5Z" fill="#F2F0E5"/><path d="M5 10V4l5 3q2-1 4 0l5-3v6q2 2 2 5c0 4-4 6-9 6s-9-2-9-6q0-3 2-5ZM8 13v1m8-1v1m-5 3h2"/><path v-if="found" d="m15 20 2 2 5-5" class="found-tick"/></svg>
-        <span class="tool-copy"><strong>{{ found ? '已找到猫' : searching ? '找猫中' : '找找小猫' }}</strong><small>{{ found ? '明天换个地方见' : searching ? '看看它留下的线索' : '发现躲在角落的小同事' }}</small></span><span class="tool-arrow" aria-hidden="true">↗</span>
+        <span class="tool-copy"><strong>{{ found ? '已找到猫' : searching ? '找猫中' : '找找小猫' }}</strong><small>{{ found ? '明天换个地方见' : searching ? '看看它留下的线索' : '发现躲着摸鱼的小猫' }}</small></span><span class="tool-arrow" aria-hidden="true">↗</span>
         <i v-if="searching && !found" class="search-dot" aria-hidden="true"></i>
       </button>
       <button class="break-tool share-tool" type="button" title="把猫猫工位存成一张卡片" @click="choose('share')">
