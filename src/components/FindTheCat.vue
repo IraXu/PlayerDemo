@@ -1,13 +1,10 @@
 <template>
   <button
-    v-if="!found || burst"
+    v-if="searching && !found"
     class="hunt-cat"
-    :class="{ searching, caught: burst }"
     :style="spot"
     type="button"
     :aria-label="copy.huntAria"
-    :tabindex="burst ? -1 : 0"
-    :disabled="found"
     @click="catchCat"
   >
     <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
@@ -163,13 +160,6 @@ onBeforeUnmount(() => {
   z-index: 13;
   width: 46px;
   height: 46px;
-  pointer-events: none;
-}
-
-.hunt-cat.caught {
-  opacity: 0;
-  transform: scale(1.45);
-  animation: none;
   pointer-events: none;
 }
 

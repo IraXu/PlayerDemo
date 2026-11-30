@@ -75,7 +75,7 @@
 
 
       </div>
-      <section class="office-note" aria-label="办公室小记"><span>OFFICE NOTE</span><p>今天也辛苦了，来和猫猫待一会儿吧。</p><span class="note-symbol" aria-hidden="true">⌁</span></section>
+      <section class="office-note" aria-label="办公室小记"><span>OFFICE NOTE</span><p>十七今天也辛苦咯，来和猫猫待一会儿吧～</p><span class="note-symbol" aria-hidden="true">⌁</span></section>
     </main>
     <footer class="site-footer"><span>十七的逗猫室</span><span>GOOD COMPANY, EVERY DAY.</span><span>慢一点，也没关系。</span></footer>
 
@@ -1443,6 +1443,8 @@ function openFortuneFromMenu() {
 }
 
 function openHuntFromMenu() {
+  // 点「找找小猫」才开始寻猫；找到之前，小猫不会出现在页面里。
+  if (!huntFound.value) huntSearching.value = true
   huntOpen.value = true
 }
 
