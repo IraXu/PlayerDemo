@@ -22,22 +22,32 @@
           <p>给小猫挑一出戏，给小狗定一下来访的节奏。</p>
         </div>
 
-        <section class="settings-group">
-          <header class="group-head">
-            <span class="group-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path d="M5 10.6 4.6 5.5q0-.9.9-.3L9 7.8q1.9-.6 3.9 0l3.5-2.6q.9-.6.9.3l-.3 5.1c2.9 7.2-.7 9.5-6 9.5s-8.9-2.3-6-9.5Z" fill="#F3ECDD" stroke="#8AA4B5" stroke-width="1.15" stroke-linejoin="round"/>
-                <path d="m6.7 7.7.3 3 1.7-1.2M17.3 7.7l-.3 3-1.7-1.2" fill="#DCB9B7" stroke-width=".9"/>
-                <path d="M9.6 14.7q-.9-1.2-1.8 0m7.4 0q-.9-1.2-1.8 0" stroke="#758697" stroke-width="1.05" stroke-linecap="round"/>
+        <section class="settings-card">
+          <div class="settings-tabs" role="group" aria-label="设置分类">
+            <button class="settings-tab" :class="{ active: activeTab === 'cat' }" type="button" :aria-pressed="activeTab === 'cat'" @click="activeTab = 'cat'">
+              <svg class="tab-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5.5 10.2 5.1 5.3q0-.9.9-.3L9.6 7.5q2.4-.8 4.8 0l3.6-2.5q.9-.6.9.3l-.4 4.9c2.6 6.5-.9 8.9-6.5 8.9s-9.1-2.4-6.5-8.9Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M9.4 14q-.8-1.1-1.6 0m7.4 0q-.8-1.1-1.6 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
               </svg>
-            </span>
-            <div class="group-copy">
-              <h4>小猫的小剧场</h4>
-              <p>点左下角的小猫时，演哪一出。</p>
-            </div>
-            <span class="group-value">{{ currentScene }}</span>
-          </header>
-          <div class="scene-grid" role="group" aria-label="选择小剧场">
+              <span>小剧场</span>
+            </button>
+            <button class="settings-tab" :class="{ active: activeTab === 'dog' }" type="button" :aria-pressed="activeTab === 'dog'" @click="activeTab = 'dog'">
+              <svg class="tab-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <ellipse cx="8" cy="7.7" rx="1.6" ry="2.1" stroke="currentColor" stroke-width="1.3"/>
+                <ellipse cx="12" cy="6.4" rx="1.6" ry="2.1" stroke="currentColor" stroke-width="1.3"/>
+                <ellipse cx="16" cy="7.7" rx="1.6" ry="2.1" stroke="currentColor" stroke-width="1.3"/>
+                <path d="M12 11.2c2.9 0 5.2 2.1 5.2 4.3 0 2.1-2.3 3.8-5.2 3.8s-5.2-1.7-5.2-3.8c0-2.2 2.3-4.3 5.2-4.3Z" stroke="currentColor" stroke-width="1.3"/>
+              </svg>
+              <span>狗狗来访</span>
+            </button>
+          </div>
+
+          <div class="settings-caption">
+            <p>{{ activeTab === 'cat' ? '点左下角的小猫时，演哪一出。' : '谁来探头，多久来一次。' }}</p>
+            <span class="settings-current">{{ activeTab === 'cat' ? currentScene : currentDog }}</span>
+          </div>
+
+          <div v-if="activeTab === 'cat'" class="scene-grid" role="group" aria-label="选择小剧场">
             <button
               v-for="scene in sceneCards"
               :key="scene.id"
@@ -52,60 +62,42 @@
               <span class="scene-check" aria-hidden="true">✓</span>
             </button>
           </div>
-        </section>
-
-        <section class="settings-group">
-          <header class="group-head">
-            <span class="group-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <g fill="#F3ECDD" stroke="#8AA4B5" stroke-width="1.1">
-                  <ellipse cx="7.8" cy="7.6" rx="1.6" ry="2.1"/>
-                  <ellipse cx="11.9" cy="6.4" rx="1.6" ry="2.1"/>
-                  <ellipse cx="16" cy="7.6" rx="1.6" ry="2.1"/>
-                  <path d="M12 11.2c2.9 0 5.2 2.1 5.2 4.3 0 2.1-2.3 3.8-5.2 3.8s-5.2-1.7-5.2-3.8c0-2.2 2.3-4.3 5.2-4.3Z"/>
-                </g>
-              </svg>
-            </span>
-            <div class="group-copy">
-              <h4>狗狗来访</h4>
-              <p>谁来探头，多久来一次。</p>
-            </div>
-            <span class="group-value">{{ currentDog }}</span>
-          </header>
-          <div class="dog-grid" role="group" aria-label="指定狗狗">
-            <button
-              v-for="option in dogOptions"
-              :key="option.id"
-              class="dog-card"
-              :class="{ active: dogChoice === option.id }"
-              type="button"
-              :aria-pressed="dogChoice === option.id"
-              @click="setDogChoice(option.id)"
-            >
-              <span class="dog-avatar">
-                <svg v-if="option.id === 'random'" class="dog-shuffle" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M4 7h3.4L16 17h4M20 7h-4L7.4 17H4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="m17 14 3 3-3 3M17 4l3 3-3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <svg v-else viewBox="0 0 100 100" fill="none" aria-hidden="true"><DogArtwork :variant="option.id"/></svg>
-              </span>
-              <span class="dog-name">{{ option.label }}</span>
-              <span class="dog-check" aria-hidden="true">✓</span>
-            </button>
-          </div>
-          <div class="interval-block">
-            <div class="interval-head"><span>出现间隔</span><small>{{ intervalHint }}</small></div>
-            <div class="interval-segments" role="group" aria-label="狗狗出现间隔">
+          <template v-else>
+            <div class="dog-grid" role="group" aria-label="指定狗狗">
               <button
-                v-for="option in dogIntervalOptions"
-                :key="option.value"
-                :class="{ active: dogInterval === option.value }"
+                v-for="option in dogOptions"
+                :key="option.id"
+                class="dog-card"
+                :class="{ active: dogChoice === option.id }"
                 type="button"
-                :aria-pressed="dogInterval === option.value"
-                @click="setDogInterval(option.value)"
-              >{{ option.label }}</button>
+                :aria-pressed="dogChoice === option.id"
+                @click="setDogChoice(option.id)"
+              >
+                <span class="dog-avatar">
+                  <svg v-if="option.id === 'random'" class="dog-shuffle" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M4 7h3.4L16 17h4M20 7h-4L7.4 17H4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="m17 14 3 3-3 3M17 4l3 3-3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <svg v-else viewBox="0 0 100 100" fill="none" aria-hidden="true"><DogArtwork :variant="option.id"/></svg>
+                </span>
+                <span class="dog-name">{{ option.label }}</span>
+                <span class="dog-check" aria-hidden="true">✓</span>
+              </button>
             </div>
-          </div>
+            <div class="interval-block">
+              <div class="interval-head"><span>出现间隔</span><small>{{ intervalHint }}</small></div>
+              <div class="interval-segments" role="group" aria-label="狗狗出现间隔">
+                <button
+                  v-for="option in dogIntervalOptions"
+                  :key="option.value"
+                  :class="{ active: dogInterval === option.value }"
+                  type="button"
+                  :aria-pressed="dogInterval === option.value"
+                  @click="setDogInterval(option.value)"
+                >{{ option.label }}</button>
+              </div>
+            </div>
+          </template>
         </section>
 
         <p class="settings-note" :class="{ flash: note }" role="status" aria-live="polite">{{ note || defaultNote }}</p>
@@ -137,6 +129,7 @@ import {
 } from '../companion/settings'
 
 const open = ref(false)
+const activeTab = ref<'cat' | 'dog'>('cat')
 // 每一出的印章字、简短说明和颜色倾向，只影响设置面板的展示。
 const sceneMeta: Record<SceneChoice, { seal: string; short: string; tone: 'blue' | 'rose' | 'plum' }> = {
   random: { seal: '随', short: '每轮都会演到', tone: 'blue' },
@@ -190,14 +183,18 @@ onBeforeUnmount(() => {
 .settings-kicker{display:block;font-size:8px;letter-spacing:.14em;color:#a0b1b9}
 .settings-intro p{margin:6px 0 0;font-size:11px;line-height:1.8;color:#8ba2b1}
 
-.settings-group{padding:13px 14px 14px;border:1px solid #e2ebf0;border-radius:12px;background:#fbfcf9}
-.group-head{display:flex;align-items:center;gap:10px;margin-bottom:11px}
-.group-icon{flex:none;display:grid;place-items:center;width:34px;height:34px;border:1px solid #e4edf2;border-radius:10px;background:#f3f8fa}
-.group-icon svg{display:block;width:19px;height:19px}
-.group-copy{min-width:0}
-.group-copy h4{margin:0;font-size:13px;font-weight:400;line-height:1.4;letter-spacing:.02em;color:#5d7d93}
-.group-copy p{margin:3px 0 0;font-size:10px;line-height:1.5;color:#9db0bc}
-.group-value{flex:none;max-width:118px;margin-left:auto;padding:4px 9px;border:1px solid #dde8ee;border-radius:999px;background:#f4f9fb;color:#7e9caf;font-size:9.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.settings-card{padding:12px 13px 14px;border:1px solid #e2ebf0;border-radius:12px;background:#fbfcf9}
+.settings-tabs{display:flex;gap:3px;padding:3px;border:1px solid #e2ebf0;border-radius:10px;background:#f2f7f9;overflow-x:auto;scrollbar-width:none}
+.settings-tabs::-webkit-scrollbar{display:none}
+.settings-tab{flex:1 1 0;min-width:88px;display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:5px 8px;border:0;border-radius:7px;background:transparent;color:#8ba1b1;font:11px/1.2 inherit;cursor:pointer;transition:background .16s,color .16s,box-shadow .16s}
+.settings-tab>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab-icon{flex:none;width:16px;height:16px}
+@media(hover:hover){.settings-tab:hover{color:#5d7f94}}
+.settings-tab.active{background:#fff;color:#54798f;box-shadow:0 1px 2px #56748a14}
+.settings-tab:focus-visible{outline:2px solid #9fbfd5;outline-offset:2px}
+.settings-caption{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:11px 2px 9px}
+.settings-caption p{margin:0;font-size:10px;line-height:1.5;color:#9db0bc}
+.settings-current{flex:none;max-width:122px;padding:3px 8px;border:1px solid #dde8ee;border-radius:999px;background:#f4f9fb;color:#7e9caf;font-size:9.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .scene-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .scene-card{position:relative;display:flex;align-items:center;gap:8px;min-height:50px;padding:7px 22px 7px 9px;border:1px solid #e4edf2;border-radius:9px;background:#fff;color:#7c94a5;text-align:left;font:inherit;transition:background .16s,border-color .16s,color .16s}
@@ -243,7 +240,9 @@ onBeforeUnmount(() => {
 .settings-done{flex:0 0 132px!important;min-height:42px;margin-left:auto}
 @media(hover:hover){.settings-reset:hover{background:#eef4f6!important}}
 @media(max-width:520px){
-  .settings-group{padding:12px 11px 13px}
+  .settings-card{padding:11px 10px 12px}
+  .settings-tab{min-height:33px;font-size:10.5px}
+  .settings-caption{margin:10px 1px 8px}
   .scene-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .scene-card{min-height:50px;padding-right:20px}
   .scene-copy strong{font-size:11px}
