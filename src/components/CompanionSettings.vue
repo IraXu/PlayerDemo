@@ -35,6 +35,13 @@
               </svg>
               <span>狗狗来访</span>
             </button>
+            <button class="settings-tab" :class="{ active: activeTab === 'holiday' }" type="button" :aria-pressed="activeTab === 'holiday'" @click="activeTab = 'holiday'">
+              <svg class="tab-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3.4 14 9l5.6 2L14 13l-2 5.6L10 13l-5.6-2L10 9Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                <path d="M18.6 15.4 19.4 18l2.6.8-2.6.8-.8 2.6-.8-2.6L15.2 19l2.6-.8Z" fill="currentColor" opacity=".45"/>
+              </svg>
+              <span>节日限定</span>
+            </button>
           </div>
 
           <div v-if="activeTab === 'cat'" class="feature-panel">
@@ -80,7 +87,7 @@
             </div>
             <p class="scene-more">持续更新中...</p>
           </div>
-          <div v-else class="feature-panel">
+          <div v-else-if="activeTab === 'dog'" class="feature-panel">
             <div class="feature-head">
               <div class="feature-title">
                 <strong>狗狗来访</strong>
@@ -136,6 +143,51 @@
               </div>
             </div>
           </div>
+          <div v-else class="feature-panel">
+            <div class="feature-head">
+              <div class="feature-title">
+                <strong>节日主题限定</strong>
+                <small>{{ holidayThemeEnabled ? '节日当天，小猫换上限定的装扮' : '已关闭，小猫一直保持日常装扮' }}</small>
+              </div>
+              <button
+                class="feature-power"
+                :class="{ on: holidayThemeEnabled }"
+                type="button"
+                role="switch"
+                :aria-checked="holidayThemeEnabled"
+                aria-label="节日主题限定开关"
+                @click="toggleHolidayTheme"
+              >
+                <span class="power-track"><span class="power-knob"/></span>
+              </button>
+            </div>
+
+            <div class="holiday-list" :class="{ locked: !holidayThemeEnabled }" role="group" aria-label="节日限定装扮">
+              <div
+                v-for="outfit in holidayOutfits"
+                :key="outfit.id"
+                class="holiday-card"
+                :class="{ active: holidayOutfit?.id === outfit.id }"
+              >
+                <span class="holiday-seal" aria-hidden="true">{{ outfit.seal }}</span>
+                <span class="holiday-copy">
+                  <strong>{{ outfit.label }}小猫</strong>
+                  <small>{{ outfit.dateLabel }} · {{ holidayStateLabel(outfit) }}</small>
+                </span>
+                <span class="holiday-actions">
+                  <button
+                    class="holiday-action"
+                    type="button"
+                    :disabled="!holidayThemeEnabled"
+                    :aria-pressed="holidayPreview === outfit.id"
+                    @click="toggleHolidayPreview(outfit.id)"
+                  >{{ holidayPreview === outfit.id ? '收起' : '试穿' }}</button>
+                  <button class="holiday-action go" type="button" @click="openHolidayPage(outfit)">看页面 ↗</button>
+                </span>
+              </div>
+            </div>
+            <p class="scene-more">节日当天点小猫，就能去当天的限定页面。</p>
+          </div>
         </section>
       </div>
       <template #footer>
@@ -168,9 +220,21 @@ import {
   setTheaterEnabled,
   theaterEnabled,
 } from '../companion/settings'
+import {
+  daysUntilHoliday,
+  holidayOutfit,
+  holidayOutfits,
+  holidayPageUrl,
+  holidayPreview,
+  holidayThemeEnabled,
+  isHolidayToday,
+  setHolidayThemeEnabled,
+  toggleHolidayPreview,
+  type HolidayOutfit,
+} from '../companion/holiday'
 
 const open = ref(false)
-const activeTab = ref<'cat' | 'dog'>('cat')
+const activeTab = ref<'cat' | 'dog' | 'holiday'>('cat')
 // 场景的展示信息集中在 selection.ts，新增剧目时这里不用再改。
 const sceneCards = sceneOptions
 
@@ -189,12 +253,26 @@ function chooseDog(id: DogChoice) {
   if (!dogEnabled.value) setDogEnabled(true)
   setDogChoice(id)
 }
+function toggleHolidayTheme() {
+  setHolidayThemeEnabled(!holidayThemeEnabled.value)
+}
+/** 节日卡片上的状态：试穿 / 今天换装 / 还有几天 */
+function holidayStateLabel(outfit: HolidayOutfit) {
+  if (holidayPreview.value === outfit.id) return '试穿中'
+  if (isHolidayToday(outfit)) return '今天换装'
+  return `还有 ${daysUntilHoliday(outfit)} 天`
+}
+function openHolidayPage(outfit: HolidayOutfit) {
+  window.open(holidayPageUrl(outfit), '_blank', 'noopener')
+}
 function resetDefaults() {
   setTheaterEnabled(true)
   setSceneChoice('random')
   setDogEnabled(true)
   setDogChoice('random')
   setDogInterval(0)
+  setHolidayThemeEnabled(true)
+  if (holidayPreview.value) toggleHolidayPreview(holidayPreview.value)
 }
 </script>
 <style scoped>
@@ -275,6 +353,23 @@ function resetDefaults() {
 .interval-segments button.active{background:#fff;color:#54798f;box-shadow:0 1px 2px #56748a14}
 .interval-segments button:disabled{opacity:.5;cursor:not-allowed}
 
+.holiday-list{display:grid;gap:7px}
+.holiday-list.locked{opacity:.55}
+.holiday-card{display:flex;align-items:center;gap:9px;padding:8px 9px;border:1px solid #e4edf2;border-radius:10px;background:#fff;transition:background .16s,border-color .16s}
+.holiday-card.active{border-color:#e6cdc6;background:#fdf6f2}
+.holiday-seal{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#f8efec;color:#b3736c;font-size:11px;line-height:1}
+.holiday-copy{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.holiday-copy strong,.holiday-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.holiday-copy strong{font-size:11px;font-weight:500;line-height:1.35;color:#7c94a5}
+.holiday-copy small{font-size:9px;line-height:1.4;color:#92a5b1}
+.holiday-actions{display:flex;flex:none;gap:4px}
+.holiday-action{padding:5px 8px;border:1px solid #e2ebf0;border-radius:7px;background:#f8fbfc;color:#7d97a8;font:9.5px/1 inherit;white-space:nowrap;cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+@media(hover:hover){.holiday-action:hover:not(:disabled){background:#eff6f9;border-color:#cfdfe9;color:#54798f}}
+.holiday-action:disabled{opacity:.5;cursor:not-allowed}
+.holiday-action.go{background:#fdf6f2;border-color:#eedad3;color:#b0736c}
+@media(hover:hover){.holiday-action.go:hover{background:#fbeee8;border-color:#e5c9c0}}
+.holiday-action:focus-visible{outline:2px solid #9fbfd5;outline-offset:2px}
+
 .settings-reset{flex:0 0 auto!important;min-height:42px;padding-inline:14px;border-color:transparent!important;background:transparent!important;color:#93a9b7!important}
 .settings-done{flex:0 0 132px!important;min-height:42px;margin-left:auto}
 @media(hover:hover){.settings-reset:hover{background:#eef4f6!important}}
@@ -287,6 +382,8 @@ function resetDefaults() {
   .dog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .dog-avatar{width:44px;height:44px}
   .interval-head small{font-size:9px}
+  .holiday-card{gap:7px;padding:7px 8px}
+  .holiday-action{padding:5px 6px}
   .settings-done{flex:1 1 auto!important}
 }
 @media(max-width:720px){
@@ -295,6 +392,6 @@ function resetDefaults() {
   .settings-icon{width:13px;height:13px}
 }
 @media(prefers-reduced-motion:reduce){
-  .settings-btn,.settings-icon,.feature-power,.power-track,.power-knob,.scene-card,.dog-card,.interval-segments button{transition:none}
+  .settings-btn,.settings-icon,.feature-power,.power-track,.power-knob,.scene-card,.dog-card,.interval-segments button,.holiday-card,.holiday-action{transition:none}
 }
 </style>

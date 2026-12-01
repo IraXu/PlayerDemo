@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>星愿圣诞树 · 十七的逗猫室</title>
+    <style>
+        /* 深空底色，配合加色混合与泛光让粒子发光 */
+        body { margin: 0; overflow: hidden; background-color: #000; font-family: 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+
+        canvas { display: block; position: absolute; top: 0; left: 0; z-index: 1; touch-action: none; }
+
+        /* 镜头暗角：把视线收到树身上 */
+        #vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 36%, rgba(0,0,0,.62) 100%);
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: rgba(255, 230, 150, 0.9);
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            margin: 0 0 10px 0;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+            border-bottom: 1px solid rgba(255, 215, 0, 0.3);
+            padding-bottom: 10px;
+            display: inline-block;
+        }
+
+        .status-box {
+            background: rgba(10, 10, 10, 0.75);
+            padding: 20px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            backdrop-filter: blur(10px);
+            font-size: 0.9rem;
+            line-height: 1.8;
+            min-width: 260px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        .gesture-icon {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #444;
+            margin-right: 10px;
+            transform: rotate(45deg);
+            transition: all 0.2s;
+        }
+
+        /* 状态指示灯颜色 */
+        .dot-gold { background: #ffd700; box-shadow: 0 0 10px #ffd700; transform: scale(1.3) rotate(45deg); }
+        .dot-red { background: #ff3333; box-shadow: 0 0 10px #ff3333; transform: scale(1.3) rotate(45deg); }
+        .dot-blue { background: #00ffff; box-shadow: 0 0 10px #00ffff; transform: scale(1.3) rotate(45deg); }
+
+        .input_video {
+            position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none;
+        }
+
+        #camera-wrapper {
+            position: absolute;
+            top: 20px; right: 20px;
+            width: 200px; height: 150px;
+            z-index: 100;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .output_canvas {
+            width: 100%; height: 100%;
+            transform: scaleX(-1);
+            background: #000;
+            opacity: 0.8;
+        }
+
+        #gesture-label {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: rgba(0, 0, 0, 0.6);
+            color: #ffd700;
+            padding: 5px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            border-top: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        b { color: #fff; }
+
+        #camera-note {
+            display: none;
+            margin-top: 10px;
+            padding-top: 9px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.78em;
+            color: #9a9a9a;
+        }
+        #camera-note.show { display: block; }
+
+        #back-link {
+            position: fixed;
+            left: 20px;
+            bottom: 20px;
+            z-index: 120;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border: 1px solid rgba(255, 215, 0, 0.28);
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.55);
+            color: rgba(255, 230, 160, 0.85);
+            font-size: 13px;
+            letter-spacing: .04em;
+            text-decoration: none;
+            backdrop-filter: blur(8px);
+            transition: background .2s, border-color .2s, color .2s;
+        }
+        #back-link:hover { background: rgba(255, 215, 0, .12); border-color: rgba(255, 215, 0, .55); color: #ffe9a8; }
+        #back-link:focus-visible { outline: 2px solid #ffd700; outline-offset: 3px; }
+
+        @media (max-width: 640px) {
+            #ui-layer { top: 12px; left: 12px; right: 12px; }
+            h1 { font-size: 1rem; letter-spacing: 2px; }
+            .status-box { padding: 11px 12px; min-width: 0; font-size: .76rem; line-height: 1.6; }
+            .status-box hr { margin: 9px 0 !important; }
+            #camera-wrapper { top: auto; bottom: 12px; right: 12px; width: 120px; height: 90px; }
+            #gesture-label { padding: 3px; font-size: 10px; }
+            #back-link { left: 12px; bottom: 12px; padding: 7px 12px; font-size: 12px; }
+        }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="vignette"></div>
+
+    <div id="ui-layer">
+        <div class="status-box">
+            <h1>星愿圣诞树</h1>
+            <div><span class="gesture-icon" id="dot-light"></span>亮度: <span id="val-light" style="color:#fb0">0%</span></div>
+            <div><span class="gesture-icon" id="dot-exp"></span>爆炸: <span id="val-exp" style="color:#fff">稳定</span></div>
+            <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:15px 0;">
+            <div style="font-size: 0.85em; color: #aaa;">
+                👋 <b>左右移动</b>: 旋转树体<br>
+                🤏 <b>捏合</b>: 点亮灯光 (+亮度)<br>
+                ✌️ <b>剪刀</b>: 熄灭灯光 (-亮度)<br>
+                ✋ <b>张开</b>: <span style="color:#ff5500">粒子爆炸</span><br>
+                ✊ <b>握拳</b>: <span style="color:#00ffff">磁力重组</span><br>
+                👋 <b>推拉</b>: 靠近/远离
+            </div>
+            <div id="camera-note">摄像头未开启，仍可以拖动旋转、滚轮缩放来看树。</div>
+        </div>
+    </div>
+
+    <video class="input_video" playsinline muted autoplay></video>
+
+    <div id="camera-wrapper">
+        <canvas class="output_canvas"></canvas>
+        <div id="gesture-label">系统初始化...</div>
+    </div>
+
+    <a id="back-link" href="./">← 回到逗猫室</a>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+        const isCoarse = window.matchMedia('(pointer: coarse)').matches;
+
+        // --- 全局配置 ---
+        const CONFIG = {
+            treeHeight: 70,
+            treeRadius: 30,
+            particleCount: isCoarse ? 5500 : 8000,
+            ringParticleCount: isCoarse ? 900 : 1500,
+            snowCount: isCoarse ? 380 : 680,
+            starCount: isCoarse ? 600 : 1000,
+            colors: [0xffd700, 0xffeebb, 0xffaa00, 0xffffff, 0xcc9933],
+            explosionForce: 3.5,
+            explosionSpeed: 0.05, // 爆炸时的速度 (慢动作震撼感)
+            restoreSpeed: 0.12,   // 重组时的速度
+            minDist: 30,
+            maxDist: 180
+        };
+
+        const state = {
+            targetCameraAngle: 0,
+            currentCameraAngle: 0,
+            targetDistance: 100,
+            currentDistance: 100,
+
+            litRatio: 0.00,
+
+            explosionProgress: 0.0,
+            targetExplosion: 0.0,
+
+            autoRotateSpeed: 0.0008,
+
+            // 手势状态
+            gestureHistory: [],
+            lastDetectedGesture: 'NONE',
+            lastHandX: 0.5,
+        };
+
+        // --- 1. 场景 ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x000000);
+        scene.fog = new THREE.FogExp2(0x110800, 0.005);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
+        camera.position.set(0, 20, 100);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, isCoarse ? 1.6 : 2));
+        renderer.toneMapping = THREE.NoToneMapping;
+        document.body.appendChild(renderer.domElement);
+
+        // 泛光：让金色粒子真正「发光」
+        const composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight),
+            1.15, // strength
+            0.62, // radius
+            0.22  // threshold
+        );
+        composer.addPass(bloomPass);
+        composer.addPass(new OutputPass());
+
+        // --- 2. 贴图 ---
+        function getGlowSprite(white = false) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64; canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            g.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            g.addColorStop(0.2, white ? 'rgba(238, 247, 255, 0.85)' : 'rgba(255, 240, 200, 0.8)');
+            g.addColorStop(0.5, white ? 'rgba(180, 214, 255, 0.28)' : 'rgba(255, 215, 0, 0.3)');
+            g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // --- 3. 圣诞树粒子 ---
+        let treeGeometry, topStar;
+
+        function createTree() {
+            const positions = [];
+            const colors = [];
+            const sizes = [];
+            const lightingState = []; // 0=树干, 1=彩灯
+            const originalPos = [];
+            const originalCols = []; // 记录原始颜色
+            const explosionDir = [];
+            const phaseOffsets = [];
+            const activationThresholds = [];
+
+            for (let i = 0; i < CONFIG.particleCount; i++) {
+                const y = (Math.random() - 0.5) * CONFIG.treeHeight;
+                const relY = (y + CONFIG.treeHeight/2) / CONFIG.treeHeight;
+                const radiusAtY = CONFIG.treeRadius * (1 - relY);
+                const r = radiusAtY * Math.sqrt(Math.random());
+                const theta = Math.random() * Math.PI * 2 * 15 + relY * 20;
+
+                const x = r * Math.cos(theta);
+                const z = r * Math.sin(theta);
+
+                positions.push(x, y, z);
+                originalPos.push(x, y, z);
+
+                const dir = new THREE.Vector3(x, y, z).normalize();
+                dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.random());
+                const speed = 0.5 + Math.random() * 2.5;
+                explosionDir.push(dir.x * speed, dir.y * speed, dir.z * speed);
+
+                const isLight = Math.random() > 0.6; // 40% 是灯
+                lightingState.push(isLight ? 1 : 0);
+
+                const colorHex = CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
+                const color = new THREE.Color(colorHex);
+                // 树干暗一点
+                if (!isLight) color.multiplyScalar(0.6);
+
+                originalCols.push(color.r, color.g, color.b);
+                colors.push(0, 0, 0);
+
+                sizes.push(isLight ? (1.5 + Math.random()) : (0.8 + Math.random() * 0.5));
+                phaseOffsets.push(Math.random() * 100);
+                activationThresholds.push(Math.pow(Math.random(), 2.0));
+            }
+
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            geometry.setAttribute('size', new THREE.Float32BufferAttribute(sizes, 1));
+
+            geometry.userData = {
+                originalPos: originalPos,
+                originalCols: originalCols,
+                explosionDir: explosionDir,
+                phaseOffsets: phaseOffsets,
+                activationThresholds: activationThresholds,
+                lightingState: lightingState
+            };
+
+            const material = new THREE.PointsMaterial({
+                size: 1.0,
+                vertexColors: true,
+                map: getGlowSprite(),
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                transparent: true,
+                opacity: 1.0
+            });
+
+            const points = new THREE.Points(geometry, material);
+            scene.add(points);
+            treeGeometry = geometry;
+        }
+
+        // --- 4. 光环 ---
+        let rings = [];
+        function createRings() {
+            for(let ringIdx=0; ringIdx<2; ringIdx++) {
+                const pos = []; const col = []; const sz = [];
+                const radius = CONFIG.treeRadius * 1.5 + ringIdx * 10;
+                const tilt = 0.3 * (ringIdx === 0 ? 1 : -1);
+
+                for(let i=0; i<CONFIG.ringParticleCount; i++) {
+                    const theta = Math.random() * Math.PI * 2;
+                    const r = radius + (Math.random() - 0.5) * 4;
+                    const x = r * Math.cos(theta);
+                    const z = r * Math.sin(theta);
+                    const y = x * Math.sin(tilt);
+                    pos.push(x, y, z);
+                    col.push(1.0, 0.9, 0.5);
+                    sz.push(0.5 + Math.random());
+                }
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+                geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+                geo.setAttribute('size', new THREE.Float32BufferAttribute(sz, 1));
+                const mat = new THREE.PointsMaterial({
+                    size: 1.2, vertexColors: true, map: getGlowSprite(),
+                    blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.35
+                });
+                const mesh = new THREE.Points(geo, mat);
+                scene.add(mesh);
+                rings.push({ mesh, speed: 0.002 * (ringIdx===0?1:-1) });
+            }
+        }
+
+        function createTopStar() {
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute([0, CONFIG.treeHeight/2 + 2, 0], 3));
+            const mat = new THREE.PointsMaterial({
+                size: 80, color: 0xffffee, map: getGlowSprite(),
+                blending: THREE.AdditiveBlending, depthWrite: false, transparent: true
+            });
+            topStar = new THREE.Points(geo, mat);
+            scene.add(topStar);
+        }
+
+        // --- 5. 星空与飘雪：给树一个真正有纵深的冬夜 ---
+        let starField, snowField;
+        const snowSpeeds = new Float32Array(CONFIG.snowCount);
+        const snowDrift = new Float32Array(CONFIG.snowCount);
+
+        function createStarField() {
+            const pos = [];
+            const col = [];
+            for (let i = 0; i < CONFIG.starCount; i++) {
+                const radius = 260 + Math.random() * 520;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                pos.push(
+                    radius * Math.sin(phi) * Math.cos(theta),
+                    radius * Math.cos(phi),
+                    radius * Math.sin(phi) * Math.sin(theta),
+                );
+                const warm = 0.75 + Math.random() * 0.25;
+                col.push(warm, warm * 0.94, warm * 0.78);
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+            const mat = new THREE.PointsMaterial({
+                size: 1.6, vertexColors: true, map: getGlowSprite(true),
+                blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.65
+            });
+            starField = new THREE.Points(geo, mat);
+            scene.add(starField);
+        }
+
+        function createSnow() {
+            const pos = new Float32Array(CONFIG.snowCount * 3);
+            for (let i = 0; i < CONFIG.snowCount; i++) {
+                const idx = i * 3;
+                pos[idx] = (Math.random() - 0.5) * 340;
+                pos[idx + 1] = Math.random() * 230 - 70;
+                pos[idx + 2] = (Math.random() - 0.5) * 340;
+                snowSpeeds[i] = 5 + Math.random() * 13;
+                snowDrift[i] = Math.random() * Math.PI * 2;
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const mat = new THREE.PointsMaterial({
+                size: 1.5, color: 0xdfefff, map: getGlowSprite(true),
+                blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.62
+            });
+            snowField = new THREE.Points(geo, mat);
+            scene.add(snowField);
+        }
+
+        createStarField();
+        createTree();
+        createRings();
+        createTopStar();
+        createSnow();
+
+        // --- 6. 动画循环 ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = Math.min(clock.getDelta(), 0.05);
+            const time = clock.getElapsedTime();
+
+            // A. 相机
+            state.currentCameraAngle = THREE.MathUtils.lerp(state.currentCameraAngle, state.targetCameraAngle, 0.05);
+            state.currentDistance = THREE.MathUtils.lerp(state.currentDistance, state.targetDistance, 0.05);
+            const shake = state.explosionProgress * 2.0 * Math.sin(time * 50);
+            camera.position.x = Math.sin(state.currentCameraAngle) * (state.currentDistance + shake);
+            camera.position.z = Math.cos(state.currentCameraAngle) * (state.currentDistance + shake);
+            camera.lookAt(0, 0, 0);
+
+            // B. 状态更新 (动态速度控制)
+            const currentSpeed = state.targetExplosion < 0.5 ? CONFIG.restoreSpeed : CONFIG.explosionSpeed;
+            state.explosionProgress += (state.targetExplosion - state.explosionProgress) * currentSpeed;
+
+            // C. 粒子更新
+            if(treeGeometry) {
+                const positions = treeGeometry.attributes.position.array;
+                const colors = treeGeometry.attributes.color.array;
+                const sizes = treeGeometry.attributes.size.array;
+                const userData = treeGeometry.userData;
+                const origPos = userData.originalPos;
+                const origCols = userData.originalCols;
+                const expDir = userData.explosionDir;
+                const phases = userData.phaseOffsets;
+                const thresholds = userData.activationThresholds;
+                const lightingState = userData.lightingState;
+
+                const expFactor = state.explosionProgress * 150.0;
+
+                for(let i=0; i<CONFIG.particleCount; i++) {
+                    const idx = i * 3;
+
+                    // --- 位置更新 ---
+                    if (state.explosionProgress > 0.001) {
+                        positions[idx]   = origPos[idx]   + expDir[idx]   * expFactor;
+                        positions[idx+1] = origPos[idx+1] + expDir[idx+1] * expFactor;
+                        positions[idx+2] = origPos[idx+2] + expDir[idx+2] * expFactor;
+                    } else {
+                        positions[idx]   = origPos[idx];
+                        positions[idx+1] = origPos[idx+1];
+                        positions[idx+2] = origPos[idx+2];
+                    }
+
+                    // --- 亮度逻辑 ---
+                    let brightness = 0;
+
+                    if (lightingState[i] === 0) {
+                        // 树干: 恒定微光
+                        brightness = 0.15;
+                    } else {
+                        // 彩灯
+                        const isMainLit = state.litRatio > thresholds[i];
+
+                        // 游走光: 只要有电 (litRatio > 0.01) 就强制点亮
+                        let wanderIntensity = 0;
+                        if (state.explosionProgress < 0.2 && state.litRatio > 0.01) {
+                            const px = origPos[idx];
+                            const py = origPos[idx+1];
+                            const pz = origPos[idx+2];
+                            const wave1 = Math.sin(py * 0.3 + time * 4);
+                            const wave2 = Math.cos(px * 0.2 + pz * 0.2 - time * 5);
+                            if (wave1 * wave2 > 0.8) wanderIntensity = 3.5;
+                        }
+
+                        if (isMainLit) {
+                            const baseFlicker = 0.5 + 0.5 * Math.sin(time * 3 + phases[i]);
+                            brightness = 0.6 + baseFlicker * 0.4;
+                        }
+
+                        // 叠加游走
+                        brightness += wanderIntensity;
+
+                        // 未点亮时留一点微光，先看清树的轮廓
+                        if (state.litRatio <= 0.01 && wanderIntensity === 0) {
+                            brightness = 0.045;
+                        }
+                    }
+
+                    // 爆炸高亮
+                    if (state.explosionProgress > 0.01) {
+                        brightness += 1.5 + Math.random() + state.explosionProgress * 2.0;
+                    }
+
+                    colors[idx]   = origCols[idx] * brightness;
+                    colors[idx+1] = origCols[idx+1] * brightness;
+                    colors[idx+2] = origCols[idx+2] * brightness;
+
+                    sizes[i] = (lightingState[i] === 1 ? (brightness > 2.0 ? 2.5 : 1.5) : 0.8) * (1.0 + state.explosionProgress * 3.0);
+                }
+
+                treeGeometry.attributes.position.needsUpdate = true;
+                treeGeometry.attributes.color.needsUpdate = true;
+                treeGeometry.attributes.size.needsUpdate = true;
+            }
+
+            // D. 环与星星
+            rings.forEach(ring => {
+                ring.mesh.rotation.y += ring.speed;
+                const s = 1 + state.explosionProgress * 3.0;
+                ring.mesh.scale.set(s, s, s);
+                ring.mesh.material.opacity = Math.max(0, (0.32 - state.explosionProgress * 0.3) * (0.16 + state.litRatio * 0.9));
+            });
+
+            if(topStar) {
+                topStar.material.rotation = time;
+                topStar.visible = true;
+                const s = (80 + Math.sin(time*5)*20) * (1 + state.explosionProgress * 5);
+                topStar.material.size = s;
+                topStar.material.opacity = (1.0 - state.explosionProgress) * (state.litRatio > 0.9 ? 1.0 : 0.0);
+            }
+
+            // E. 星空缓慢流转，雪花落下
+            if (starField) starField.rotation.y = time * 0.012;
+
+            if (snowField) {
+                const snowPos = snowField.geometry.attributes.position.array;
+                for (let i = 0; i < CONFIG.snowCount; i++) {
+                    const idx = i * 3;
+                    snowPos[idx + 1] -= snowSpeeds[i] * delta;
+                    snowPos[idx] += Math.sin(time * 0.6 + snowDrift[i]) * delta * 3;
+                    if (snowPos[idx + 1] < -80) {
+                        snowPos[idx + 1] = 165;
+                        snowPos[idx] = (Math.random() - 0.5) * 340;
+                        snowPos[idx + 2] = (Math.random() - 0.5) * 340;
+                    }
+                }
+                snowField.geometry.attributes.position.needsUpdate = true;
+            }
+
+            composer.render();
+        }
+        animate();
+
+        // --- 7. 摄像头与手势 ---
+        const videoElement = document.getElementsByClassName('input_video')[0];
+        const canvasElement = document.getElementsByClassName('output_canvas')[0];
+        const canvasCtx = canvasElement.getContext('2d');
+        const gestureLabel = document.getElementById('gesture-label');
+
+        const dotLight = document.getElementById('dot-light');
+        const valLight = document.getElementById('val-light');
+        const dotExp = document.getElementById('dot-exp');
+        const valExp = document.getElementById('val-exp');
+        const cameraWrapper = document.getElementById('camera-wrapper');
+        const cameraNote = document.getElementById('camera-note');
+
+        /** 没有相机时收起预览窗，改在面板里提示还能怎么玩 */
+        function showCameraFallback() {
+            cameraWrapper.style.display = 'none';
+            cameraNote.classList.add('show');
+        }
+
+        let hands = null;
+        let cameraActive = false;
+        const SAFE_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+        async function initMediaPipe() {
+            try {
+                if (!window.Hands) throw new Error('手势组件未加载');
+                hands = new window.Hands({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
+                hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+                hands.onResults(onResults);
+                await startCamera();
+            } catch (e) {
+                gestureLabel.innerText = '手势组件不可用';
+                showCameraFallback();
+            }
+        }
+
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } });
+                videoElement.srcObject = stream;
+                await videoElement.play();
+                cameraActive = true;
+                gestureLabel.innerText = '等待手势...';
+                canvasElement.width = 320; canvasElement.height = 240;
+                processVideo();
+            } catch (e) {
+                gestureLabel.innerText = '摄像头未开启 · 可拖动看树';
+                gestureLabel.style.color = '#aaa';
+                showCameraFallback();
+            }
+        }
+
+        function processVideo() {
+            if (!cameraActive) return;
+            if (videoElement.readyState >= 2) hands.send({image: videoElement}).then(() => requestAnimationFrame(processVideo));
+            else requestAnimationFrame(processVideo);
+        }
+
+        function onResults(results) {
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+            canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const landmarks = results.multiHandLandmarks[0];
+                const connections = window.HAND_CONNECTIONS || SAFE_CONNECTIONS;
+                if(window.drawConnectors) window.drawConnectors(canvasCtx, landmarks, connections, {color: 'rgba(255,215,0,0.5)', lineWidth: 2});
+                if(window.drawLandmarks) window.drawLandmarks(canvasCtx, landmarks, {color: '#ffffff', lineWidth: 1, radius: 2});
+
+                const gesture = detectGesture(landmarks);
+                updateGestureUI(gesture);
+                processInteraction(gesture, landmarks);
+            }
+            canvasCtx.restore();
+        }
+
+        function detectGesture(landmarks) {
+            const wrist = landmarks[0];
+            const tips = [4, 8, 12, 16, 20];
+
+            const scale = Math.hypot(landmarks[5].x - wrist.x, landmarks[5].y - wrist.y);
+            if (scale < 0.001) return 'NONE';
+
+            const pinchDist = Math.hypot(landmarks[4].x - landmarks[8].x, landmarks[4].y - landmarks[8].y) / scale;
+            if (pinchDist < 0.3) return 'PINCH';
+
+            const dIndex = Math.hypot(landmarks[8].x - wrist.x, landmarks[8].y - wrist.y);
+            const dMiddle = Math.hypot(landmarks[12].x - wrist.x, landmarks[12].y - wrist.y);
+            const dRing = Math.hypot(landmarks[16].x - wrist.x, landmarks[16].y - wrist.y);
+            const dPinky = Math.hypot(landmarks[20].x - wrist.x, landmarks[20].y - wrist.y);
+            const extThresh = scale * 1.5;
+            const foldThresh = scale * 1.2;
+
+            if (dIndex > extThresh && dMiddle > extThresh && dRing < foldThresh && dPinky < foldThresh) return 'PEACE';
+
+            let openFingers = 0;
+            if (Math.hypot(landmarks[4].x - wrist.x, landmarks[4].y - wrist.y) > scale * 1.3) openFingers++;
+            for(let i=1; i<5; i++) {
+                if (Math.hypot(landmarks[tips[i]].x - wrist.x, landmarks[tips[i]].y - wrist.y) > scale * 1.4) openFingers++;
+            }
+            if (openFingers >= 4) return 'OPEN';
+
+            let foldCount = 0;
+            for(let i=1; i<5; i++) {
+                if (Math.hypot(landmarks[tips[i]].x - wrist.x, landmarks[tips[i]].y - wrist.y) < scale * 1.3) foldCount++;
+            }
+            if (foldCount >= 4) return 'FIST';
+
+            return 'NONE';
+        }
+
+        function updateGestureUI(gesture) {
+            state.gestureHistory.push(gesture);
+            if (state.gestureHistory.length > 3) state.gestureHistory.shift();
+
+            const counts = {};
+            state.gestureHistory.forEach(g => counts[g] = (counts[g] || 0) + 1);
+            let maxCount = 0, stableGesture = 'NONE';
+            for(let g in counts) { if(counts[g] > maxCount) { maxCount = counts[g]; stableGesture = g; } }
+
+            if (maxCount >= 2) state.lastDetectedGesture = stableGesture;
+
+            const map = {'OPEN': '💥 爆炸', 'FIST': '🧲 重组', 'PINCH': '⚡️ 点亮', 'PEACE': '❄️ 熄灭', 'NONE': '...'};
+            gestureLabel.innerText = map[state.lastDetectedGesture] || '...';
+
+            if (state.lastDetectedGesture === 'OPEN') gestureLabel.style.color = '#f00';
+            else if (state.lastDetectedGesture === 'FIST') gestureLabel.style.color = '#0ff';
+            else if (state.lastDetectedGesture === 'PINCH') gestureLabel.style.color = '#ff0';
+            else gestureLabel.style.color = '#ccc';
+        }
+
+        function processInteraction(gesture, landmarks) {
+            const wrist = landmarks[0];
+            const middleMcp = landmarks[9];
+
+            // 旋转
+            const rawX = (wrist.x + middleMcp.x) / 2;
+            state.lastHandX = state.lastHandX * 0.8 + rawX * 0.2;
+
+            const rotationThreshold = 0.15;
+            const diff = state.lastHandX - 0.5;
+
+            if (Math.abs(diff) > rotationThreshold) {
+                const speed = (Math.abs(diff) - rotationThreshold) * 0.4;
+                const direction = diff > 0 ? -1 : 1;
+                state.targetCameraAngle += direction * speed;
+            }
+
+            const handSize = Math.hypot(landmarks[5].x - wrist.x, landmarks[5].y - wrist.y);
+            const targetDist = THREE.MathUtils.mapLinear(handSize, 0.05, 0.3, CONFIG.maxDist, CONFIG.minDist);
+            state.targetDistance = THREE.MathUtils.clamp(targetDist, CONFIG.minDist, CONFIG.maxDist);
+
+            if (gesture === 'PINCH') {
+                state.litRatio = Math.min(state.litRatio + 0.04, 1.0);
+                dotLight.className = "gesture-icon dot-gold";
+            } else if (gesture === 'PEACE') {
+                state.litRatio = Math.max(state.litRatio - 0.05, 0.0);
+                dotLight.className = "gesture-icon dot-blue";
+            } else if (gesture === 'OPEN') {
+                state.targetExplosion = 1.0;
+                dotExp.className = "gesture-icon dot-red";
+            } else if (gesture === 'FIST') {
+                state.targetExplosion = 0.0;
+                dotExp.className = "gesture-icon dot-blue";
+            } else {
+                dotLight.className = "gesture-icon";
+                dotExp.className = "gesture-icon";
+            }
+
+            valLight.innerText = Math.floor(state.litRatio * 100) + "%";
+            valExp.innerText = Math.floor(state.explosionProgress * 100) + "%";
+
+            if (state.explosionProgress > 0.1) {
+                valExp.style.color = "#f50";
+                valExp.innerText = "💥 " + Math.floor(state.explosionProgress * 100) + "%";
+            } else {
+                valExp.style.color = "#fff";
+                valExp.innerText = "稳定";
+            }
+        }
+
+        // --- 8. 没有摄像头也能看看树：鼠标/触屏拖动旋转，滚轮缩放 ---
+        let dragging = false;
+        let dragX = 0;
+        renderer.domElement.addEventListener('pointerdown', (event) => {
+            dragging = true;
+            dragX = event.clientX;
+            renderer.domElement.setPointerCapture(event.pointerId);
+        });
+        renderer.domElement.addEventListener('pointermove', (event) => {
+            if (!dragging) return;
+            const dx = event.clientX - dragX;
+            dragX = event.clientX;
+            state.targetCameraAngle -= dx * 0.005;
+        });
+        const endDrag = () => { dragging = false; };
+        renderer.domElement.addEventListener('pointerup', endDrag);
+        renderer.domElement.addEventListener('pointercancel', endDrag);
+        renderer.domElement.addEventListener('wheel', (event) => {
+            event.preventDefault();
+            state.targetDistance = THREE.MathUtils.clamp(
+                state.targetDistance + event.deltaY * 0.08,
+                CONFIG.minDist,
+                CONFIG.maxDist,
+            );
+        }, { passive: false });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        setTimeout(initMediaPipe, 1500);
+
+    </script>
+</body>
+</html>

@@ -1,19 +1,20 @@
 <template>
   <div ref="rootRef" class="companion" :class="[mode, `scene-${scene}`, `phase-${scenePhase}`, { leftward: facing < 0, invite: showInvite, dispatching }]" :style="style">
-    <button class="companion-btn" type="button" :aria-label="copy.companionAria" title="长按查看留言" @pointerenter="preloadCommonSounds" @pointerdown="onCatPointerDown" @pointermove="onCatPointerMove" @pointerup="onCatPointerUp" @pointerleave="cancelLongPress" @pointercancel="cancelLongPress" @contextmenu.prevent @click="onCatClick">
+    <button class="companion-btn" type="button" :aria-label="companionLabel" :title="holiday ? '点我去看星愿圣诞树' : '长按查看留言'" @pointerenter="preloadCommonSounds" @pointerdown="onCatPointerDown" @pointermove="onCatPointerMove" @pointerup="onCatPointerUp" @pointerleave="cancelLongPress" @pointercancel="cancelLongPress" @contextmenu.prevent @click="onCatClick">
       <span
         v-if="bubbleHint"
         ref="bubbleRef"
         :data-speaker="bubbleSpeaker"
         class="companion-bubble"
-        :class="{ news: hasNews, scene: scene !== 'none' }"
+        :class="{ news: hasNews, scene: scene !== 'none', holiday: Boolean(holiday) }"
         :style="bubbleStyle"
         aria-hidden="true"
       >
         {{ bubbleHint }}
       </span>
       <svg v-if="isBear || scene === 'none'" class="companion-cat" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-        <AnimalArtwork :animal="isBear ? 'bear' : 'cat'" :speaking="mode === 'speak'" />
+        <ChristmasCatArtwork v-if="holiday?.id === 'christmas'" :speaking="mode === 'speak'" />
+        <AnimalArtwork v-else :animal="isBear ? 'bear' : 'cat'" :speaking="mode === 'speak'" />
       </svg>
     </button>
     <CompanionTheater v-if="scene !== 'none'" :key="scene" :scene="scene" :target="biteTarget"
@@ -92,10 +93,12 @@ import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '../ui/icons'
 import { preloadSoundEffects, unlockSoundEffects, playBearCall, playChirp, playMeow, playPurr, playReveal, playSniff, playYip, playYowl } from '../sfx'
 import { reportCompanionScene } from '../catReport'
 import AnimalArtwork from './AnimalArtwork.vue'
+import ChristmasCatArtwork from './ChristmasCatArtwork.vue'
 import CompanionTheater from './CompanionTheater.vue'
 import type { TheaterScene } from '../companion/motion'
 import { createScenePicker } from '../companion/selection'
 import { sceneChoice, theaterEnabled } from '../companion/settings'
+import { holidayOutfit, holidayPageUrl } from '../companion/holiday'
 import { copy, isBear } from '../theme'
 
 type Mode = 'sniff' | 'sit' | 'walk' | 'sleep' | 'happy' | 'speak' | 'nuzzle' | 'bite'
@@ -188,6 +191,15 @@ const style = computed<Record<string, string>>(() => ({
   '--walk': `${walkDuration.value}s`,
 }))
 
+// 节日限定：换装当天，点击小猫直接去看节日的独立页面
+const holiday = computed(() => holidayOutfit.value)
+const companionLabel = computed(() => holiday.value?.aria ?? copy.value.companionAria)
+
+function openHolidayPage() {
+  if (!holiday.value) return
+  window.location.assign(holidayPageUrl(holiday.value))
+}
+
 // Dialogue explicitly names its speaker; placement never infers ownership from a shared button.
 const dialogue = computed<{ speaker: 'cat' | 'fox'; text: string }>(() => {
   if (hasNews.value) return { speaker: 'cat', text: '有话对你说' }
@@ -198,6 +210,7 @@ const dialogue = computed<{ speaker: 'cat' | 'fox'; text: string }>(() => {
   if (scene.value === 'coffee' && scenePhase.value === 'contact') return { speaker: 'fox', text: '必须喝口冰的了！' }
   if (scene.value === 'coffee' && scenePhase.value === 'reveal') return { speaker: 'cat', text: '我也想喝' }
   if (scene.value === 'grape' && scenePhase.value === 'reveal') return { speaker: 'fox', text: '是葡萄味哎' }
+  if (holiday.value && showInvite.value) return { speaker: 'cat', text: holiday.value.bubble }
   return { speaker: 'cat', text: showInvite.value ? '摸摸我～娇娇能感知到了喔～' : '' }
 })
 const bubbleSpeaker = computed(() => dialogue.value.speaker)
@@ -751,6 +764,12 @@ function onCatClick() {
     openMessageDialog()
     return
   }
+  // 节日限定装扮当天，点小猫去看节日页面
+  if (holiday.value) {
+    reportInteraction(`打开${holiday.value.label}节日页面`)
+    openHolidayPage()
+    return
+  }
   // 小剧场播放中不打断
   if (scene.value !== 'none') return
   // 关闭小剧场后不再演出；未读留言和长按信箱不受影响。
@@ -1137,6 +1156,11 @@ onBeforeUnmount(() => {
   color: #A48D98;
   border-color: #E2D6DC;
   box-shadow: none;
+}
+
+.companion-bubble.holiday {
+  color: #A65B55;
+  border-color: #E7CFC9;
 }
 
 .chat-list {
