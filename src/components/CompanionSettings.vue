@@ -35,7 +35,7 @@
               </svg>
               <span>狗狗来访</span>
             </button>
-            <button class="settings-tab" :class="{ active: activeTab === 'holiday' }" type="button" :aria-pressed="activeTab === 'holiday'" @click="activeTab = 'holiday'">
+            <button class="settings-tab" :class="{ locked: !holidayReady }" type="button" :aria-pressed="activeTab === 'holiday'" :aria-disabled="!holidayReady" aria-label="节日限定，暂未开放" @click="openHolidayTab">
               <svg class="tab-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M12 3.4 14 9l5.6 2L14 13l-2 5.6L10 13l-5.6-2L10 9Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
                 <path d="M18.6 15.4 19.4 18l2.6.8-2.6.8-.8 2.6-.8-2.6L15.2 19l2.6-.8Z" fill="currentColor" opacity=".45"/>
@@ -234,7 +234,17 @@ import {
 } from '../companion/holiday'
 
 const open = ref(false)
+const emit = defineEmits<{ notice: [message: string] }>()
 const activeTab = ref<'cat' | 'dog' | 'holiday'>('cat')
+// 节日限定还没开放：入口置灰，点击只给一句提示
+const holidayReady: boolean = false
+function openHolidayTab() {
+  if (!holidayReady) {
+    emit('notice', '小猫还未开放，敬请期待...')
+    return
+  }
+  activeTab.value = 'holiday'
+}
 // 场景的展示信息集中在 selection.ts，新增剧目时这里不用再改。
 const sceneCards = sceneOptions
 
@@ -295,6 +305,9 @@ function resetDefaults() {
 .tab-icon{flex:none;width:16px;height:16px}
 @media(hover:hover){.settings-tab:hover{color:#5d7f94}}
 .settings-tab.active{background:#fff;color:#54798f;box-shadow:0 1px 2px #56748a14}
+.settings-tab.locked{color:#c4cfd7;cursor:not-allowed}
+.settings-tab.locked .tab-icon{opacity:.55}
+@media(hover:hover){.settings-tab.locked:hover{color:#b9c6cf;background:transparent}}
 .settings-tab:focus-visible{outline:2px solid #9fbfd5;outline-offset:2px}
 
 .feature-panel{display:grid;gap:8px;margin-top:10px}
