@@ -195,10 +195,18 @@
         <Button class="settings-done" type="primary" @click="open = false">完成</Button>
       </template>
     </Modal>
+
+    <Teleport to="body">
+      <transition name="notice-fade">
+        <div v-if="notice" class="settings-notice" role="status" aria-live="polite">
+          <span>{{ notice }}</span>
+        </div>
+      </transition>
+    </Teleport>
   </div>
 </template>
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { Button, Modal } from '../ui'
 import DogArtwork from './DogArtwork.vue'
 import {
@@ -234,17 +242,29 @@ import {
 } from '../companion/holiday'
 
 const open = ref(false)
-const emit = defineEmits<{ notice: [message: string] }>()
 const activeTab = ref<'cat' | 'dog' | 'holiday'>('cat')
-// 节日限定还没开放：入口置灰，点击只给一句提示
+// 节日限定还没开放：入口置灰，点击在屏幕中央给一句提示
 const holidayReady: boolean = false
+const notice = ref('')
+let noticeTimer: ReturnType<typeof setTimeout> | null = null
+function showNotice(message: string) {
+  notice.value = message
+  if (noticeTimer) clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => {
+    noticeTimer = null
+    notice.value = ''
+  }, 2200)
+}
 function openHolidayTab() {
   if (!holidayReady) {
-    emit('notice', '小猫还未开放，敬请期待...')
+    showNotice('猫舍还未开放该功能，敬请期待...')
     return
   }
   activeTab.value = 'holiday'
 }
+onBeforeUnmount(() => {
+  if (noticeTimer) clearTimeout(noticeTimer)
+})
 // 场景的展示信息集中在 selection.ts，新增剧目时这里不用再改。
 const sceneCards = sceneOptions
 
@@ -296,6 +316,12 @@ function resetDefaults() {
 .settings-btn:focus-visible{outline:2px solid #9fbfd5;outline-offset:2px}
 
 .settings-panel{display:grid;gap:12px;text-align:left}
+
+/* 未开放提示：屏幕居中的浮层，压过设置弹窗，不挡点击 */
+.settings-notice{position:fixed;inset:0;z-index:1700;display:grid;place-items:center;padding:24px;pointer-events:none}
+.settings-notice>span{max-width:min(440px,calc(100vw - 64px));padding:12px 20px;border-radius:8px;background:#597c96;color:#fafbf8;font-size:12.5px;line-height:1.7;letter-spacing:.02em;text-align:center;box-shadow:0 14px 36px #2f465a2e}
+.notice-fade-enter-active,.notice-fade-leave-active{transition:opacity .2s ease,transform .2s ease}
+.notice-fade-enter-from,.notice-fade-leave-to{opacity:0;transform:translateY(6px)}
 
 .settings-card{padding:12px 13px 14px;border:1px solid #e2ebf0;border-radius:12px;background:#fbfcf9}
 .settings-tabs{display:flex;gap:3px;padding:3px;border:1px solid #e2ebf0;border-radius:10px;background:#f2f7f9;overflow-x:auto;scrollbar-width:none}

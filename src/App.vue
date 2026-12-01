@@ -15,7 +15,7 @@
           <path d="m17 12 .5 3m2-3-.5 3" stroke="#C5B7A2" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
       </span><span>十七的逗猫室<small>THE EVERYDAY OFFICE</small></span></a>
-      <CompanionSettings @notice="showToast" />
+      <CompanionSettings />
       </div>
       <span class="header-date">{{ officeDate }} <span>宜 · 来逗猫</span></span>
       <button class="page-cat" :class="{ revealed: eggRevealed }" type="button" aria-label="打开隐藏彩蛋" @click="openEgg">
