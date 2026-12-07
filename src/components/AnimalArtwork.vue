@@ -38,9 +38,35 @@
     <path v-if="animal === 'cat'" d="M26 53 17 51M26 57 18 58M74 53 83 51M74 57 82 58" stroke-width="1.1" opacity=".55" />
     <slot name="face-details" />
     </g>
-    <path d="M33 68Q50 74 67 68L65 74Q50 80 35 74Z" :fill="scarfTone" stroke="none" />
-    <path class="companion-scarf cat-scarf" d="M38 74 36 85 43 83 46 76" :fill="scarfTone" stroke="none" />
-    <circle cx="51" cy="75" r="2.8" fill="#D6CBB4" stroke="#A99D87" stroke-width=".8" />
+    <!-- 按参考图绘制：炭灰毛呢、奶白宽边，宽围领压住斜叠的围巾。 -->
+    <g v-if="animal === 'cat'" stroke="none">
+      <defs>
+        <pattern :id="scarfTextureId" width="2" height="2" patternUnits="userSpaceOnUse">
+          <path d="m.2.4.5.6m.5.4.5-.6" fill="none" stroke="#D0D0CA" stroke-width=".16" opacity=".08" />
+          <path d="m1.3.1.4.5M.1 1.4l.4.4" fill="none" stroke="#242A30" stroke-width=".18" opacity=".1" />
+        </pattern>
+      </defs>
+      <g class="companion-scarf cat-scarf">
+        <!-- 后层垂尾，奶白色沿长边贯穿。 -->
+        <path d="M45 75 57 75 63 89Q60 92 51 90Z" fill="#494C50" />
+        <path d="M52 76 57 75 63 89Q61 90.5 58 90.7Z" fill="#EAE6D9" />
+        <path d="M45 75 57 75 63 89Q60 92 51 90Z" :fill="`url(#${scarfTextureId})`" />
+        <!-- 前层宽布面斜向右上收拢，宽奶白条纹顺着下缘转弯。 -->
+        <path d="M32 72Q48 77 69 68 66 79 55 84 47 89 37 88 33 83 32 72Z" fill="#4D5258" />
+        <path d="M36 82Q48 84 65.8 74.8L62.5 80Q49 90 37 88Z" fill="#EAE6D9" />
+        <path d="M32 72Q48 77 69 68 66 79 55 84 47 89 37 88 33 83 32 72Z" :fill="`url(#${scarfTextureId})`" />
+      </g>
+      <!-- 松厚的横向围领，左侧翻折、右侧略高。 -->
+      <path d="M29 65Q47 73 70 64L72 70Q64 78 40 80 31 80 28 74 26 70 29 65Z" fill="#494C50" />
+      <path d="M29 65Q47 73 70 64L72 70Q64 78 40 80 31 80 28 74 26 70 29 65Z" :fill="`url(#${scarfTextureId})`" />
+      <path d="M29 73Q32 78 41 77.8 58 77 70 69.5" fill="none" stroke="#34393F" stroke-width=".75" opacity=".65" />
+      <path d="M30 73Q33 76.5 40 76.7" fill="none" stroke="#73777A" stroke-width=".55" opacity=".55" />
+    </g>
+    <g v-else>
+      <path d="M33 68Q50 74 67 68L65 74Q50 80 35 74Z" :fill="scarfTone" stroke="none" />
+      <path class="companion-scarf" d="M38 74 36 85 43 83 46 76" :fill="scarfTone" stroke="none" />
+      <circle cx="51" cy="75" r="2.8" fill="#D6CBB4" stroke="#A99D87" stroke-width=".8" />
+    </g>
     <g class="animal-paws"><ellipse cx="37" cy="89" rx="9" ry="4.5" :fill="pawTone" /><ellipse cx="63" cy="89" rx="9" ry="4.5" :fill="pawTone" />
     <path d="M35 88V90M39 88V90M61 88V90M65 88V90" stroke-width=".8" opacity=".5" />
     </g>
@@ -48,7 +74,8 @@
   </g>
 </template>
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
+const scarfTextureId = `cat-scarf-wool-${useId()}`
 const props = withDefaults(defineProps<{ animal?: 'cat' | 'bear' | 'fox'; speaking?: boolean; pink?: boolean; tired?: boolean; variant?: 'cream' | 'tabby' }>(), { animal: 'cat', speaking: false, pink: false, tired: false, variant: 'cream' })
 /** 狸花猫：给躲猫猫的猫猫一套不同于其他猫的灰色虎斑、白口鼻和琥珀眼睛 */
 const tabby = computed(() => props.animal === 'cat' && props.variant === 'tabby')
