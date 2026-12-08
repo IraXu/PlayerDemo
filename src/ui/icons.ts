@@ -18,6 +18,7 @@ export const ImageIcon=icon('ImageIcon','M3 3h18v18H3ZM3 17l6-7 5 5 3-3 4 5M15 7
 export const MaximizeIcon=icon('MaximizeIcon','M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6')
 export const MinimizeIcon=icon('MinimizeIcon','M9 3v6H3M15 3v6h6M21 15h-6v6M9 21v-6H3')
 export const PawPrintIcon=icon('PawPrintIcon','M6 16q6-9 12 0c4 7-16 7-12 0ZM4 8a1.5 2 0 1 0 3 0 1.5 2 0 1 0-3 0ZM9 4a1.5 2 0 1 0 3 0 1.5 2 0 1 0-3 0ZM14 4a1.5 2 0 1 0 3 0 1.5 2 0 1 0-3 0ZM19 8a1.5 2 0 1 0 3 0 1.5 2 0 1 0-3 0')
+export const PictureInPictureIcon=icon('PictureInPictureIcon','M3 5h18v14H3ZM12 11h6v4h-6Z')
 export const PlayIcon=icon('PlayIcon','M9 5l11 7-11 7Z')
 export const QrCodeIcon=icon('QrCodeIcon','M3 3h6v6H3ZM15 3h6v6h-6ZM3 15h6v6H3ZM15 15h2v2h-2ZM19 15h2v6h-6v-2')
 export const RefreshIcon=icon('RefreshIcon','M20 7V2m0 5h-5M20 7a9 9 0 1 0 1 9')

@@ -2,6 +2,7 @@
   <div class="playback-panel" :class="{ fullscreen }" @click.stop @dblclick.stop>
     <button class="window-action close-playback" type="button" aria-label="结束逗猫" title="关闭画面" @click="$emit('stop')"><CloseIcon/></button>
     <button class="window-action fullscreen-toggle" type="button" :aria-label="fullscreen ? '退出全屏' : '全屏'" :title="fullscreen ? '退出全屏' : '全屏'" @click="$emit('fullscreen')"><MinimizeIcon v-if="fullscreen"/><MaximizeIcon v-else/></button>
+    <button v-if="floatable" class="window-action float-toggle" :class="{ floating }" type="button" :aria-label="floating ? '退出悬浮窗' : '悬浮窗观看'" :title="floating ? '退出悬浮窗' : '悬浮窗观看：边做别的事边看猫猫'" @click="$emit('float')"><PictureInPictureIcon/></button>
 
     <Teleport :to="dockTarget || 'body'" :disabled="!docked">
     <div class="control-deck" :class="{ docked }" @click.stop @dblclick.stop role="toolbar" aria-label="播放控制">
@@ -26,9 +27,9 @@
 </template>
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import {CameraIcon,CloseIcon,VolumeXIcon,Volume2Icon,MaximizeIcon,MinimizeIcon} from '../ui/icons'
+import {CameraIcon,CloseIcon,VolumeXIcon,Volume2Icon,MaximizeIcon,MinimizeIcon,PictureInPictureIcon} from '../ui/icons'
 import TeaserWand from './TeaserWand.vue'
-const props = defineProps<{dockTarget?:HTMLElement;muted:boolean;volume:number;quality:number;fullscreen:boolean;busy:boolean;cooldown:number;cameraIndex:number;cameraCount:number}>()
+const props = defineProps<{dockTarget?:HTMLElement;muted:boolean;volume:number;quality:number;fullscreen:boolean;busy:boolean;cooldown:number;cameraIndex:number;cameraCount:number;floating:boolean;floatable:boolean}>()
 const narrowScreen = ref(false)
 let mobileQuery: MediaQueryList | undefined
 function updateLayout() { narrowScreen.value = mobileQuery?.matches ?? false }
@@ -42,7 +43,7 @@ const docked = computed(() => narrowScreen.value && !props.fullscreen && Boolean
 const qualityLabel = computed(() => props.quality === 0 ? '当前超清，点击切换高清' : '当前高清，点击切换超清')
 const cameraTitle = computed(() => `当前机位 ${props.cameraIndex + 1}，点击切换到机位 ${((props.cameraIndex + 1) % props.cameraCount) + 1}`)
 const toyLabel = computed(() => props.busy ? '正在逗猫' : props.cooldown > 0 ? `${props.cooldown} 秒后可以再次逗猫` : '逗逗猫')
-defineEmits<{stop:[];mute:[];volume:[value:number];quality:[value:number];camera:[];capture:[];fullscreen:[];tease:[]}>()
+defineEmits<{stop:[];mute:[];volume:[value:number];quality:[value:number];camera:[];capture:[];fullscreen:[];tease:[];float:[]}>()
 </script>
 <style scoped>
 .playback-panel{position:absolute;inset:0;z-index:7;pointer-events:none;color:#607F93;--control-inset:14px}
@@ -54,6 +55,8 @@ defineEmits<{stop:[];mute:[];volume:[value:number];quality:[value:number];camera
 .window-action:hover{color:#C8E4F5;transform:scale(1.08)}
 .close-playback{top:var(--control-inset)}
 .fullscreen-toggle{bottom:calc(var(--control-inset) + 7px)}
+.float-toggle{bottom:calc(var(--control-inset) + 43px)}
+.float-toggle.floating{color:#BFE3C9}
 .control-deck{position:absolute;left:var(--control-inset);bottom:var(--control-inset);display:flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid #DAE5E9;border-radius:30px;background:#FCFCF8;pointer-events:auto}
 .control-deck button{width:36px;height:34px;border-radius:50%}
 .control-deck button:hover:not(:disabled){background:#EAF1F5;color:#446B85}
@@ -83,7 +86,7 @@ defineEmits<{stop:[];mute:[];volume:[value:number];quality:[value:number];camera
 @keyframes toyInvitation{0%,60%,100%{transform:rotate(-5deg)}20%{transform:translateY(-1px) rotate(6deg)}40%{transform:rotate(-6deg)}}
 @keyframes toyPlaying{50%{transform:translateY(-4px) rotate(13deg)}}
 @keyframes sparkle{0%,60%,100%{opacity:.2;transform:scale(.65)}25%{opacity:1;transform:scale(1)}}
-@media(max-width:720px){.playback-panel{--control-inset:8px}.control-deck{gap:4px;padding:3px 5px}.control-deck button{width:30px;height:32px}.control-deck button>svg{width:17px;height:17px}.audio-control{gap:2px;margin-right:0}.audio-control input{width:36px;height:32px}.control-deck .quality-toggle{width:38px;height:28px;font-size:10px}.control-deck .camera-toggle{width:40px;height:28px;font-size:10px}.control-deck .playback-toy{width:32px;height:32px}.toy-illustration{width:34px;height:34px}.fullscreen-toggle{bottom:calc(var(--control-inset) + 6px)}}
+@media(max-width:720px){.playback-panel{--control-inset:8px}.control-deck{gap:4px;padding:3px 5px}.control-deck button{width:30px;height:32px}.control-deck button>svg{width:17px;height:17px}.audio-control{gap:2px;margin-right:0}.audio-control input{width:36px;height:32px}.control-deck .quality-toggle{width:38px;height:28px;font-size:10px}.control-deck .camera-toggle{width:40px;height:28px;font-size:10px}.control-deck .playback-toy{width:32px;height:32px}.toy-illustration{width:34px;height:34px}.fullscreen-toggle{bottom:calc(var(--control-inset) + 6px)}.float-toggle{bottom:calc(var(--control-inset) + 42px)}}
 @media(max-width:360px){.control-deck{gap:3px}.audio-control input{width:26px}.control-deck .quality-toggle{width:36px}}
 .control-deck.docked{position:relative;inset:auto;width:max-content;max-width:100%;box-sizing:border-box;margin:9px auto 0;padding:3px 7px;gap:5px;border:1px solid #DAE5E9;border-radius:24px;background:#FCFCF8;color:#607F93}
 .docked button{height:36px;width:36px;flex:none}

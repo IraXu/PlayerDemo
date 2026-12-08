@@ -64,7 +64,7 @@
           <span class="print-caption">A DESK. A CAT. A LITTLE COMPANY.</span>
         </div>
 
-        <PlayerControls v-if="isLive" :dock-target="controlsDockRef" :muted="muted" :volume="volumePercent" :quality="stream" :fullscreen="fullActive" :busy="interacting || teasing" :cooldown="cooldownLeft" :camera-index="cameraIndex" :camera-count="CAMERAS.length" @stop="closePlayback" @mute="toggleMute" @volume="onVolumeChange" @quality="onQualityChange(String($event))" @camera="switchToNextCamera" @capture="takeScreenshot" @fullscreen="toggleFullscreen" @tease="triggerInteract" />
+        <PlayerControls v-if="isLive" :dock-target="controlsDockRef" :muted="muted" :volume="volumePercent" :quality="stream" :fullscreen="fullActive" :busy="interacting || teasing" :cooldown="cooldownLeft" :camera-index="cameraIndex" :camera-count="CAMERAS.length" :floating="floating" :floatable="floatingSupported" @stop="closePlayback" @mute="toggleMute" @volume="onVolumeChange" @quality="onQualityChange(String($event))" @camera="switchToNextCamera" @capture="takeScreenshot" @fullscreen="toggleFullscreen" @float="toggleFloating" @tease="triggerInteract" />
 
       </div>
             <div ref="controlsDockRef" class="mobile-controls-dock"></div>
@@ -420,6 +420,9 @@ function applyVideoFix(video: HTMLVideoElement) {
   else video.removeAttribute('muted')
   video.style.setProperty('width', '100%', 'important')
   video.style.setProperty('height', '100%', 'important')
+  // 允许这个直播画面被浏览器放进悬浮窗
+  video.disablePictureInPicture = false
+  bindPipEvents(video as PipVideo)
   const played = video.play()
   if (played) played.catch(() => undefined)
 }
@@ -632,6 +635,22 @@ async function destroyPlayer() {
   resizeObserver = null
   videoGuard?.disconnect()
   videoGuard = null
+
+  // 移除 video 前先退出悬浮窗，避免留下一个黑掉的浮窗
+  const pipVideo = pipVideoElement()
+  if (pipVideo) {
+    if (pipVideo.webkitPresentationMode === 'picture-in-picture') {
+      pipVideo.webkitSetPresentationMode?.('inline')
+    }
+    if (document.pictureInPictureElement) {
+      try {
+        await document.exitPictureInPicture()
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+  floating.value = false
 
   const instance = player
   player = null
@@ -1105,6 +1124,111 @@ function takeScreenshot() {
   }
 }
 
+// ==================== 悬浮窗（画中画） ====================
+// 播放器最终输出在真实的 <video> 元素里，交给浏览器原生画中画后，
+// 电脑切到别的窗口、手机切到别的 App，都能继续看到猫猫。
+type PipVideo = HTMLVideoElement & {
+  webkitPresentationMode?: string
+  webkitSupportsPresentationMode?: (mode: string) => boolean
+  webkitSetPresentationMode?: (mode: 'inline' | 'picture-in-picture') => void
+  webkitEnterFullscreen?: () => void
+}
+
+const floating = ref(false)
+const floatingSupported = ref(false)
+
+function pipVideoElement(): PipVideo | null {
+  return (containerRef.value?.querySelector('video') as PipVideo | null) ?? null
+}
+
+/** 支持标准画中画、Safari 演示模式，或 iOS 原生播放器兜底时展示入口 */
+function detectFloatingSupport() {
+  const probe = document.createElement('video') as PipVideo
+  floatingSupported.value = Boolean(
+    document.pictureInPictureEnabled
+      || typeof probe.requestPictureInPicture === 'function'
+      || typeof probe.webkitSetPresentationMode === 'function'
+      || typeof probe.webkitEnterFullscreen === 'function',
+  )
+}
+
+function bindPipEvents(video: PipVideo) {
+  if (video.dataset.pipBound === '1') return
+  video.dataset.pipBound = '1'
+  video.addEventListener('enterpictureinpicture', () => { floating.value = true })
+  video.addEventListener('leavepictureinpicture', () => {
+    floating.value = false
+    // 悬浮窗关掉时如果页面还在后台，恢复“后台久了主动停流”的省流逻辑
+    if (document.hidden) scheduleHiddenSuspend()
+  })
+  // Safari / iPadOS 走 webkit 的演示模式事件
+  video.addEventListener('webkitpresentationmodechanged', () => {
+    floating.value = video.webkitPresentationMode === 'picture-in-picture'
+  })
+}
+
+async function leaveFloating(video: PipVideo) {
+  try {
+    if (document.pictureInPictureElement && typeof document.exitPictureInPicture === 'function') {
+      await document.exitPictureInPicture()
+    } else if (video.webkitPresentationMode === 'picture-in-picture') {
+      video.webkitSetPresentationMode?.('inline')
+    }
+  } catch {
+    /* 已经退出时忽略 */
+  } finally {
+    floating.value = false
+  }
+}
+
+async function toggleFloating() {
+  const video = pipVideoElement()
+  if (!video) {
+    showToast('画面还没准备好，稍等一下再试')
+    return
+  }
+  if (floating.value) {
+    await leaveFloating(video)
+    return
+  }
+
+  // 悬浮窗是独立窗口，先把页面里的全屏退掉，回来时层级更自然
+  if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined)
+  if (pseudoFullscreen.value) exitPseudoFullscreen()
+
+  try {
+    // 部分浏览器默认禁止画中画，这里明确放开
+    video.disablePictureInPicture = false
+    if (typeof video.requestPictureInPicture === 'function') {
+      await video.requestPictureInPicture()
+      return
+    }
+    if (
+      typeof video.webkitSetPresentationMode === 'function'
+      && video.webkitSupportsPresentationMode?.('picture-in-picture')
+    ) {
+      video.webkitSetPresentationMode('picture-in-picture')
+      return
+    }
+  } catch {
+    /* 标准 API 失败时继续走兼容路径 */
+  }
+
+  // iPhone Safari 不能由网页直接唤起画中画：先打开原生播放器，
+  // 用户点左上角的画中画按钮，就能得到同样的悬浮效果。
+  if (typeof video.webkitEnterFullscreen === 'function') {
+    try {
+      video.webkitEnterFullscreen()
+      showToast('点播放器左上角的画中画按钮，就能边看猫猫边做别的事')
+      return
+    } catch {
+      /* 原生播放器也打不开时走下面的兜底提示 */
+    }
+  }
+
+  showToast('当前浏览器不支持悬浮窗，可以换 Chrome 或 Safari 再试')
+}
+
 function isTouchDevice() {
   return window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window
 }
@@ -1338,10 +1462,11 @@ function onFullscreenChange() {
 
 function scheduleHiddenSuspend() {
   clearHiddenSuspendTimer()
-  if (!wantLive || status.value !== 'playing') return
+  // 悬浮窗还在播时页面本来就是“后台”，不能停流
+  if (!wantLive || status.value !== 'playing' || floating.value) return
   hiddenSuspendTimer = setTimeout(() => {
     hiddenSuspendTimer = null
-    if (!document.hidden || !wantLive || status.value !== 'playing') return
+    if (!document.hidden || !wantLive || status.value !== 'playing' || floating.value) return
     // 页面挂后台超过 3 分钟：主动停流，省设备和流量，回前台再拉
     suspendedByHidden = true
     status.value = 'idle'
@@ -1373,7 +1498,8 @@ function onVisibilityChange() {
     return
   }
   if (player && status.value === 'playing') {
-    forceRedraw()
+    // 悬浮窗里画面还在播，不用再触发重绘
+    if (!floating.value) forceRedraw()
     applyAudioState()
     return
   }
@@ -1497,6 +1623,7 @@ function openTreeFromMenu() {
 
 onMounted(() => {
   touchMode.value = isTouchDevice()
+  detectFloatingSupport()
   document.addEventListener('fullscreenchange', onFullscreenChange)
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('resize', onViewportResize)
