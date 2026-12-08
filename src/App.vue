@@ -227,7 +227,7 @@ import {
 } from './clientInfo'
 import { prepareTreeImage, type TreeImage } from './treeImage'
 import { composeShareCard } from './shareCard'
-import { loadPlayerSdk } from './playerSdk'
+import { loadPlayerSdk, bridgeManagedMse, failManagedMseBridge, isManagedMseBridged } from './playerSdk'
 import { copy, isBear, theme } from './theme'
 import CatKeepsake from './components/CatKeepsake.vue'
 import PlayerControls from './components/PlayerControls.vue'
@@ -369,6 +369,9 @@ let slowTimer: ReturnType<typeof setTimeout> | null = null
 let warmupTimer: ReturnType<typeof setTimeout> | null = null
 
 let player: HMPlayerInstance | null = null
+// iPhone Safari 只能画中画真实 <video>；是否成功取决于 ManagedMediaSource 桥接
+const isIosDevice = /iPhone|iPod/i.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 let resizeObserver: ResizeObserver | null = null
 let videoGuard: MutationObserver | null = null
 let watchdogTimer: ReturnType<typeof setTimeout> | null = null
@@ -420,8 +423,10 @@ function applyVideoFix(video: HTMLVideoElement) {
   else video.removeAttribute('muted')
   video.style.setProperty('width', '100%', 'important')
   video.style.setProperty('height', '100%', 'important')
-  // 允许这个直播画面被浏览器放进悬浮窗
+  // 允许这个直播画面被浏览器放进悬浮窗；
+  // ManagedMediaSource 还要求关掉远程播放（AirPlay）才肯挂到 <video> 上
   video.disablePictureInPicture = false
+  video.disableRemotePlayback = true
   bindPipEvents(video as PipVideo)
   const played = video.play()
   if (played) played.catch(() => undefined)
@@ -521,6 +526,9 @@ async function startPlayer(info: StreamInfo, streamId: number, did: string, sile
   await waitForStableSize(el)
 
   await loadPlayerSdk()
+  // iPhone：把 iOS 17.1+ 的 ManagedMediaSource 桥接成 MediaSource，
+  // 让 SDK 输出真实 <video>，系统画中画和后台播放才有落脚点
+  bridgeManagedMse()
 
   const instance = new window.HMWebPlayer({
     container: el,
@@ -531,7 +539,8 @@ async function startPlayer(info: StreamInfo, streamId: number, did: string, sile
     renderMode: 'mse',
     decoderMode: 'soft-simd',
     audioEngine: 'worklet',
-    useWorkerForMSE: true,
+    // 桥接到 ManagedMediaSource 时只能主线程 MSE；普通浏览器保持 worker MSE
+    useWorkerForMSE: !isManagedMseBridged(),
     useOffScreenCanvasRender: false,
     retryCnt: 0,
   })
@@ -552,6 +561,8 @@ async function startPlayer(info: StreamInfo, streamId: number, did: string, sile
     reconnectAttempt = 0
     stopWatchdog()
     stopWarmWatchdog()
+    // SDK 可能内部降级成了 canvas：说明桥接的 MSE 解不了，别再尝试
+    if (isManagedMseBridged() && !el.querySelector('video')) failManagedMseBridge()
     attachResizeObserver(el)
     forceRedraw()
     if (wantLive) {
@@ -684,8 +695,11 @@ function stopWarmWatchdog() {
 function discardWarmPlayer() {
   warmFailed.value = !document.hidden
   stopWarmWatchdog()
+  const gotFrame = firstFrameReady.value
   firstFrameReady.value = false
   lastFrameAt = 0
+  // 桥接后的 MSE 一直出不了图，说明这台设备解不了这路流，退回 canvas
+  if (!gotFrame && isManagedMseBridged()) failManagedMseBridge()
   if (!player || wantLive) return
   // 预热断掉多半是地址或链路过期，下次重新取一次
   clearStreamCache()
@@ -750,6 +764,8 @@ function clearHiddenSuspendTimer() {
 /** 直播中途断开：保持“还想看”的意图，按指数退避自动重连 */
 function handleStreamInterruption(message: string) {
   if (!wantLive || reconnecting) return
+  // 还没出图就失败：iPhone 的 ManagedMediaSource 解不了这路流，退回 canvas
+  if (!firstFrameReady.value && isManagedMseBridged()) failManagedMseBridge()
   stopWatchdog()
   // 地址可能已经过期，重连时重新取一次
   clearStreamCache()
@@ -854,7 +870,7 @@ async function connect() {
   errorMsg.value = ''
 
   try {
-    // SDK 加载和取流并行，首次点击播放时少等一个网络往返
+    // 播放器加载和取流并行，首次点击播放时少等一个网络往返
     const did = cameraDid.value
     const [info] = await Promise.all([fetchStream(did), loadPlayerSdk()])
     await startPlayer(info, stream.value, did)
@@ -1202,14 +1218,22 @@ async function toggleFloating() {
     return
   }
 
+  // iOS 主屏幕应用（独立窗口）不允许网页唤起系统画中画，只能页面内小窗
+  if (isIosDevice && isStandalonePwa()) {
+    enterMini()
+    showToast('主屏幕应用不支持系统画中画，用 Safari 打开本页即可悬浮')
+    return
+  }
+
   // 悬浮是独立窗口，先把页面里的全屏退掉，回来时层级更自然
   if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined)
   if (pseudoFullscreen.value) exitPseudoFullscreen()
 
   const video = pipVideoElement()
-  // iPhone Safari 等 canvas 软解场景没有 <video> 可用，直接开页面小窗
+  // 软解到 canvas 时没有 <video> 可用，退回页面小窗
   if (!video) {
     enterMini()
+    if (isIosDevice) showToast('当前系统不支持网页画中画，已换成页面小窗')
     return
   }
 
@@ -1249,6 +1273,12 @@ async function toggleFloating() {
 
 function isTouchDevice() {
   return window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window
+}
+
+/** 从 iPhone 主屏幕启动的独立窗口（不支持系统画中画） */
+function isStandalonePwa() {
+  const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true
+  return iosStandalone || window.matchMedia?.('(display-mode: standalone)').matches === true
 }
 
 function lockScroll(locked: boolean) {
