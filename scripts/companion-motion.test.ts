@@ -162,7 +162,17 @@ test('work punch descends onto the bear top, stays in contact while it compresse
   near(squashed.fist.y, squashed.bear.top - WORK_PUNCH.fistRadius)
   assert.ok(squashed.bear.squash < .35, 'plush should visibly flatten under the paw')
   assert.ok(released.bear.squash > squashed.bear.squash, 'plush should rebound after the paw lifts')
-  assert.ok(sampleWorkPunch(1.8).leftPaw.x > 68, 'left paw should reach across the keyboard')
+  assert.ok(sampleWorkPunch(1.8).leftPaw.x > 35 && sampleWorkPunch(1.8).leftPaw.x < 60, 'left paw should stay over the keyboard in front of the cat')
+})
+
+test('work paws stay over the desktop with bounded arm segments throughout the scene', () => {
+  for (let t = 0; t <= WORK_PUNCH.duration; t += .01) {
+    const { shoulder, elbow, fist, leftPaw } = sampleWorkPunch(t)
+    assert.ok(elbow.y <= WORK_PUNCH.deskY - 3, 'elbow must not hang over the desk front')
+    assert.ok(Math.hypot(elbow.x - shoulder.x, elbow.y - shoulder.y) <= 25.1, `upper arm stretched at ${t}`)
+    assert.ok(Math.hypot(fist.x - elbow.x, fist.y - elbow.y) <= 25.1, `forearm stretched at ${t}`)
+    assert.ok(leftPaw.x >= 36 && leftPaw.x <= 60, 'typing paw must remain in front of the laptop')
+  }
 })
 
 test('a low front-paw bite lowers the head instead of pushing the fox feet through the floor', () => {
