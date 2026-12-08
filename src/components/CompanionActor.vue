@@ -13,7 +13,7 @@
       <path :transform="`rotate(${pose.tail * -.24} 43 75)`" d="M39 74 36 85 43 83 46 76" fill="#9BB9CD" stroke="none"/>
       <circle cx="51" cy="75" r="2.8" fill="#D6CBB4" stroke="#A99D87" stroke-width=".8"/>
       <g v-if="!holding" class="actor-paw paw-left" :transform="`rotate(${pose.pawLeft} 35 72)`"><path d="M34 74 33 86" :stroke="coat" stroke-width="8"/><ellipse cx="36" cy="89" rx="9" ry="4.5" fill="#F8F5EC"/><path d="M34 88v2m4-2v2" stroke-width=".8" opacity=".5"/></g>
-      <g v-if="!holding" class="actor-paw paw-right" :transform="`rotate(${pose.pawRight} 65 72)`"><path d="M66 74 66 86" :stroke="coat" stroke-width="8"/><ellipse cx="64" cy="89" rx="9" ry="4.5" fill="#F8F5EC"/><path d="M62 88v2m4-2v2" stroke-width=".8" opacity=".5"/></g>
+      <g v-if="!holding && !hideRightPaw" class="actor-paw paw-right" :transform="`rotate(${pose.pawRight} 65 72)`"><path d="M66 74 66 86" :stroke="coat" stroke-width="8"/><ellipse cx="64" cy="89" rx="9" ry="4.5" fill="#F8F5EC"/><path d="M62 88v2m4-2v2" stroke-width=".8" opacity=".5"/></g>
       <g class="actor-head" :transform="`translate(${pose.headX} ${pose.headY}) rotate(${pose.head} 50 65)`">
         <g class="actor-ear ear-left" :transform="`rotate(${pose.earLeft} 33 31)`"><path :d="animal === 'fox' ? 'M22 39 20 12Q20 9 24 12L43 29Z' : 'M23 40 24 17Q24 13 28 16L43 29Z'" :fill="coat"/><path d="M28 32 28 22 37 29" fill="#E6AF9E" stroke="none"/></g>
         <g class="actor-ear ear-right" :transform="`rotate(${pose.earRight} 68 31)`"><path :d="animal === 'fox' ? 'M58 29 77 12Q81 9 81 13L78 42Z' : 'M58 29 73 16Q77 13 77 17L79 41Z'" :fill="coat"/><path d="M63 29 72 22 73 33" fill="#E6AF9E" stroke="none"/></g>
@@ -74,7 +74,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { ActorPose } from '../companion/motion'
-const props = defineProps<{ animal: 'cat' | 'fox'; pose: ActorPose; holding?: boolean; crying?: number }>()
+const props = defineProps<{ animal: 'cat' | 'fox'; pose: ActorPose; holding?: boolean; hideRightPaw?: boolean; crying?: number }>()
 const coat = computed(() => props.animal === 'fox' ? '#DFAD89' : '#F3ECDD')
 // A small rounded mouth stays inside the cream muzzle, even at full opening.
 const opening = computed(() => Math.min(5.5, props.pose.jaw * .18))

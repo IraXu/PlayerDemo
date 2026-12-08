@@ -1,6 +1,6 @@
 import type { TheaterScene } from './motion'
 
-export const interactionScenes: readonly TheaterScene[] = ['pet', 'nuzzle', 'bite', 'grape', 'coffee', 'cry']
+export const interactionScenes: readonly TheaterScene[] = ['pet', 'nuzzle', 'bite', 'grape', 'coffee', 'cry', 'workPunch']
 
 /** 'random' 保持原来的轮换逻辑，其余值表示只听某一出。 */
 export type SceneChoice = 'random' | TheaterScene
@@ -25,6 +25,7 @@ const scenePresentation: Record<TheaterScene, Omit<SceneOption, 'id'>> = {
   grape: { label: '葡萄味', desc: '一颗葡萄滚下来，是葡萄味哎', short: '是葡萄味哎', seal: '葡', tone: 'plum' },
   coffee: { label: '冰咖啡', desc: '狐狸渴了，必须喝口冰的了！', short: '喝口冰的', seal: '冰', tone: 'blue' },
   cry: { label: '抱抱小哭猫', desc: '猫猫抱着狐狸，哭一小会儿', short: '抱一会儿', seal: '哭', tone: 'rose' },
+  workPunch: { label: '上班猫一拳', desc: '压力大的上班猫，把亮粉小熊捏捏玩具一拳锤扁解压', short: '捏扁解压', seal: '拳', tone: 'plum' },
 }
 
 export const randomSceneOption: SceneOption = {

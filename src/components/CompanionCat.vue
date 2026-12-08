@@ -210,6 +210,8 @@ const dialogue = computed<{ speaker: 'cat' | 'fox'; text: string }>(() => {
   if (scene.value === 'coffee' && scenePhase.value === 'contact') return { speaker: 'fox', text: '必须喝口冰的了！' }
   if (scene.value === 'coffee' && scenePhase.value === 'reveal') return { speaker: 'cat', text: '我也想喝' }
   if (scene.value === 'grape' && scenePhase.value === 'reveal') return { speaker: 'fox', text: '是葡萄味哎' }
+  if (scene.value === 'workPunch' && scenePhase.value === 'contact') return { speaker: 'cat', text: '又臭又长的邮件……先让我锤一下！' }
+  if (scene.value === 'workPunch' && scenePhase.value === 'reveal') return { speaker: 'cat', text: '呼——压力少一点了。' }
   if (holiday.value && showInvite.value) return { speaker: 'cat', text: holiday.value.bubble }
   return { speaker: 'cat', text: showInvite.value ? '摸摸我～娇娇能感知到了喔～' : '' }
 })
@@ -655,6 +657,10 @@ function startCoffee() {
   beginScene('coffee', 'sit')
 }
 function onSceneCue(cue: string) {
+  if (cue === 'work-ready') { scenePhase.value = 'contact'; return }
+  if (cue === 'punch') { scenePhase.value = 'contact'; return }
+  if (cue === 'flattened') { scenePhase.value = 'reveal'; return }
+  if (cue === 'reset') { mode.value = 'sit'; playPurr(); return }
   if (cue === 'sob') { scenePhase.value = 'contact'; return }
   if (cue === 'comfort') { scenePhase.value = 'reveal'; playPurr(); burstHearts(30); return }
   if (cue === 'coffee-fox') { scenePhase.value = 'contact'; return }
@@ -790,6 +796,7 @@ function onCatClick() {
     grape: { label: '葡萄味小剧场', start: startGrape },
     cry: { label: '猫猫抱着狐狸哭小剧场', start: () => beginScene('cry', 'sit') },
     coffee: { label: '狐狸喝咖啡小剧场', start: startCoffee },
+    workPunch: { label: '上班猫一拳小剧场', start: () => beginScene('workPunch', 'sit') },
   }
   reportInteraction(actions[chosen].label)
   actions[chosen].start()

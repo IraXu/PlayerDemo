@@ -1,5 +1,6 @@
+import { sampleWorkPunch, WORK_PUNCH, type WorkPunchFrame } from './workPunch.ts'
 /** Scene coordinates are shared by both actors: a mouth can actually meet its target. */
-export type TheaterScene = 'pet' | 'nuzzle' | 'bite' | 'grape' | 'coffee' | 'cry'
+export type TheaterScene = 'pet' | 'nuzzle' | 'bite' | 'grape' | 'coffee' | 'cry' | 'workPunch'
 export type Expression = 'calm' | 'content' | 'curious' | 'mischief' | 'surprised'
 export interface BiteTarget { x: number; y: number; label: string }
 export interface ActorPose {
@@ -11,10 +12,11 @@ export interface ActorPose {
 }
 export interface SceneFrame {
   cat: ActorPose; fox: ActorPose; impact: number; sniff: number; sparkle: number
+  work?: WorkPunchFrame
   coffee?: { x: number; y: number; angle: number; opacity: number; held: number; sip: number }
   biteMark: number; foxInFront: boolean; bitePoint: { x: number; y: number }
 }
-export const durations: Record<TheaterScene, number> = { pet: 2.8, nuzzle: 5.8, bite: 5.1, grape: 7.4, coffee: 8.4, cry: 8.2 }
+export const durations: Record<TheaterScene, number> = { pet: 2.8, nuzzle: 5.8, bite: 5.1, grape: 7.4, coffee: 8.4, cry: 8.2, workPunch: WORK_PUNCH.duration }
 export const cues: Record<TheaterScene, { at: number; name: string }[]> = {
   cry: [{ at: 1.2, name: 'sob' }, { at: 5.2, name: 'comfort' }],
   coffee: [{ at: 1, name: 'coffee-fox' }, { at: 4.4, name: 'coffee-cat' }],
@@ -22,6 +24,7 @@ export const cues: Record<TheaterScene, { at: number; name: string }[]> = {
   nuzzle: [{ at: 1.55, name: 'contact' }, { at: 1.7, name: 'hearts' }, { at: 2.65, name: 'hearts' }, { at: 3.5, name: 'hearts' }],
   bite: [{ at: 1.5, name: 'ready' }, { at: 2.22, name: 'bite' }, { at: 2.65, name: 'reveal' }],
   grape: [{ at: 1.4, name: 'contact' }, { at: 3.15, name: 'reveal' }, { at: 3.85, name: 'grapes' }],
+  workPunch: [{ at: .7, name: 'work-ready' }, { at: WORK_PUNCH.contact, name: 'punch' }, { at: WORK_PUNCH.flattened, name: 'flattened' }, { at: 4.15, name: 'reset' }],
 }
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
 const ease = (x: number) => { const p = clamp(x); return p * p * (3 - 2 * p) }
@@ -101,6 +104,12 @@ export function sampleScene(scene: TheaterScene, t: number, target: BiteTarget, 
     cat.earLeft = 12 * pulse(t, .3, .42, .65)
     cat.earRight = -8 * pulse(t, .65, .77, 1)
     cat.tail = Math.sin(t * 5) * 14 * receive
+    fox.opacity = 0
+  }
+  if (scene === 'workPunch') {
+    frame.work = sampleWorkPunch(t, reduced)
+    Object.assign(cat, frame.work.cat)
+    frame.work.cat = cat
     fox.opacity = 0
   }
   if (scene === 'nuzzle') {
@@ -242,7 +251,7 @@ export function sampleScene(scene: TheaterScene, t: number, target: BiteTarget, 
   if (reduced) {
     // Keep the story's expressions and open mouth, without travel, shaking or floating.
     Object.assign(cat, { x: scene === 'cry' ? 15 : scene === 'nuzzle' ? 10 : 0, y: 0, lean: 0, squash: 1, head: 0, headX: 0, headY: 0, tail: 0, earLeft: 0, earRight: 0, pawLeft: 0, pawRight: 0 })
-    Object.assign(fox, { x: scene === 'cry' ? 46 : scene === 'nuzzle' ? 70 : 88, y: 0, lean: 0, squash: 1, head: 0, headX: 0, headY: 0, tail: 0, earLeft: 0, earRight: 0, pawLeft: 0, pawRight: 0, opacity: scene === 'pet' ? 0 : 1 })
+    Object.assign(fox, { x: scene === 'cry' ? 46 : scene === 'nuzzle' ? 70 : 88, y: 0, lean: 0, squash: 1, head: 0, headX: 0, headY: 0, tail: 0, earLeft: 0, earRight: 0, pawLeft: 0, pawRight: 0, opacity: scene === 'pet' || scene === 'workPunch' ? 0 : 1 })
     frame.impact = frame.sniff = frame.sparkle = 0
     if (frame.coffee) frame.coffee = { x: fox.x + 44, y: 60, angle: 0, opacity: 1, held: 0, sip: 0 }
   }

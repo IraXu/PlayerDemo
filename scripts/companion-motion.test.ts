@@ -4,6 +4,7 @@ import { createScenePicker, interactionScenes, createDogRound, dogStyles } from 
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { catBitePoint, cues, durations, foxMouth, sampleScene } from '../src/companion/motion.ts'
+import { sampleWorkPunch, WORK_PUNCH } from '../src/companion/workPunch.ts'
 import type { ActorPose, BiteTarget, TheaterScene } from '../src/companion/motion.ts'
 
 const targets: BiteTarget[] = [
@@ -149,6 +150,19 @@ test('sampling is deterministic and never mutates the caller target', () => {
   a.cat.head = 999
   assert.notEqual(sampleScene('bite', 2.44, target).cat.head, 999)
   assert.deepEqual(target, targets[0])
+})
+
+test('work punch descends onto the bear top, stays in contact while it compresses, then recovers', () => {
+  const raised = sampleWorkPunch(2.5)
+  const contact = sampleWorkPunch(WORK_PUNCH.contact)
+  const squashed = sampleWorkPunch(3.35)
+  const released = sampleWorkPunch(4.8)
+  assert.ok(raised.fist.y < contact.fist.y, 'fist must swing downward from above')
+  near(contact.fist.y, contact.bear.top - WORK_PUNCH.fistRadius)
+  near(squashed.fist.y, squashed.bear.top - WORK_PUNCH.fistRadius)
+  assert.ok(squashed.bear.squash < .35, 'plush should visibly flatten under the paw')
+  assert.ok(released.bear.squash > squashed.bear.squash, 'plush should rebound after the paw lifts')
+  assert.ok(sampleWorkPunch(1.8).leftPaw.x > 68, 'left paw should reach across the keyboard')
 })
 
 test('a low front-paw bite lowers the head instead of pushing the fox feet through the floor', () => {

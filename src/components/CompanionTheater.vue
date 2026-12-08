@@ -1,9 +1,10 @@
 <template>
   <svg class="companion-theater" :class="{ 'reduced-motion': reducedMotion }" viewBox="-12 -60 232 160" fill="none" aria-hidden="true" :data-scene="scene" :data-time="elapsed.toFixed(2)">
+    <WorkPunchTheater v-if="frame.work" :frame="frame.work" :reduced="reducedMotion"/>
+    <g v-else>
     <ellipse :cx="frame.cat.x + 50" cy="94" :rx="26 + Math.min(0, frame.cat.y) * .2" ry="3" fill="#A58B71" opacity=".12"/>
     <ellipse v-if="scene !== 'pet'" :cx="frame.fox.x + 50" cy="94" :rx="Math.max(12, 25 + Math.min(0, frame.fox.y) * .2)" ry="3" fill="#A58B71" :opacity="frame.fox.opacity * .12"/>
     <CompanionActor v-if="!frame.foxInFront && scene !== 'pet'" animal="fox" :pose="frame.fox" :holding="(frame.coffee?.held ?? 0) > .1"/>
-    <CompanionActor animal="cat" :pose="frame.cat" :crying="tearStrength"/>
     <g v-if="scene === 'cry'" :opacity="Math.min(1, Math.max(0, (elapsed - 1) * 2)) * Math.min(1, Math.max(0, 7 - elapsed))" stroke="#758697" stroke-width="1.65" stroke-linecap="round">
       <path :d="`M${frame.cat.x + 62} 73 Q${frame.cat.x + 90} 79 ${frame.fox.x + 68} 72`" fill="none" stroke="#F3ECDD" stroke-width="9"/>
       <ellipse :cx="frame.fox.x + 68" cy="72" rx="6" ry="4" fill="#F8F5EC"/>
@@ -41,11 +42,14 @@
         </g>
       </g>
     </g>
+    </g>
+    <CompanionActor animal="cat" :pose="frame.cat" :crying="tearStrength" :hide-right-paw="Boolean(frame.work)"/>
   </svg>
 </template>
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import CompanionActor from './CompanionActor.vue'
+import WorkPunchTheater from './WorkPunchTheater.vue'
 import coffeePhoto from '../assets/props/iced-coffee.webp'
 import { actorSpeechAnchor, cues, durations, foxMouth, sampleScene, type BiteTarget, type TheaterScene } from '../companion/motion'
 const props = defineProps<{ scene: TheaterScene; target: BiteTarget; reducedMotion: boolean; grapesVisible: boolean }>()
