@@ -30,7 +30,7 @@
           <div class="player">
       <div
         ref="stageRef"
-        :class="['stage', { live: isLive, pseudo: pseudoFullscreen, rotated }]"
+        :class="['stage', { live: isLive, pseudo: pseudoFullscreen, rotated, mini: miniFloating }]"
         @click="onStageTap"
         @dblclick="onStageDoubleClick"
       >
@@ -64,7 +64,7 @@
           <span class="print-caption">A DESK. A CAT. A LITTLE COMPANY.</span>
         </div>
 
-        <PlayerControls v-if="isLive" :dock-target="controlsDockRef" :muted="muted" :volume="volumePercent" :quality="stream" :fullscreen="fullActive" :busy="interacting || teasing" :cooldown="cooldownLeft" :camera-index="cameraIndex" :camera-count="CAMERAS.length" :floating="floating" :floatable="floatingSupported" @stop="closePlayback" @mute="toggleMute" @volume="onVolumeChange" @quality="onQualityChange(String($event))" @camera="switchToNextCamera" @capture="takeScreenshot" @fullscreen="toggleFullscreen" @float="toggleFloating" @tease="triggerInteract" />
+        <PlayerControls v-if="isLive" :dock-target="miniFloating ? undefined : controlsDockRef" :muted="muted" :volume="volumePercent" :quality="stream" :fullscreen="fullActive" :busy="interacting || teasing" :cooldown="cooldownLeft" :camera-index="cameraIndex" :camera-count="CAMERAS.length" :floating="floating || miniFloating" @stop="closePlayback" @mute="toggleMute" @volume="onVolumeChange" @quality="onQualityChange(String($event))" @camera="switchToNextCamera" @capture="takeScreenshot" @fullscreen="toggleFullscreen" @float="toggleFloating" @tease="triggerInteract" />
 
       </div>
             <div ref="controlsDockRef" class="mobile-controls-dock"></div>
@@ -941,6 +941,7 @@ async function closePlayback() {
   wantLive = false
   reconnectAttempt = 0
   suspendedByHidden = false
+  miniFloating.value = false
   clearReconnectTimer()
   clearHiddenSuspendTimer()
   // 下次再打开时重新取一次地址，顺便重新预热
@@ -1124,9 +1125,9 @@ function takeScreenshot() {
   }
 }
 
-// ==================== 悬浮窗（画中画） ====================
-// 播放器最终输出在真实的 <video> 元素里，交给浏览器原生画中画后，
-// 电脑切到别的窗口、手机切到别的 App，都能继续看到猫猫。
+// ==================== 悬浮窗（画中画 / 页面小窗） ====================
+// MSE 播放时画面输出在真实的 <video> 里，可以交给浏览器原生画中画；
+// iPhone Safari 不支持 MSE，会降级为 canvas 软解，只能用页面内小窗悬浮。
 type PipVideo = HTMLVideoElement & {
   webkitPresentationMode?: string
   webkitSupportsPresentationMode?: (mode: string) => boolean
@@ -1135,21 +1136,11 @@ type PipVideo = HTMLVideoElement & {
 }
 
 const floating = ref(false)
-const floatingSupported = ref(false)
+// canvas 渲染时的页面内小窗
+const miniFloating = ref(false)
 
 function pipVideoElement(): PipVideo | null {
   return (containerRef.value?.querySelector('video') as PipVideo | null) ?? null
-}
-
-/** 支持标准画中画、Safari 演示模式，或 iOS 原生播放器兜底时展示入口 */
-function detectFloatingSupport() {
-  const probe = document.createElement('video') as PipVideo
-  floatingSupported.value = Boolean(
-    document.pictureInPictureEnabled
-      || typeof probe.requestPictureInPicture === 'function'
-      || typeof probe.webkitSetPresentationMode === 'function'
-      || typeof probe.webkitEnterFullscreen === 'function',
-  )
 }
 
 function bindPipEvents(video: PipVideo) {
@@ -1167,11 +1158,11 @@ function bindPipEvents(video: PipVideo) {
   })
 }
 
-async function leaveFloating(video: PipVideo) {
+async function leaveFloating(video: PipVideo | null) {
   try {
     if (document.pictureInPictureElement && typeof document.exitPictureInPicture === 'function') {
       await document.exitPictureInPicture()
-    } else if (video.webkitPresentationMode === 'picture-in-picture') {
+    } else if (video?.webkitPresentationMode === 'picture-in-picture') {
       video.webkitSetPresentationMode?.('inline')
     }
   } catch {
@@ -1181,20 +1172,46 @@ async function leaveFloating(video: PipVideo) {
   }
 }
 
+function enterMini() {
+  miniFloating.value = true
+  // 小窗尺寸变化后让播放器重新适配一次
+  setTimeout(() => {
+    resizePlayer()
+    forceRedraw()
+  }, 160)
+}
+
+function exitMini() {
+  if (!miniFloating.value) return
+  miniFloating.value = false
+  setTimeout(() => {
+    resizePlayer()
+    forceRedraw()
+  }, 160)
+}
+
 async function toggleFloating() {
-  const video = pipVideoElement()
-  if (!video) {
-    showToast('画面还没准备好，稍等一下再试')
+  // 退出页面小窗
+  if (miniFloating.value) {
+    exitMini()
     return
   }
+  // 退出系统画中画
   if (floating.value) {
-    await leaveFloating(video)
+    await leaveFloating(pipVideoElement())
     return
   }
 
-  // 悬浮窗是独立窗口，先把页面里的全屏退掉，回来时层级更自然
+  // 悬浮是独立窗口，先把页面里的全屏退掉，回来时层级更自然
   if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined)
   if (pseudoFullscreen.value) exitPseudoFullscreen()
+
+  const video = pipVideoElement()
+  // iPhone Safari 等 canvas 软解场景没有 <video> 可用，直接开页面小窗
+  if (!video) {
+    enterMini()
+    return
+  }
 
   try {
     // 部分浏览器默认禁止画中画，这里明确放开
@@ -1214,7 +1231,7 @@ async function toggleFloating() {
     /* 标准 API 失败时继续走兼容路径 */
   }
 
-  // iPhone Safari 不能由网页直接唤起画中画：先打开原生播放器，
+  // 网页唤不起画中画的浏览器：先打开原生播放器，
   // 用户点左上角的画中画按钮，就能得到同样的悬浮效果。
   if (typeof video.webkitEnterFullscreen === 'function') {
     try {
@@ -1222,11 +1239,12 @@ async function toggleFloating() {
       showToast('点播放器左上角的画中画按钮，就能边看猫猫边做别的事')
       return
     } catch {
-      /* 原生播放器也打不开时走下面的兜底提示 */
+      /* 原生播放器也打不开时走页面小窗 */
     }
   }
 
-  showToast('当前浏览器不支持悬浮窗，可以换 Chrome 或 Safari 再试')
+  // 最后兜底成页面内小窗
+  enterMini()
 }
 
 function isTouchDevice() {
@@ -1270,6 +1288,8 @@ function exitPseudoFullscreen() {
 async function toggleFullscreen() {
   const stage = stageRef.value
   if (!stage) return
+  // 从页面小窗直接进全屏时，先收起小窗
+  exitMini()
 
   if (pseudoFullscreen.value) {
     exitPseudoFullscreen()
@@ -1303,14 +1323,23 @@ function isToolbarEvent(event: Event) {
 }
 
 function onStageTap(event: MouseEvent) {
-  // 手机端：点画面直接进横屏全屏，和原生播放器一致
   if (!isLive.value || !isTouchDevice() || isToolbarEvent(event)) return
+  // 小窗里点一下画面，先回到正常位置
+  if (miniFloating.value) {
+    exitMini()
+    return
+  }
+  // 手机端：点画面直接进横屏全屏，和原生播放器一致
   void toggleFullscreen()
 }
 
 function onStageDoubleClick(event: MouseEvent) {
-  // 桌面端：双击画面切换全屏
   if (!isLive.value || isTouchDevice() || isToolbarEvent(event)) return
+  if (miniFloating.value) {
+    exitMini()
+    return
+  }
+  // 桌面端：双击画面切换全屏
   void toggleFullscreen()
 }
 
@@ -1623,7 +1652,6 @@ function openTreeFromMenu() {
 
 onMounted(() => {
   touchMode.value = isTouchDevice()
-  detectFloatingSupport()
   document.addEventListener('fullscreenchange', onFullscreenChange)
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('resize', onViewportResize)

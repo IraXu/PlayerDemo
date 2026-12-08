@@ -2,7 +2,7 @@
   <div class="playback-panel" :class="{ fullscreen }" @click.stop @dblclick.stop>
     <button class="window-action close-playback" type="button" aria-label="结束逗猫" title="关闭画面" @click="$emit('stop')"><CloseIcon/></button>
     <button class="window-action fullscreen-toggle" type="button" :aria-label="fullscreen ? '退出全屏' : '全屏'" :title="fullscreen ? '退出全屏' : '全屏'" @click="$emit('fullscreen')"><MinimizeIcon v-if="fullscreen"/><MaximizeIcon v-else/></button>
-    <button v-if="floatable" class="window-action float-toggle" :class="{ floating }" type="button" :aria-label="floating ? '退出悬浮窗' : '悬浮窗观看'" :title="floating ? '退出悬浮窗' : '悬浮窗观看：边做别的事边看猫猫'" @click="$emit('float')"><PictureInPictureIcon/></button>
+    <button class="window-action float-toggle" :class="{ floating }" type="button" :aria-label="floating ? '退出悬浮窗' : '悬浮窗观看'" :title="floating ? '退出悬浮窗' : '悬浮窗观看：边做别的事边看猫猫'" @click="$emit('float')"><PictureInPictureIcon/></button>
 
     <Teleport :to="dockTarget || 'body'" :disabled="!docked">
     <div class="control-deck" :class="{ docked }" @click.stop @dblclick.stop role="toolbar" aria-label="播放控制">
@@ -29,7 +29,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {CameraIcon,CloseIcon,VolumeXIcon,Volume2Icon,MaximizeIcon,MinimizeIcon,PictureInPictureIcon} from '../ui/icons'
 import TeaserWand from './TeaserWand.vue'
-const props = defineProps<{dockTarget?:HTMLElement;muted:boolean;volume:number;quality:number;fullscreen:boolean;busy:boolean;cooldown:number;cameraIndex:number;cameraCount:number;floating:boolean;floatable:boolean}>()
+const props = defineProps<{dockTarget?:HTMLElement;muted:boolean;volume:number;quality:number;fullscreen:boolean;busy:boolean;cooldown:number;cameraIndex:number;cameraCount:number;floating:boolean}>()
 const narrowScreen = ref(false)
 let mobileQuery: MediaQueryList | undefined
 function updateLayout() { narrowScreen.value = mobileQuery?.matches ?? false }
