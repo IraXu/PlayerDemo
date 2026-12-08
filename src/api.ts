@@ -33,7 +33,9 @@ interface HemisphereResp {
 const BASE_URL = 'https://gm-cn.smartcloudcon.com'
 const ACCESS_KEY = 'G0015djd8jvz7205'
 const ACCESS_SECRET = 'ug8ebwuuaets805t'
-const DID = '1200010180ee9bea'
+/** 可切换的摄像机机位（DID），第一个为默认机位 */
+export const CAMERAS = ['1200010180ee9bea', '12000101c1191faf']
+const DID = CAMERAS[0]
 const LICENSE = 'CM0423H1OUWAM'
 /** 白光灯点亮后自动恢复的时长，页面光效需要与它严格对齐 */
 export const LIGHT_DURATION_MS = 6000
@@ -202,19 +204,21 @@ export async function queryDevice(): Promise<DeviceInfo> {
 }
 
 const STREAM_CACHE_MS = 60_000
-let streamCache: { info: StreamInfo; expireAt: number } | null = null
+let streamCache: { did: string; info: StreamInfo; expireAt: number } | null = null
 
 export function clearStreamCache() {
   streamCache = null
 }
 
-export async function queryStream(): Promise<StreamInfo> {
-  if (streamCache && Date.now() < streamCache.expireAt) return streamCache.info
+export async function queryStream(did: string): Promise<StreamInfo> {
+  if (streamCache && streamCache.did === did && Date.now() < streamCache.expireAt) {
+    return streamCache.info
+  }
 
   const auth = await platformToken()
   const resp = await call(
     '/GMModule/V3/Media/GetMultiMediaAddr',
-    { DID, Proto: '9', CamID: '0', StreamID: '0', ChannelNum: '0' },
+    { DID: did, Proto: '9', CamID: '0', StreamID: '0', ChannelNum: '0' },
     auth,
   )
   if (resp.Code !== '0') throw new Error(resp.Message || `取流失败(${resp.Code})`)
@@ -227,34 +231,34 @@ export async function queryStream(): Promise<StreamInfo> {
     enc_key: info.EncKey || '',
     enc_load: info.EncLoad || '',
   }
-  streamCache = { info: data, expireAt: Date.now() + STREAM_CACHE_MS }
+  streamCache = { did, info: data, expireAt: Date.now() + STREAM_CACHE_MS }
   return data
 }
 
 let lightTimer: ReturnType<typeof setTimeout> | null = null
 
-function restoreLight() {
+function restoreLight(did: string) {
   if (lightTimer) clearTimeout(lightTimer)
   lightTimer = setTimeout(() => {
     lightTimer = null
     void platformToken()
-      .then((auth) => call('/GMModule/V3/Device/SetIROpenFlag', { DID, IRRedMode: '0' }, auth))
+      .then((auth) => call('/GMModule/V3/Device/SetIROpenFlag', { DID: did, IRRedMode: '0' }, auth))
       .catch(() => undefined)
   }, LIGHT_DURATION_MS)
 }
 
-export async function interact(): Promise<void> {
+export async function interact(did: string): Promise<void> {
   const auth = await platformToken()
   // 1. 蜂鸣报警
   const buzzer = await call(
     '/GMModule/V3/Device/CtrlDevice',
-    { DID, AIIoTType: '1009', Param: { CtrlType: '1' } },
+    { DID: did, AIIoTType: '1009', Param: { CtrlType: '1' } },
     auth,
   )
   if (buzzer.Code !== '0') throw new Error(buzzer.Message || '报警指令下发失败')
 
   // 2. 白光灯点亮，定时恢复智能模式
-  const light = await call('/GMModule/V3/Device/SetIROpenFlag', { DID, IRRedMode: '2' }, auth)
+  const light = await call('/GMModule/V3/Device/SetIROpenFlag', { DID: did, IRRedMode: '2' }, auth)
   if (light.Code !== '0') throw new Error(light.Message || '灯光指令下发失败')
-  restoreLight()
+  restoreLight(did)
 }
