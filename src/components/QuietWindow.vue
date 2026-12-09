@@ -26,7 +26,7 @@
       <g class="office-cat-bob">
         <g clip-path="url(#office-cat-clip)">
           <g class="office-cat" transform="translate(118 118) scale(1.9)">
-            <AnimalArtwork animal="cat" tired>
+            <AnimalArtwork animal="cat" tired aviator-hat>
               <template #face-details>
                 <g transform="translate(-62.105263 -62.105263) scale(.526315789)" stroke="none">
       <!-- 赶工表情只保留眉毛和汗滴，嘴巴使用简洁的疲惫下弯弧线。 -->
