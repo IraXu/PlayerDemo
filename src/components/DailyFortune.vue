@@ -1,5 +1,5 @@
 <template>
-  <Modal v-model:open="open" title="今日猫签" :width="410">
+  <Modal v-model:open="open" variant="winter" title="今日猫签" :width="410">
     <div class="daily-note">
       <span class="tool-kicker">A NOTE FOR TODAY</span>
       <span class="note-date">{{ dateLabel }}</span>

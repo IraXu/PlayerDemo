@@ -79,14 +79,14 @@
     </main>
     <footer class="site-footer"><span>十七的逗猫室</span><span>GOOD COMPANY, EVERY DAY.</span><span>慢一点，也没关系。</span></footer>
 
-    <Modal v-model:open="huntOpen" :title="huntFound ? '找到猫猫了' : '工间寻猫'" :width="400">
+    <Modal v-model:open="huntOpen" variant="winter" :title="huntFound ? '找到猫猫了' : '工间寻猫'" :width="400">
       <div class="hunt-guide"><span class="tool-kicker">A TINY HIDE & SEEK</span><BreakStamp kind="cat"/><h3>{{ huntFound ? '原来你躲在这里。' : huntSearching ? '它在某个角落，等你发现。' : '有位同事，偷偷离开了工位。' }}</h3><p>{{ huntFound ? '今天的小猫已找到。明天会换一个位置，记得再来看看。' : copy.huntHints[huntHintIndex % copy.huntHints.length] }}</p><div class="hunt-steps" v-if="!huntFound"><span>01 关闭提示</span><span>02 看看边缘</span><span>03 点一下小猫</span></div></div>
       <template #footer><Button v-if="!huntFound" @click="huntHintIndex++">换个提示</Button><Button type="primary" @click="huntSearching = !huntFound; huntOpen = false">{{ huntFound ? '收好这个发现' : '回页面找找' }}</Button></template>
     </Modal>
     <DailyFortune ref="fortuneRef" />
     <FindTheCat :searching="huntSearching" v-model:found="huntFound" @found="onCatFound" />
 
-    <Modal v-model:open="treeOpen" :title="treeSent ? '树洞收到了' : '树洞'" :width="460">
+    <Modal v-model:open="treeOpen" variant="winter" :title="treeSent ? '树洞收到了' : '树洞'" :width="460">
       <div v-if="treeSent" class="letter-success"><BreakStamp kind="tree"/><span class="tool-kicker">A LITTLE HOLLOW FOR YOUR THOUGHTS</span><h3>心事放下了，人轻一点。</h3><p>这段话已经提交到树洞。谢谢你愿意把心事留在这里。</p></div>
       <div v-else class="tree-hole">
         <div class="letter-header"><BreakStamp kind="tree"/><div><span class="tool-kicker">A QUIET LITTLE HOLLOW</span><h3>有些话，说给树洞听。</h3><p>开心的、委屈的、还没想明白的，都可以。</p></div></div>
@@ -145,7 +145,7 @@
       <template #footer><Button v-if="treeSent" type="primary" @click="treeOpen = false">把心事留在这里</Button><template v-else><Button :disabled="treeSending" @click="treeOpen = false">暂存草稿</Button><Button class="tree-submit" type="primary" :disabled="!treeMessage.trim() || treeSending || treeImageLoading" @click="submitTreeHole">{{ treeSending ? '正在投递…' : '悄悄放进树洞 ↗' }}</Button></template></template>
     </Modal>
 
-    <Modal v-model:open="shareOpen" title="带走这一刻" :width="480">
+    <Modal v-model:open="shareOpen" variant="winter" title="带走这一刻" :width="480">
       <div v-if="!isLive" class="share-before"><BreakStamp kind="photo"/><span class="tool-kicker">A POSTCARD FROM THE OFFICE</span><h3>先见到它，再留下这一刻。</h3><p>卡片会用正在播放的真实画面制作，附上日期和今日猫签。</p></div>
       <div v-else class="share-card">
         <div class="postcard-heading"><span class="tool-kicker">A POSTCARD FROM THE OFFICE</span><p aria-live="polite">{{ shareBusy ? '正在把此刻装进卡片…' : shareError ? '这次没留住，我们再试一次。' : shareSaved ? '已准备下载，可在浏览器下载记录中查看。' : '画面、日期和猫签，一起留给你。' }}</p></div>

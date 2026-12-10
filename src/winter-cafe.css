@@ -1,0 +1,30 @@
+/* The café's four activities share the same warm paper and evergreen palette. */
+.ui-modal.ui-modal-winter{background:#FCFAF2;border:1px solid #D9DDCF;border-radius:20px;box-shadow:0 20px 70px #273D3426;color:#51694F}
+.ui-modal-winter .ui-modal-header{padding-top:22px}
+.ui-modal-winter .ui-modal-header h2{color:#405D49;font-size:17px;letter-spacing:.06em;font-weight:500}
+.ui-modal-winter .ui-modal-header button{border:1px solid #DCE2D2;background:#F0F2E7;color:#7B8E70;font-size:22px}
+.ui-modal-winter h3{color:#516B50}.ui-modal-winter p{color:#88957C}
+.ui-modal-winter .tool-kicker,.ui-modal-winter .note-date,.ui-modal-winter .note-caption{color:#98A083!important}
+.ui-modal-winter .ui-button{border-color:#D7DECB;background:#F3F3E7;color:#77876A;border-radius:9px;font-weight:400}
+.ui-modal-winter .ui-button.primary,.ui-modal.ui-modal-winter .tree-submit,.ui-modal.ui-modal-winter .share-save{border:1px solid #607A59!important;border-radius:9px!important;background:#607A59!important;color:#FFFCF1!important}
+.ui-modal-winter .ui-button:focus-visible{outline:2px solid #8AA17B;outline-offset:3px}
+.ui-modal-winter .sealed-note,.ui-modal-winter .opened-note{background:#F3EFE1;border-color:#DFD9C4;border-radius:12px}
+.ui-modal-winter .sealed-note{background:linear-gradient(150deg,#F8F3E5,#E9EDDF)}
+.ui-modal-winter .sealed-note h3,.ui-modal-winter .opened-note>p{color:#5D7455}
+.ui-modal-winter .sealed-note p,.ui-modal-winter .slip-number{color:#939D7E}
+.ui-modal-winter .note-seal{background:#708569;color:#FFFAEA;border-color:#FCFAF2}
+.ui-modal-winter .opened-note>strong{color:#788B5D}
+.ui-modal-winter .note-task{border-color:#D9DEC9;color:#788669}.ui-modal-winter .note-task>span{color:#99A085}
+.ui-modal-winter .hunt-guide{padding-top:6px}.ui-modal-winter .hunt-steps{border-radius:9px;background:#EDF1E4;border-color:#DCE2CE;color:#7B8C6D}
+.ui-modal-winter .hunt-steps span{color:#7B8C6D}
+.ui-modal.ui-modal-winter textarea{border:1px solid #CDD6BE!important;border-radius:12px!important;background:repeating-linear-gradient(#FFFEF7 0 29px,#E7EBDE 29px 30px)!important;color:#536D4B!important;line-height:30px;padding:12px 15px;min-height:172px}
+.ui-modal-winter textarea::placeholder{color:#A4AA94}.ui-modal-winter textarea:focus{outline-color:#A6BA95}
+.ui-modal-winter .letter-label,.ui-modal-winter .tree-meta{color:#8F9D80}
+.ui-modal-winter .letter-label>span{color:#A4AD96}
+.ui-modal-winter .tree-image-add{background:#F1F3E7;border-color:#D9E0CA;color:#829473;border-radius:9px}
+.ui-modal-winter .tree-image-preview{background:#F3F3E9;border-color:#DDE2D0}
+.ui-modal-winter .share-before,.ui-modal-winter .letter-success{padding-top:10px}
+.ui-modal-winter .share-polaroid{background:#FFFCED;border-color:#DFD8C0}
+@media(max-width:620px){.ui-modal.ui-modal-winter{border-radius:22px 22px 0 0}}
+
+.ui-modal-backdrop:has(.ui-modal-winter){background:#263D354D;backdrop-filter:blur(3px)}
