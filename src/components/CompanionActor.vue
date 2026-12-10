@@ -9,11 +9,14 @@
         <template v-else><path d="M69 82C89 87 96 68 85 64" stroke-width="9"/><path d="M69 82C89 87 96 68 85 64" stroke="#C8BDAA" stroke-width="5.5"/></template>
       </g>
       <g class="actor-torso"><path d="M35 63C26 71 26 82 31 88 37 94 63 94 69 88 74 82 74 71 65 63Z" :fill="coat"/><ellipse cx="50" cy="79" rx="12" ry="11" fill="#F8F5EC" stroke="none"/></g>
+      <WhiteScarfArtwork v-if="animal === 'cat'" />
+      <g v-else>
       <path d="M33 68Q50 74 67 68L65 74Q50 80 35 74Z" fill="#9BB9CD" stroke="none"/>
       <path :transform="`rotate(${pose.tail * -.24} 43 75)`" d="M39 74 36 85 43 83 46 76" fill="#9BB9CD" stroke="none"/>
       <circle cx="51" cy="75" r="2.8" fill="#D6CBB4" stroke="#A99D87" stroke-width=".8"/>
-      <g v-if="!holding && !hideLeftPaw" class="actor-paw paw-left" :transform="`rotate(${pose.pawLeft} 35 72)`"><path d="M34 74 33 86" :stroke="coat" stroke-width="8"/><ellipse cx="36" cy="89" rx="9" ry="4.5" fill="#F8F5EC"/><path d="M34 88v2m4-2v2" stroke-width=".8" opacity=".5"/></g>
-      <g v-if="!holding && !hideRightPaw" class="actor-paw paw-right" :transform="`rotate(${pose.pawRight} 65 72)`"><path d="M66 74 66 86" :stroke="coat" stroke-width="8"/><ellipse cx="64" cy="89" rx="9" ry="4.5" fill="#F8F5EC"/><path d="M62 88v2m4-2v2" stroke-width=".8" opacity=".5"/></g>
+      </g>
+      <g v-if="!holding && !hideLeftPaw" class="actor-paw paw-left" :transform="`rotate(${pose.pawLeft} 35 72)`"><path d="M34 74 33 86" :stroke="coat" stroke-width="8"/><ellipse :cx="animal === 'cat' ? 29 : 36" cy="89" :rx="animal === 'cat' ? 7 : 9" ry="4.5" fill="#F8F5EC"/><path :d="animal === 'cat' ? 'M27 88v2m4-2v2' : 'M34 88v2m4-2v2'" stroke-width=".8" opacity=".5"/></g>
+      <g v-if="!holding && !hideRightPaw" class="actor-paw paw-right" :transform="`rotate(${pose.pawRight} 65 72)`"><path d="M66 74 66 86" :stroke="coat" stroke-width="8"/><ellipse :cx="animal === 'cat' ? 73 : 64" cy="89" :rx="animal === 'cat' ? 7 : 9" ry="4.5" fill="#F8F5EC"/><path :d="animal === 'cat' ? 'M71 88v2m4-2v2' : 'M62 88v2m4-2v2'" stroke-width=".8" opacity=".5"/></g>
       <g class="actor-head" :transform="`translate(${pose.headX} ${pose.headY}) rotate(${pose.head} 50 65)`">
         <g class="actor-ear ear-left" :transform="`rotate(${pose.earLeft} 33 31)`"><path :d="animal === 'fox' ? 'M22 39 20 12Q20 9 24 12L43 29Z' : 'M23 40 24 17Q24 13 28 16L43 29Z'" :fill="coat"/><path d="M28 32 28 22 37 29" fill="#E6AF9E" stroke="none"/></g>
         <g class="actor-ear ear-right" :transform="`rotate(${pose.earRight} 68 31)`"><path :d="animal === 'fox' ? 'M58 29 77 12Q81 9 81 13L78 42Z' : 'M58 29 73 16Q77 13 77 17L79 41Z'" :fill="coat"/><path d="M63 29 72 22 73 33" fill="#E6AF9E" stroke="none"/></g>
@@ -73,6 +76,7 @@
 </template>
 <script setup lang="ts">
 import { computed } from 'vue'
+import WhiteScarfArtwork from './WhiteScarfArtwork.vue'
 import type { ActorPose } from '../companion/motion'
 const props = defineProps<{ animal: 'cat' | 'fox'; pose: ActorPose; holding?: boolean; hideRightPaw?: boolean; hideLeftPaw?: boolean; crying?: number }>()
 const coat = computed(() => props.animal === 'fox' ? '#DFAD89' : '#F3ECDD')

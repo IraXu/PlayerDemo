@@ -25,8 +25,8 @@
       <!-- 猫：沿用站内统一的猫咪插画，坐在桌子后面 -->
       <g class="office-cat-bob">
         <g clip-path="url(#office-cat-clip)">
-          <g class="office-cat" transform="translate(118 118) scale(1.9)">
-            <AnimalArtwork animal="cat" tired aviator-hat>
+          <g class="office-cat" transform="translate(118 96) scale(1.9)">
+            <AnimalArtwork animal="cat" tired white-scarf>
               <template #face-details>
                 <g transform="translate(-62.105263 -62.105263) scale(.526315789)" stroke="none">
       <!-- 赶工表情只保留眉毛和汗滴，嘴巴使用简洁的疲惫下弯弧线。 -->

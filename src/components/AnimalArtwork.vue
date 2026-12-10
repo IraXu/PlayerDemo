@@ -38,18 +38,9 @@
     <path v-if="animal === 'cat'" d="M26 53 17 51M26 57 18 58M74 53 83 51M74 57 82 58" stroke-width="1.1" opacity=".55" />
     <slot name="face-details" />
     </g>
-    <g v-if="animal === 'cat' && aviatorHat" class="companion-knit-hat" stroke-linecap="round" stroke-linejoin="round">
-      <!-- Rounded crown, broad folded rib-knit brow band and cheek-side ear covers. -->
-      <path d="M19 36C18 22 30 10 50 10S82 22 81 36L77 41H23Z" fill="#E9C9D5" stroke="#A88F9B" stroke-width="1.5" />
-      <path d="M22 32Q50 27 78 32L80 40Q50 35 20 40Z" fill="#F1D9E1" stroke="#A88F9B" stroke-width="1.3" />
-      <path d="M22 35 23 40M27 34 28 40M32 33.5 33 39.5M37 33 38 39M42 32.5 43 39M47 32.2 48 39M52 32.2 53 39M57 32.5 58 39M62 33 63 39.5M67 33.5 68 40M72 34 73 40M77 35 78 40" fill="none" stroke="#D3AEBE" stroke-width="1.2" />
-      <path d="M21 38C16 42 16 50 19 56Q22 61 29 57L31 43 28 38Z" fill="#E9C9D5" stroke="#A88F9B" stroke-width="1.4" />
-      <path d="M79 38C84 42 84 50 81 56Q78 61 71 57L69 43 72 38Z" fill="#E9C9D5" stroke="#A88F9B" stroke-width="1.4" />
-      <path d="M19 46Q23 44 28 46M81 46Q77 44 72 46" fill="none" stroke="#F5E4E9" stroke-width="1.1" />
-      <path d="M26 18Q35 12 44 12M53 12Q65 12 73 19M24 25Q28 17 33 15M76 25Q72 17 67 15" fill="none" stroke="#F7E8ED" stroke-width="1.2" />
-    </g>
+    <WhiteScarfArtwork v-if="animal === 'cat' && whiteScarf" />
     <!-- 按参考图绘制：炭灰毛呢、奶白宽边，宽围领压住斜叠的围巾。 -->
-    <g v-if="animal === 'cat'" stroke="none">
+    <g v-else-if="animal === 'cat'" stroke="none">
       <defs>
         <pattern :id="scarfTextureId" width="2" height="2" patternUnits="userSpaceOnUse">
           <path d="m.2.4.5.6m.5.4.5-.6" fill="none" stroke="#D0D0CA" stroke-width=".16" opacity=".08" />
@@ -77,22 +68,17 @@
       <path class="companion-scarf" d="M38 74 36 85 43 83 46 76" :fill="scarfTone" stroke="none" />
       <circle cx="51" cy="75" r="2.8" fill="#D6CBB4" stroke="#A99D87" stroke-width=".8" />
     </g>
-    <g class="animal-paws"><ellipse cx="37" cy="89" rx="9" ry="4.5" :fill="pawTone" /><ellipse cx="63" cy="89" rx="9" ry="4.5" :fill="pawTone" />
-    <path d="M35 88V90M39 88V90M61 88V90M65 88V90" stroke-width=".8" opacity=".5" />
-    </g>
-    <g v-if="animal === 'cat' && aviatorHat" class="companion-knit-hat-ties" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M22 47C22 58 30 65 41 72S58 84 62 94M78 47C78 58 70 65 59 72S42 84 38 94" stroke="#A88F9B" stroke-width="3.6" />
-      <path d="M22 47C22 58 30 65 41 72S58 84 62 94M78 47C78 58 70 65 59 72S42 84 38 94" stroke="#E9C9D5" stroke-width="2.7" />
-      <path d="M22 47C22 58 30 65 41 72S58 84 62 94M78 47C78 58 70 65 59 72S42 84 38 94" stroke="#F8E9EE" stroke-width=".7" stroke-dasharray="1.1 1.7" />
-      <path d="M60 93q2 2 4 0M36 93q2 2 4 0" stroke="#D3AEBE" stroke-width="1.2" />
+    <g class="animal-paws"><ellipse :cx="whiteScarf ? 30 : 37" cy="89" :rx="whiteScarf ? 7 : 9" ry="4.5" :fill="pawTone" /><ellipse :cx="whiteScarf ? 73 : 63" cy="89" :rx="whiteScarf ? 7 : 9" ry="4.5" :fill="pawTone" />
+    <path :d="whiteScarf ? 'M28 88V90M32 88V90M71 88V90M75 88V90' : 'M35 88V90M39 88V90M61 88V90M65 88V90'" stroke-width=".8" opacity=".5" />
     </g>
     <g v-if="speaking" class="companion-waves" fill="none"><path d="M83 39Q90 45 83 51" /><path d="M89 34Q100 45 89 56" /></g>
   </g>
 </template>
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import WhiteScarfArtwork from './WhiteScarfArtwork.vue'
 const scarfTextureId = `cat-scarf-wool-${useId()}`
-const props = withDefaults(defineProps<{ animal?: 'cat' | 'bear' | 'fox'; speaking?: boolean; pink?: boolean; tired?: boolean; aviatorHat?: boolean; variant?: 'cream' | 'tabby' }>(), { animal: 'cat', speaking: false, pink: false, tired: false, aviatorHat: false, variant: 'cream' })
+const props = withDefaults(defineProps<{ animal?: 'cat' | 'bear' | 'fox'; speaking?: boolean; pink?: boolean; tired?: boolean; whiteScarf?: boolean; variant?: 'cream' | 'tabby' }>(), { animal: 'cat', speaking: false, pink: false, tired: false, whiteScarf: false, variant: 'cream' })
 /** 狸花猫：给躲猫猫的猫猫一套不同于其他猫的灰色虎斑、白口鼻和琥珀眼睛 */
 const tabby = computed(() => props.animal === 'cat' && props.variant === 'tabby')
 const coat = computed(() => ({

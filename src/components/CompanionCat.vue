@@ -14,7 +14,7 @@
       </span>
       <svg v-if="isBear || scene === 'none'" class="companion-cat" viewBox="0 0 100 100" fill="none" aria-hidden="true">
         <ChristmasCatArtwork v-if="holiday?.id === 'christmas'" :speaking="mode === 'speak'" />
-        <AnimalArtwork v-else :animal="isBear ? 'bear' : 'cat'" :speaking="mode === 'speak'" />
+        <AnimalArtwork v-else :animal="isBear ? 'bear' : 'cat'" :speaking="mode === 'speak'" white-scarf />
       </svg>
     </button>
     <CompanionTheater v-if="scene !== 'none'" :key="scene" :scene="scene" :target="biteTarget"
