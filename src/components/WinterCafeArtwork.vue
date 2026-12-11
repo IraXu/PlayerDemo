@@ -22,7 +22,7 @@
         <path d="M103 70q13 16 12 46l-14 7ZM186 70q-13 16-12 46l14 7Z" fill="#E3B271" opacity=".6"/>
         <path d="M103 111h83" stroke="#EAC27E"/>
         <ellipse cx="144" cy="145" rx="31" ry="7" fill="#C6A28A"/>
-        <CafeKeeperArtwork transform="translate(109 69) scale(.59)" />
+        <CafeKeeperArtwork transform="translate(97 64) scale(.85)" />
       </g>
       <path d="M97 146h94v6H97Z" fill="#8EAC91" stroke="#58735D"/>
       <path d="M204 77q0-4 4-4h32q4 0 4 4v80h-40Z" fill="#4C6956" stroke="#405B4C" stroke-width="1.5"/>

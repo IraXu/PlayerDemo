@@ -32,7 +32,7 @@
             <path d="M176 202q32-20 66-8t46-2v26h-112Z" fill="#D9E3D5"/>
             <g fill="#FFFFFF" class="scene-snow"><circle cx="196" cy="70" r="1.4"/><circle cx="222" cy="96" r="1.1"/><circle cx="252" cy="120" r="1.3"/><circle cx="276" cy="88" r="1"/><circle cx="206" cy="130" r="1.2"/><circle cx="284" cy="146" r="1.4"/></g>
             <ellipse cx="231" cy="216" rx="38" ry="4" fill="#B7A37F" opacity=".45"/>
-            <CafeKeeperArtwork transform="translate(184 119) scale(.9)"/>
+            <CafeKeeperArtwork transform="translate(170.5 106.5) scale(1.15)"/>
           </g>
           <path d="M170 218h128" stroke="#B8A98A" stroke-width="2"/>
           <rect x="167" y="218" width="134" height="6" rx="3" fill="#C9A57B"/>
