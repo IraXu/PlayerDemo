@@ -19,7 +19,7 @@
     <ellipse cx="150" cy="26" rx="8" ry="2" fill="#FAE0A0"/>
     <path d="m141 29-12 49h42l-12-49" fill="#FAE3AA" opacity=".17"/>
     <ellipse cx="238" cy="110" rx="45" ry="5" fill="#B99D83"/>
-    <CafeKeeperArtwork transform="translate(187 32) scale(.8)"/>
+    <CafeKeeperArtwork transform="translate(187 30.4) scale(.8)"/>
     <g stroke="#B19777" stroke-linejoin="round">
       <ellipse cx="171" cy="110" rx="17" ry="2.7" fill="#D5C0A0" stroke="none"/>
       <path d="M161 95h18v10q-9 10-18 0Z" fill="#FFFAE8"/><path d="M179 97q10-1 6 6h-6" stroke-width="1.7"/>

@@ -1,43 +1,76 @@
 <template>
-  <g class="cafe-keeper" stroke="#4A5260" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <!-- 蓝重点色暹罗：奶油底 + 灰蓝重点色（耳 / 眼周 / 尾 / 爪），亮蓝眼睛；趴在窗台上，下巴垫爪。 -->
-    <path d="M24 88c0-11 11-19 26-19s26 8 26 19c0 5-11 9-26 9s-26-4-26-9Z" fill="#F8EFDD"/>
-    <ellipse cx="50" cy="88" rx="15" ry="6.5" fill="#FCF5E6" stroke="none"/>
+  <g class="cafe-keeper">
+    <defs>
+      <radialGradient :id="maskId" cx="50" cy="33" r="23" gradientUnits="userSpaceOnUse">
+        <stop offset="40%" stop-color="#6B5A52"/>
+        <stop offset="70%" stop-color="#6B5A52" stop-opacity=".6"/>
+        <stop offset="100%" stop-color="#6B5A52" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient :id="muzzleId" cx="50" cy="45.4" r="14.6" gradientUnits="userSpaceOnUse">
+        <stop offset="52%" stop-color="#FDF8ED"/>
+        <stop offset="100%" stop-color="#FDF8ED" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient :id="eyeId" x1="50" y1="28.6" x2="50" y2="42.8" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#D9F2FB"/><stop offset="1" stop-color="#84C6E4"/>
+      </linearGradient>
+      <radialGradient :id="bodyShadeId" cx="50" cy="62" r="25" gradientUnits="userSpaceOnUse">
+        <stop offset="52%" stop-color="#E7D8BE" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#D8C4A2" stop-opacity=".5"/>
+      </radialGradient>
+      <clipPath :id="headClipId"><ellipse cx="50" cy="33" rx="22.5" ry="20"/></clipPath>
+    </defs>
+    <!-- 挖煤暹罗店长：软边渐变、无描边，大圆蓝眼，坐在窗台上。 -->
     <g class="keeper-tail">
-      <path d="M74 92c14 3 17-9 8-15-4-3-7-1-8 2" fill="none" stroke="#4A5260" stroke-width="7"/>
-      <path d="M74 92c14 3 17-9 8-15-4-3-7-1-8 2" fill="none" stroke="#7F8F9C" stroke-width="4"/>
+      <path d="M66.6 87c10 2.8 16-3.6 15-11" fill="none" stroke="#6B5A52" stroke-width="5" stroke-linecap="round"/>
     </g>
+    <path d="M50 48c-11 0-18.6 8.6-19 20-.4 10 1 18.4 4 21.4 3 3 24 3 27 0 3-3 4.4-11.4 4-21.4C65.6 56.6 61 48 50 48Z" fill="#F7EFDF"/>
+    <path d="M50 48c-11 0-18.6 8.6-19 20-.4 10 1 18.4 4 21.4 3 3 24 3 27 0 3-3 4.4-11.4 4-21.4C65.6 56.6 61 48 50 48Z" :fill="`url(#${bodyShadeId})`"/>
+    <path d="M44.6 88c0-4.6-.8-8.6-.8-11.4M55.4 88c0-4.6.8-8.6.8-11.4" stroke="#E4D6BE" stroke-width="1.1" fill="none" opacity=".75"/>
+    <ellipse cx="43.4" cy="89.6" rx="5.6" ry="3.6" fill="#6B5A52"/>
+    <ellipse cx="56.6" cy="89.6" rx="5.6" ry="3.6" fill="#6B5A52"/>
     <g class="keeper-ears">
-      <path d="M30 42 26 16q0-3 4-1l14 13Z" fill="#7F8F9C"/>
-      <path d="M70 42 74 16q0-3-4-1L56 28Z" fill="#7F8F9C"/>
-      <path d="M31 38 29 24l9 8Z" fill="#C7A3A8" stroke="none"/>
-      <path d="M69 38 71 24l-9 8Z" fill="#C7A3A8" stroke="none"/>
+      <path d="M30 24.4C28.4 17.6 27.4 9.2 27.6 6.4 27.8 4 30 3.6 31.8 5.4 35 8.6 39.4 13.2 41.8 16.4Z" fill="#6B5A52"/>
+      <path d="M30 24.4C28.4 17.6 27.4 9.2 27.6 6.4 27.8 4 30 3.6 31.8 5.4 35 8.6 39.4 13.2 41.8 16.4Z" fill="#C9A9A6" transform="translate(16.5 7) scale(.5)"/>
+      <g transform="translate(100 0) scale(-1 1)">
+        <path d="M30 24.4C28.4 17.6 27.4 9.2 27.6 6.4 27.8 4 30 3.6 31.8 5.4 35 8.6 39.4 13.2 41.8 16.4Z" fill="#6B5A52"/>
+        <path d="M30 24.4C28.4 17.6 27.4 9.2 27.6 6.4 27.8 4 30 3.6 31.8 5.4 35 8.6 39.4 13.2 41.8 16.4Z" fill="#C9A9A6" transform="translate(16.5 7) scale(.5)"/>
+      </g>
     </g>
-    <path d="M50 31c14 0 25 9 25 20 0 6-2 11-6 15-4 5-11 7-19 7s-15-2-19-7c-4-4-6-9-6-15 0-11 11-20 25-20Z" fill="#F8EFDD"/>
-    <path d="M34 47q2-13 16-13t16 13q1 8-5 10.6-5 2.6-11 2.6t-11-2.6q-6-2.6-5-10.6Z" fill="#7F8F9C" stroke="none"/>
+    <ellipse cx="50" cy="33" rx="22.5" ry="20" fill="#F7EFDF"/>
+    <g :clip-path="`url(#${headClipId})`">
+      <rect x="20" y="8" width="60" height="42" :fill="`url(#${maskId})`"/>
+      <ellipse cx="50" cy="45.4" rx="11.6" ry="7.2" :fill="`url(#${muzzleId})`"/>
+    </g>
     <g class="keeper-eyes">
-      <ellipse cx="41" cy="48" rx="5.4" ry="5.6" transform="rotate(-8 41 48)" fill="#8FD2EE" stroke-width="1"/>
-      <ellipse cx="41" cy="48.4" rx="2.1" ry="3.9" fill="#2C3E49" stroke="none"/>
-      <circle cx="39.2" cy="45.6" r="1.6" fill="#FFFFFF" stroke="none"/>
-      <circle cx="42.8" cy="50.4" r=".8" fill="#FFFFFF" stroke="none" opacity=".85"/>
-      <ellipse cx="59" cy="48" rx="5.4" ry="5.6" transform="rotate(8 59 48)" fill="#8FD2EE" stroke-width="1"/>
-      <ellipse cx="59" cy="48.4" rx="2.1" ry="3.9" fill="#2C3E49" stroke="none"/>
-      <circle cx="57.2" cy="45.6" r="1.6" fill="#FFFFFF" stroke="none"/>
-      <circle cx="60.8" cy="50.4" r=".8" fill="#FFFFFF" stroke="none" opacity=".85"/>
+      <ellipse cx="39.6" cy="35.6" rx="6.6" ry="6.9" :fill="`url(#${eyeId})`"/>
+      <ellipse cx="60.4" cy="35.6" rx="6.6" ry="6.9" :fill="`url(#${eyeId})`"/>
+      <ellipse cx="39.6" cy="36.2" rx="3.4" ry="4.2" fill="#262B36"/>
+      <ellipse cx="60.4" cy="36.2" rx="3.4" ry="4.2" fill="#262B36"/>
+      <circle cx="37.3" cy="32.6" r="2.1" fill="#FFFFFF"/>
+      <circle cx="58.1" cy="32.6" r="2.1" fill="#FFFFFF"/>
+      <circle cx="41.6" cy="38.8" r=".95" fill="#FFFFFF" opacity=".85"/>
+      <circle cx="62.4" cy="38.8" r=".95" fill="#FFFFFF" opacity=".85"/>
     </g>
-    <path d="M47 57Q50 55 53 57 53 59 50 60 47 59 47 57Z" fill="#B7939C" stroke-width="1.1"/>
-    <path d="M50 60v2M46 62q2 2.6 4 .6M54 62q-2 2.6-4 .6" stroke="#6F7580" stroke-width="1.2" fill="none"/>
-    <path d="M48.6 64.4q1.4 2.4 2.8 0 1.4 2.4-1.4 2.4t-1.4-2.4Z" fill="#E39A9A" stroke="none"/>
-    <path d="M29 56 19 54M30 60 20 62M71 56 81 54M70 60 80 62" stroke="#B2A08A" stroke-width="1.2" opacity=".85"/>
-    <ellipse cx="32" cy="57" rx="5" ry="2.5" fill="#E8B6A6" stroke="none" opacity=".45"/>
-    <ellipse cx="68" cy="57" rx="5" ry="2.5" fill="#E8B6A6" stroke="none" opacity=".45"/>
-    <ellipse cx="43" cy="81" rx="8.4" ry="4.4" fill="#7F8F9C"/>
-    <ellipse cx="57" cy="82.4" rx="8.4" ry="4.4" fill="#7F8F9C"/>
-    <path d="M40 80V82M44 80V82M54 81.4V83.4M60 81.4V83.4" stroke-width=".8" opacity=".55"/>
-    <ellipse cx="50" cy="96" rx="31" ry="3" fill="#A58B71" opacity=".14" stroke="none"/>
+    <path d="M47.6 44.6q2.4-1.5 4.8 0 .6.6 0 1.1L50 47.6l-2.4-1.9q-.6-.5 0-1.1Z" fill="#D79FA3"/>
+    <path d="M50 47.8v1.2M50 49q-2.1 1.6-3.3.2M50 49q2.1 1.6 3.3.2" stroke="#6B5A52" stroke-width="1" fill="none" opacity=".75"/>
+    <g stroke="#CBB8A4" stroke-width=".85" opacity=".85">
+      <path d="M43.4 47.4 31 45.8M43.8 50.2 31.4 51.2"/>
+      <path d="M56.6 47.4 69 45.8M56.2 50.2 68.6 51.2"/>
+    </g>
+    <ellipse cx="50" cy="93" rx="23" ry="2.6" fill="#A58B71" opacity=".14"/>
   </g>
 </template>
+<script setup lang="ts">
+import { useId } from 'vue'
+const uid = useId()
+const maskId = `keeper-mask-${uid}`
+const muzzleId = `keeper-muzzle-${uid}`
+const eyeId = `keeper-eye-${uid}`
+const bodyShadeId = `keeper-body-${uid}`
+const headClipId = `keeper-head-${uid}`
+</script>
 <style scoped>
+.cafe-keeper{overflow:visible}
 .keeper-eyes{transform-box:fill-box;transform-origin:center;animation:keeperBlink 6.5s infinite}
 .keeper-tail{transform-box:fill-box;transform-origin:0% 100%;animation:keeperTail 4.6s ease-in-out infinite}
 .keeper-ears{transform-box:fill-box;transform-origin:50% 100%;animation:keeperEar 9s ease-in-out infinite}

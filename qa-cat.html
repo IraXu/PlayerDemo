@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>QA · CafeKeeperArtwork</title>
+  <style>body{margin:0;background:#F3EEE1;font-family:system-ui}#app{display:flex;align-items:flex-end;gap:26px;padding:24px}</style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { createApp, h } from 'vue'
+    import Cat from '/src/components/CafeKeeperArtwork.vue'
+    const sizes = [470, 180, 96]
+    createApp({
+      render: () => h('div', { style: 'display:flex;align-items:flex-end;gap:26px' },
+        sizes.map((s) => h('svg', { viewBox: '0 0 100 100', width: s, height: s }, [h(Cat)]))),
+    }).mount('#app')
+  </script>
+</body>
+</html>
