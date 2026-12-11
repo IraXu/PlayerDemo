@@ -15,8 +15,6 @@
 .ui-modal-winter .note-seal{background:#708569;color:#FFFAEA;border-color:#FCFAF2}
 .ui-modal-winter .opened-note>strong{color:#788B5D}
 .ui-modal-winter .note-task{border-color:#D9DEC9;color:#788669}.ui-modal-winter .note-task>span{color:#99A085}
-.ui-modal-winter .hunt-guide{padding-top:6px}.ui-modal-winter .hunt-steps{border-radius:9px;background:#EDF1E4;border-color:#DCE2CE;color:#7B8C6D}
-.ui-modal-winter .hunt-steps span{color:#7B8C6D}
 .ui-modal.ui-modal-winter textarea{border:1px solid #CDD6BE!important;border-radius:12px!important;background:repeating-linear-gradient(#FFFEF7 0 29px,#E7EBDE 29px 30px)!important;color:#536D4B!important;line-height:30px;padding:12px 15px;min-height:172px}
 .ui-modal-winter textarea::placeholder{color:#A4AA94}.ui-modal-winter textarea:focus{outline-color:#A6BA95}
 .ui-modal-winter .letter-label,.ui-modal-winter .tree-meta{color:#8F9D80}

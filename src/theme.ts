@@ -34,20 +34,6 @@ if (typeof window !== 'undefined') {
   }, 60_000)
 }
 
-const CAT_HINTS = [
-  '猫猫今天躲在页面的某个角落，仔细看看那些装饰～',
-  '提示：它会在画面的边缘，不太起眼的地方。',
-  '它比背景里的小猫稍微清楚一点点。',
-  '试试看页面的上方和下方，猫猫喜欢待在那儿。',
-]
-
-const BEAR_HINTS = [
-  '小熊今天躲在页面的某个角落，仔细看看那些装饰～',
-  '提示：它会在画面的边缘，不太起眼的地方。',
-  '它比背景里的小熊稍微清楚一点点。',
-  '试试看页面的上方和下方，小熊喜欢待在那儿。',
-]
-
 export interface ThemeCopy {
   title: string
   subtitle: string
@@ -77,14 +63,6 @@ export interface ThemeCopy {
   fortuneTitle: string
   fortuneNote: string
   fortuneSeal: string
-  huntLabel: string
-  huntFoundLabel: string
-  huntDesc: string
-  huntFoundDesc: string
-  huntHints: string[]
-  huntAria: string
-  huntFoundToast: string
-  huntDoneToast: string
   treeDesc: string
   treeSentToast: string
   treeSentBothToast: string
@@ -134,14 +112,6 @@ const COPY: Record<ThemeName, ThemeCopy> = {
     fortuneTitle: '今日猫签',
     fortuneNote: '一天只有一支签，明天再来看猫猫想说什么。',
     fortuneSeal: '猫',
-    huntLabel: '找猫',
-    huntFoundLabel: '已找到猫猫',
-    huntDesc: '猫猫今天躲起来了',
-    huntFoundDesc: '明天它还会换个地方',
-    huntHints: CAT_HINTS,
-    huntAria: '躲起来的小猫',
-    huntFoundToast: '找到猫猫啦！它今天躲在这儿，被你发现了～',
-    huntDoneToast: '今天已经找到猫猫啦，明天它还会换个地方躲起来～',
     treeDesc: '把想说的话悄悄放进树洞，不必急着找到答案。',
     treeSentToast: '已经悄悄投进树洞啦，猫猫会替你保密的～',
     treeSentBothToast: '留言和图片都悄悄投进树洞啦，猫猫会替你保密的～',
@@ -189,14 +159,6 @@ const COPY: Record<ThemeName, ThemeCopy> = {
     fortuneTitle: '今日熊签',
     fortuneNote: '一天只有一支签，明天再来看小熊想说什么。',
     fortuneSeal: '熊',
-    huntLabel: '找熊',
-    huntFoundLabel: '已找到小熊',
-    huntDesc: '小熊今天躲起来了',
-    huntFoundDesc: '明天它还会换个地方',
-    huntHints: BEAR_HINTS,
-    huntAria: '躲起来的小熊',
-    huntFoundToast: '找到小熊啦！它今天躲在这儿，被你发现了～',
-    huntDoneToast: '今天已经找到小熊啦，明天它还会换个地方躲起来～',
     treeDesc: '把想说的话悄悄放进树洞吧，只有树和熊会听到。',
     treeSentToast: '已经悄悄投进树洞啦，小熊会替你保密的～',
     treeSentBothToast: '留言和图片都悄悄投进树洞啦，小熊会替你保密的～',

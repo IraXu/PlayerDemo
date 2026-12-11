@@ -79,12 +79,8 @@
     </main>
     <footer class="site-footer"><span>十七的逗猫室</span><span>GOOD COMPANY, EVERY DAY.</span><span>慢一点，也没关系。</span></footer>
 
-    <Modal v-model:open="huntOpen" variant="winter" :title="huntFound ? '找到猫猫了' : '工间寻猫'" :width="400">
-      <div class="hunt-guide"><span class="tool-kicker">A TINY HIDE & SEEK</span><BreakStamp kind="cat"/><h3>{{ huntFound ? '原来你躲在这里。' : huntSearching ? '它在某个角落，等你发现。' : '有位同事，偷偷离开了工位。' }}</h3><p>{{ huntFound ? '今天的小猫已找到。明天会换一个位置，记得再来看看。' : copy.huntHints[huntHintIndex % copy.huntHints.length] }}</p><div class="hunt-steps" v-if="!huntFound"><span>01 关闭提示</span><span>02 看看边缘</span><span>03 点一下小猫</span></div></div>
-      <template #footer><Button v-if="!huntFound" @click="huntHintIndex++">换个提示</Button><Button type="primary" @click="huntSearching = !huntFound; huntOpen = false">{{ huntFound ? '收好这个发现' : '回页面找找' }}</Button></template>
-    </Modal>
     <DailyFortune ref="fortuneRef" />
-    <FindTheCat :searching="huntSearching" v-model:found="huntFound" @found="onCatFound" />
+    <WeatherNote ref="weatherRef" />
 
     <Modal v-model:open="treeOpen" variant="winter" :title="treeSent ? '树洞收到了' : '树洞'" :width="460">
       <div v-if="treeSent" class="letter-success"><BreakStamp kind="tree"/><span class="tool-kicker">A LITTLE HOLLOW FOR YOUR THOUGHTS</span><h3>心事放下了，人轻一点。</h3><p>这段话已经提交到树洞。谢谢你愿意把心事留在这里。</p></div>
@@ -192,7 +188,7 @@
       <CatKeepsake v-if="eggOpen" :photo="eggPhoto" :wish="copy.eggWish" @close="closeEgg" />
     </transition>
 
-    <BreakMenu :searching="huntSearching" :found="huntFound" :immersive="fullActive" @action="onBreakAction" />
+    <BreakMenu :immersive="fullActive" @action="onBreakAction" />
     <CompanionCat v-if="theaterEnabled" ref="companionRef" />
     <DogIntruder v-if="!isBear && !fullActive && theaterEnabled" :companion="companionRef" />
   </div>
@@ -242,7 +238,7 @@ import DogIntruder from './components/DogIntruder.vue'
 import { theaterEnabled } from './companion/settings'
 const companionRef = ref<InstanceType<typeof CompanionCat> | null>(null)
 import DailyFortune from './components/DailyFortune.vue'
-import FindTheCat from './components/FindTheCat.vue'
+import WeatherNote from './components/WeatherNote.vue'
 
 // 当前机位：CAMERAS 中的索引，切换只影响后续取流与互动指令
 const cameraIndex = ref(0)
@@ -291,13 +287,10 @@ const COOLDOWN_MS = 30_000
 
 // Office date stamp and break-time dialogs
 const officeDate = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', weekday: 'short' }).format(new Date())
-const huntOpen = ref(false)
 const shareAfterPlayback = ref(false)
-const huntSearching = ref(false)
-const huntHintIndex = ref(0)
 const treeSent = ref(false)
-const huntFound = ref(false)
 const fortuneRef = ref<{ openNote: () => void } | null>(null)
+const weatherRef = ref<{ openNote: () => void } | null>(null)
 // 触屏设备不展示悬浮提示，避免提示浮层干扰点击
 const touchMode = ref(false)
 // 彩蛋
@@ -1578,12 +1571,6 @@ function onOnline() {
   void reconnectStream()
 }
 
-// ==================== 找猫 / 找熊 ====================
-function onCatFound() {
-  huntSearching.value = false
-  showToast(copy.value.huntFoundToast)
-}
-
 // ==================== 分享卡片 ====================
 function releaseShareCard() {
   if (shareUrl.value) URL.revokeObjectURL(shareUrl.value)
@@ -1660,9 +1647,9 @@ watch(shareOpen, (open) => {
 })
 
 // ==================== 小角落菜单 ====================
-function onBreakAction(action: 'fortune' | 'hunt' | 'share' | 'tree') {
+function onBreakAction(action: 'fortune' | 'weather' | 'share' | 'tree') {
   if (action === 'fortune') openFortuneFromMenu()
-  else if (action === 'hunt') openHuntFromMenu()
+  else if (action === 'weather') openWeatherFromMenu()
   else if (action === 'share') void openShareFromMenu()
   else openTreeFromMenu()
 }
@@ -1670,10 +1657,8 @@ function openFortuneFromMenu() {
   fortuneRef.value?.openNote()
 }
 
-function openHuntFromMenu() {
-  // 点「找找小猫」才开始寻猫；找到之前，小猫不会出现在页面里。
-  if (!huntFound.value) huntSearching.value = true
-  huntOpen.value = true
+function openWeatherFromMenu() {
+  weatherRef.value?.openNote()
 }
 
 function openTreeFromMenu() {
