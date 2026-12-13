@@ -29,7 +29,11 @@
             <path d="M176 202q32-20 66-8t46-2v26h-112Z" fill="#D9E3D5"/>
             <g fill="#FFFFFF" class="scene-snow"><circle cx="196" cy="70" r="1.4"/><circle cx="222" cy="96" r="1.1"/><circle cx="252" cy="120" r="1.3"/><circle cx="276" cy="88" r="1"/><circle cx="206" cy="130" r="1.2"/><circle cx="284" cy="146" r="1.4"/></g>
             <ellipse cx="231" cy="216" rx="38" ry="4" fill="#B7A37F" opacity=".45"/>
-            <CafeKeeperArtwork transform="translate(182 103) scale(.36)" />
+            <foreignObject x="180" y="102" width="108" height="116">
+              <div class="kuro-mount" xmlns="http://www.w3.org/1999/xhtml">
+                <KuroCat :paused="!opened" />
+              </div>
+            </foreignObject>
             <path d="M196 40h26l-56 180h-18Z" fill="#FFFFFF" opacity=".045"/>
             <path d="M238 38h9l-52 182h-8Z" fill="#FFFFFF" opacity=".07"/>
           </g>
@@ -189,7 +193,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, useId, watch } from 'vue'
 import WinterCafeArtwork from './WinterCafeArtwork.vue'
-import CafeKeeperArtwork from './CafeKeeperArtwork.vue'
+import KuroCat from './KuroCat.vue'
 import { PawPrintIcon } from '../ui/icons'
 const nightId = `cafe-night-${useId()}`
 const winId = `cafe-win-${useId()}`

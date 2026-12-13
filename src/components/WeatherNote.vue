@@ -1,54 +1,64 @@
 <template>
-  <Modal v-model:open="open" variant="winter" title="猫爪气象" :width="436">
-    <div class="cat-report">
-      <div v-if="state === 'loading'" class="report-state" role="status" aria-live="polite">
+  <Modal v-model:open="open" variant="winter" title="猫爪气象" :width="440">
+    <div class="wx">
+      <div v-if="state === 'loading'" class="wx-state" role="status" aria-live="polite">
         <span class="state-sun" aria-hidden="true"></span>
         <p>猫猫正趴在窗边看天色…</p>
       </div>
 
-      <div v-else-if="state === 'error'" class="report-state" role="status" aria-live="polite">
+      <div v-else-if="state === 'error'" class="wx-state" role="status" aria-live="polite">
         <WeatherGlyph kind="fog" :size="52" />
         <p>猫猫没看清天色，等会儿再试试。</p>
       </div>
 
-      <article v-else-if="report" class="sheet">
-        <div class="dateline">
-          <span class="dateline-place">{{ report.place }}</span>
-          <span class="dateline-now">此刻 {{ report.current.temp }}° · {{ report.current.text }}</span>
-        </div>
+      <template v-else-if="report">
+        <section class="hero">
+          <div class="hero-flakes" aria-hidden="true">
+            <i v-for="n in 6" :key="n"></i>
+          </div>
+          <div class="hero-top">
+            <span class="hero-place">{{ report.place }}</span>
+            <span class="hero-date">{{ report.days[0].dateLabel }}</span>
+          </div>
+          <div class="hero-main">
+            <div class="hero-copy">
+              <p class="hero-temp">{{ report.current.temp }}<i>°</i></p>
+              <p class="hero-desc">{{ report.current.text }}<em>体感 {{ report.current.feels }}°</em></p>
+            </div>
+            <span class="hero-glyph"><WeatherGlyph :kind="report.current.icon" :size="56" /></span>
+          </div>
+        </section>
 
         <div class="days">
-          <section v-for="day in report.days" :key="day.label" class="day-col">
+          <section v-for="day in report.days" :key="day.label" class="day">
             <header class="day-head">
-              <span class="day-label">{{ day.label }}</span>
+              <h3>{{ day.label }}</h3>
               <span class="day-date">{{ day.dateLabel }}</span>
             </header>
 
-            <div class="day-sky">
-              <WeatherGlyph :kind="day.icon" :size="38" />
-              <span class="day-text">{{ day.text }}</span>
+            <div class="day-weather">
+              <WeatherGlyph :kind="day.icon" :size="24" />
+              <b>{{ day.max }}°<i>/{{ day.min }}°</i></b>
+              <span class="day-rain">雨 {{ day.rain }}%</span>
             </div>
-            <p class="day-temp">{{ day.max }}<i>°</i><span>/ {{ day.min }}°</span></p>
-            <span class="day-rain">降雨 {{ day.rain }}%</span>
 
-            <div class="day-outfit">
-              <span class="outfit-kicker">穿什么出门</span>
-              <p class="outfit-title">{{ day.outfit.title }}</p>
-              <ul class="outfit-items">
-                <li v-for="item in day.outfit.items" :key="item">{{ item }}</li>
-              </ul>
-              <div v-if="cautions(day).length" class="outfit-tips">
-                <span v-for="tip in cautions(day)" :key="tip" class="outfit-tip">{{ tip }}</span>
-              </div>
+            <p class="day-title">{{ day.outfit.title }}</p>
+
+            <div class="pieces">
+              <figure v-for="piece in pieces(day)" :key="piece.key" class="piece">
+                <OutfitIcon :kind="piece.icon" />
+                <figcaption>{{ piece.label }}</figcaption>
+              </figure>
+            </div>
+
+            <div v-if="cautions(day).length" class="tips">
+              <span v-for="tip in cautions(day)" :key="tip" class="tip">{{ tip }}</span>
             </div>
           </section>
         </div>
 
-        <footer class="sheet-foot">
-          <span>出门前照着穿，回头看看窗外。</span>
-          <svg class="sheet-seal" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="7" cy="9" rx="2.2" ry="2.6"/><ellipse cx="12" cy="7.4" rx="2.2" ry="2.7"/><ellipse cx="17" cy="9" rx="2.2" ry="2.6"/><path d="M12 11.6c3 0 5.4 2.4 5.4 4.6 0 2-2.4 3.4-5.4 3.4s-5.4-1.4-5.4-3.4c0-2.2 2.4-4.6 5.4-4.6Z"/></svg>
-        </footer>
-      </article>
+        <p class="wx-foot">出门前照着穿，回头看看窗外。</p>
+      </template>
     </div>
 
     <template #footer>
@@ -62,6 +72,7 @@
 import { ref } from 'vue'
 import { Button, Modal } from '../ui'
 import WeatherGlyph from './WeatherGlyph.vue'
+import OutfitIcon, { type OutfitIconKind } from './OutfitIcon.vue'
 import { loadWeather, type WeatherDay, type WeatherReport } from '../weather'
 
 const open = ref(false)
@@ -69,12 +80,50 @@ const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 const report = ref<WeatherReport | null>(null)
 let requestId = 0
 
+interface Piece {
+  key: string
+  icon: OutfitIconKind
+  label: string
+}
+
+const RULES: { test: RegExp; icon: OutfitIconKind }[] = [
+  { test: /羽绒|大衣|外套/, icon: 'coat' },
+  { test: /毛衣|卫衣|衬衫|长袖|短袖|内搭/, icon: 'top' },
+  { test: /长裤|短裤|裤/, icon: 'pants' },
+  { test: /裙/, icon: 'skirt' },
+  { test: /鞋/, icon: 'shoe' },
+  { test: /围巾/, icon: 'scarf' },
+  { test: /帽/, icon: 'beanie' },
+  { test: /手套/, icon: 'gloves' },
+]
+
+/** 把「穿什么」的文案拆成带插画的衣服条目。 */
+function pieces(day: WeatherDay): Piece[] {
+  return day.outfit.items.flatMap((item, index) => {
+    if (/短裤/.test(item) && /裙/.test(item)) {
+      return [
+        { key: `${index}-shorts`, icon: 'pants', label: '短裤' },
+        { key: `${index}-skirt`, icon: 'skirt', label: '裙装' },
+      ] satisfies Piece[]
+    }
+    if (/帽/.test(item) && /围巾/.test(item) && /手套/.test(item)) {
+      return [
+        { key: `${index}-hat`, icon: 'beanie', label: '帽子' },
+        { key: `${index}-scarf`, icon: 'scarf', label: '围巾' },
+        { key: `${index}-gloves`, icon: 'gloves', label: '手套' },
+      ] satisfies Piece[]
+    }
+    const icon = RULES.find((rule) => rule.test.test(item))?.icon ?? 'top'
+    return [{ key: `${index}`, icon, label: item }]
+  })
+}
+
 /** 把长句提醒压成几个小标签，扫一眼就知道要带什么。 */
 function cautions(day: WeatherDay) {
   const tags: string[] = []
   if (day.rain >= 60) tags.push('带伞')
   else if (day.rain >= 30) tags.push('带把折叠伞')
-  if (day.max - day.min >= 8) tags.push('带件外套')
+  if (day.max - day.min >= 8) tags.push(day.max >= 26 ? '早晚带件薄衫' : '带件外套')
   else if (day.max - day.min >= 5) tags.push('早晚加一件')
   return tags
 }
@@ -102,53 +151,63 @@ defineExpose({ openNote })
 </script>
 
 <style scoped>
-.cat-report{text-align:left}
-.report-state{display:flex;flex-direction:column;align-items:center;gap:13px;padding:44px 0 36px;border:1px dashed #DDD5BC;background:#FDFAF1;text-align:center}
-.report-state p{margin:0;font:400 11.5px/1.7 Georgia,'Songti SC','Noto Serif SC',serif;letter-spacing:.05em;color:#8E9078}
-.state-sun{width:23px;height:23px;border-radius:50%;background:#EFC06B;box-shadow:0 0 0 6px #F1E4C2,0 0 0 12px #F7F0DC;animation:reportPulse 1.6s ease-in-out infinite}
+.wx{text-align:left}
+.wx-state{display:flex;flex-direction:column;align-items:center;gap:14px;padding:52px 0 42px;text-align:center}
+.wx-state p{margin:0;font-size:11px;letter-spacing:.04em;color:#96A088}
+.state-sun{width:24px;height:24px;border-radius:50%;background:#EFC06B;box-shadow:0 0 0 7px #F2E5C3,0 0 0 14px #F7EFDA;animation:wxPulse 1.6s ease-in-out infinite}
 
-.sheet{position:relative;padding:15px 17px 13px;border:1px solid #E5DDC5;border-radius:3px;background:linear-gradient(180deg,#FEFCF3,#FBF5E3);box-shadow:inset 0 1px 0 #FFF,0 8px 20px #46553F14;color:#4A5A48}
-.sheet::before,.sheet::after{content:'';position:absolute;width:58px;height:16px;background:linear-gradient(180deg,#F2E6C2D9,#E6D6ACD9);border-left:1px dashed #FFFDF380;border-right:1px dashed #FFFDF380;box-shadow:0 2px 4px #6E5C3524;pointer-events:none}
-.sheet::before{top:-8px;left:-11px;transform:rotate(-6deg)}
-.sheet::after{bottom:-8px;right:-10px;transform:rotate(-4deg)}
+.hero{position:relative;overflow:hidden;padding:14px 18px 16px;border-radius:16px;background:linear-gradient(142deg,#334C3F,#48634F 58%,#5E7C60);box-shadow:0 10px 26px #2C40332E;color:#F6F1DE}
+.hero-flakes{position:absolute;inset:0;pointer-events:none}
+.hero-flakes i{position:absolute;width:3px;height:3px;border-radius:50%;background:#F7F2DF;opacity:.45;animation:wxFlake 7s ease-in-out infinite}
+.hero-flakes i:nth-child(1){left:12%;top:22%}
+.hero-flakes i:nth-child(2){left:30%;top:58%;width:2px;height:2px;animation-delay:1.4s}
+.hero-flakes i:nth-child(3){left:46%;top:16%;width:2px;height:2px;animation-delay:2.6s}
+.hero-flakes i:nth-child(4){left:64%;top:64%;animation-delay:.7s}
+.hero-flakes i:nth-child(5){left:78%;top:30%;width:2px;height:2px;animation-delay:3.4s}
+.hero-flakes i:nth-child(6){left:90%;top:52%;animation-delay:2s}
 
-.dateline{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:7px;border-bottom:3px double #DCD3B6;font-size:8.5px;letter-spacing:.08em;color:#9A987D}
-.dateline-place{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dateline-now{flex:none;letter-spacing:.06em;color:#7F8A6E}
+.hero-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:9.5px;letter-spacing:.1em;color:#E4E4CCB8}
+.hero-place{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero-date{flex:none;letter-spacing:.08em}
+.hero-main{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:6px}
+.hero-copy{min-width:0}
+.hero-temp{margin:0;font:400 52px/.92 Georgia,'Songti SC','Noto Serif SC',serif;letter-spacing:-.02em;color:#FFFDF2}
+.hero-temp i{font-style:normal;font-size:22px;vertical-align:super;color:#DCE4C9}
+.hero-desc{display:flex;align-items:baseline;gap:8px;margin:6px 0 0;font-size:13px;letter-spacing:.06em;color:#EFF1DD}
+.hero-desc em{font-style:normal;font-size:9.5px;letter-spacing:.02em;color:#D5DCC2A8}
+.hero-glyph{flex:none;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#26382E;box-shadow:inset 0 0 0 1px #FFFFFF1F,0 6px 16px #1E2E2538}
 
-.days{display:grid;grid-template-columns:1fr 1fr;padding-top:11px}
-.day-col{display:flex;flex-direction:column;min-width:0;padding-right:13px}
-.day-col+.day-col{padding-right:0;padding-left:14px;border-left:1px dashed #D8CEB0}
+.days{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.day{display:flex;flex-direction:column;padding:12px 11px 11px;border-radius:14px;background:#FFFDF6;box-shadow:0 3px 12px #3F513C12,inset 0 0 0 1px #F2EAD5}
 .day-head{display:flex;align-items:baseline;gap:6px}
-.day-label{font:400 13px/1 Georgia,'Songti SC','Noto Serif SC',serif;letter-spacing:.2em;color:#42533F}
-.day-date{font-size:8px;letter-spacing:.04em;color:#A3A08A}
+.day-head h3{margin:0;font:500 15px/1 'Songti SC','Noto Serif SC',Georgia,serif;letter-spacing:.1em;color:#2F4230}
+.day-date{font-size:9px;letter-spacing:.02em;color:#AAA88D}
+.day-weather{display:flex;align-items:center;gap:5px;margin-top:9px}
+.day-weather b{font:400 18px/1 Georgia,'Songti SC','Noto Serif SC',serif;color:#3F513C}
+.day-weather b i{font-style:normal;font-size:10px;color:#93A086}
+.day-rain{margin-left:auto;font-size:9px;letter-spacing:.01em;color:#A5A88C}
 
-.day-sky{display:flex;align-items:center;gap:6px;margin-top:9px}
-.day-text{font-size:10px;letter-spacing:.02em;color:#61735A}
-.day-temp{margin:3px 0 0;font:400 27px/1 Georgia,'Songti SC','Noto Serif SC',serif;letter-spacing:-.01em;color:#3F513C}
-.day-temp i{font-style:normal;font-size:12px;vertical-align:super;color:#8C9A7E}
-.day-temp span{margin-left:2px;font-size:12px;color:#93A087}
-.day-rain{font-size:8.5px;letter-spacing:.02em;color:#A0A189}
+.day-title{margin:8px 0 0;min-height:34px;font:400 12.5px/1.4 Georgia,'Songti SC','Noto Serif SC',serif;letter-spacing:.02em;color:#3C4E39;text-wrap:balance}
 
-.day-outfit{margin-top:9px;padding:8px 9px 9px;border:1px dashed #E0D4B2;background:#FFFDF2}
-.outfit-kicker{display:block;font-size:7.5px;letter-spacing:.18em;color:#B09B70}
-.outfit-title{margin:4px 0 0;font:400 12px/1.45 Georgia,'Songti SC','Noto Serif SC',serif;letter-spacing:.02em;color:#3F513C;text-wrap:balance}
-.outfit-items{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0 0;padding:0;list-style:none}
-.outfit-items li{padding:2.5px 6px;border:1px solid #DCD6BB;border-radius:3px;background:#F8F3E2;font-size:9px;line-height:1.2;letter-spacing:.02em;color:#6B7C5B}
-.outfit-tips{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
-.outfit-tip{padding:2px 6px;border-radius:3px;background:#B4594C14;font-size:8.5px;line-height:1.2;letter-spacing:.02em;color:#A3625A;white-space:nowrap}
+.pieces{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:8px}
+.piece{display:flex;flex-direction:column;align-items:center;gap:3px;width:calc((100% - 10px) / 3);margin:0;padding:8px 2px 6px;border-radius:10px;background:#F8F3E3}
+.piece figcaption{font-size:9px;line-height:1.3;letter-spacing:.01em;color:#7A8768;text-align:center;text-wrap:balance}
 
-.sheet-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:9px;border-top:1px solid #E2DABF;font:400 9px Georgia,'Songti SC','Noto Serif SC',serif;letter-spacing:.04em;color:#A29A7E}
-.sheet-seal{flex:none;width:26px;height:26px;color:#B4594C;opacity:.42;transform:rotate(-12deg)}
+.tips{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:8px}
+.tip{padding:3px 7px;border-radius:6px;background:#F2E1DA;font-size:9px;line-height:1.2;letter-spacing:.02em;color:#9A5B4E;white-space:nowrap}
 
-@keyframes reportPulse{50%{opacity:.5;transform:scale(.9)}}
-@media(max-width:380px){
-  .sheet{padding:14px 13px 12px}
-  .day-col{padding-right:10px}
-  .day-col+.day-col{padding-left:11px}
-  .day-temp{font-size:24px}
-  .outfit-title{font-size:12px}
-  .day-outfit{padding:7px 8px 8px}
+.wx-foot{margin:13px 0 0;text-align:center;font-size:9.5px;letter-spacing:.04em;color:#A8A88E}
+
+@keyframes wxPulse{50%{opacity:.5;transform:scale(.9)}}
+@keyframes wxFlake{0%,100%{transform:translateY(-2px);opacity:.2}50%{transform:translateY(4px);opacity:.55}}
+@media(max-width:400px){
+  .hero{padding:13px 15px 14px}
+  .hero-temp{font-size:46px}
+  .hero-glyph{width:64px;height:64px}
+  .days{gap:8px}
+  .day{padding:11px 9px 10px}
+  .piece{padding:7px 1px 5px}
+  .piece figcaption{font-size:8.5px}
 }
-@media(prefers-reduced-motion:reduce){.state-sun{animation:none}}
+@media(prefers-reduced-motion:reduce){.state-sun,.hero-flakes i{animation:none}}
 </style>
