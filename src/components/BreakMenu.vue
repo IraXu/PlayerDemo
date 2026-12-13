@@ -127,7 +127,7 @@
             <span class="hs-tag tag-b"><PawPrintIcon :size="9" aria-hidden="true" />工位卡片</span>
           </button>
 
-          <button class="hotspot hs-weather" type="button" title="今日猫报 · 猫猫替你看今天和明天的天气" @click="choose('weather')">
+          <button class="hotspot hs-weather" type="button" title="猫爪气象 · 猫猫替你看今天和明天的天气还有穿什么" @click="choose('weather')">
             <svg class="hs-art" viewBox="0 0 92 58" fill="none" aria-hidden="true">
               <g transform="rotate(3 46 30)">
                 <rect x="8" y="10" width="78" height="45" rx="2" fill="#EADCC2" stroke="#CDBA97" stroke-width=".9"/>
@@ -136,8 +136,8 @@
                 <rect x="9" y="6" width="76" height="46" rx="2" fill="#FBF3DE" stroke="#CDBB9A" stroke-width=".9"/>
                 <path d="M9 30h76" stroke="#D8C7A5" stroke-width="1.4"/>
                 <path d="M9 31.4h76" stroke="#FFFDF6" stroke-width="1"/>
-                <text x="47" y="18.6" text-anchor="middle" font-family="'Songti SC','STSong',serif" font-size="11" letter-spacing="2.4" fill="#4F6A50">猫报</text>
-                <text x="47" y="23.8" text-anchor="middle" font-family="Georgia,serif" font-size="3.6" letter-spacing="1.1" fill="#A99C80">PAWCAST · DAILY</text>
+                <text x="47" y="18.4" text-anchor="middle" font-family="'Songti SC','STSong',serif" font-size="10" letter-spacing="2" fill="#4F6A50">猫爪气象</text>
+                <text x="47" y="23.6" text-anchor="middle" font-family="Georgia,serif" font-size="3.4" letter-spacing="1" fill="#A99C80">PAWCAST · DAILY</text>
                 <path d="M13 26.4h68" stroke="#B99D77" stroke-width=".7"/>
                 <g transform="translate(13 31.5)">
                   <circle cx="6" cy="4.4" r="4" fill="#EFC06B"/>
@@ -155,7 +155,7 @@
                 </g>
               </g>
             </svg>
-            <span class="hs-tag tag-c"><PawPrintIcon :size="9" aria-hidden="true" />今日猫报</span>
+            <span class="hs-tag tag-c"><PawPrintIcon :size="9" aria-hidden="true" />猫爪气象</span>
           </button>
 
           <button class="hotspot hs-tree" type="button" title="暖冬树洞 · 心事也有暖和的落脚处" @click="choose('tree')">
