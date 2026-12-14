@@ -57,6 +57,23 @@
           </section>
         </div>
 
+        <div class="wx-geo">
+          <svg class="geo-pin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="12" cy="10" r="2.6" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span class="geo-hint">{{ geoHint }}</span>
+          <button
+            v-if="gpsReady && geoState !== 'gps'"
+            class="geo-btn"
+            type="button"
+            :disabled="geoState === 'locating'"
+            @click="useGps"
+          >
+            {{ geoState === 'locating' ? '定位中…' : geoState === 'ip' ? '用 GPS 精确定位' : '再试一次' }}
+          </button>
+        </div>
+
         <p class="wx-foot">出门前照着穿，回头看看窗外。</p>
       </template>
     </div>
@@ -69,16 +86,33 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Button, Modal } from '../ui'
 import WeatherGlyph from './WeatherGlyph.vue'
 import OutfitIcon, { type OutfitIconKind } from './OutfitIcon.vue'
-import { loadWeather, type WeatherDay, type WeatherReport } from '../weather'
+import { gpsAvailable, loadWeather, locateWithGps, type WeatherDay, type WeatherReport } from '../weather'
 
 const open = ref(false)
 const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 const report = ref<WeatherReport | null>(null)
 let requestId = 0
+
+const gpsReady = gpsAvailable()
+const geoState = ref<'ip' | 'locating' | 'gps' | 'denied' | 'failed'>('ip')
+const geoHint = computed(() => {
+  switch (geoState.value) {
+    case 'locating':
+      return '正在读取 GPS 定位…'
+    case 'gps':
+      return '已用 GPS 精确定位'
+    case 'denied':
+      return '没拿到定位权限，仍按 IP 估算'
+    case 'failed':
+      return '这次没定位成功，仍按 IP 估算'
+    default:
+      return '当前按 IP 估算位置'
+  }
+})
 
 interface Piece {
   key: string
@@ -136,9 +170,28 @@ async function load(force = false) {
     if (id !== requestId) return
     report.value = data
     state.value = 'ready'
+    if (geoState.value !== 'locating') geoState.value = data.source === 'gps' ? 'gps' : 'ip'
   } catch {
     if (id !== requestId) return
     state.value = 'error'
+  }
+}
+
+/** 用户主动申请 GPS：拿到坐标后重新取一次天气。 */
+async function useGps() {
+  if (geoState.value === 'locating') return
+  geoState.value = 'locating'
+  try {
+    await locateWithGps()
+    const id = ++requestId
+    const data = await loadWeather(true)
+    if (id !== requestId) return
+    report.value = data
+    state.value = 'ready'
+    geoState.value = 'gps'
+  } catch (error) {
+    const code = (error as GeolocationPositionError | undefined)?.code
+    geoState.value = code === 1 ? 'denied' : 'failed'
   }
 }
 
@@ -196,7 +249,14 @@ defineExpose({ openNote })
 .tips{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:8px}
 .tip{padding:3px 7px;border-radius:6px;background:#F2E1DA;font-size:9px;line-height:1.2;letter-spacing:.02em;color:#9A5B4E;white-space:nowrap}
 
-.wx-foot{margin:13px 0 0;text-align:center;font-size:9.5px;letter-spacing:.04em;color:#A8A88E}
+.wx-geo{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:12px;padding-top:10px;border-top:1px dashed #E5DCC4;font-size:9px;letter-spacing:.03em;color:#A5A78F}
+.geo-pin{flex:none;width:11px;height:11px;color:#B0AC8F}
+.geo-btn{border:0;background:none;padding:0;font:inherit;color:#7B8A64;letter-spacing:.02em;text-decoration:underline;text-underline-offset:2px;cursor:pointer;transition:color .15s}
+.geo-btn::before{content:'·';margin-right:5px;color:#C2C1A6;text-decoration:none}
+.geo-btn:hover{color:#4E6348}
+.geo-btn:disabled{color:#B4B49C;text-decoration:none;cursor:default}
+
+.wx-foot{margin:10px 0 0;text-align:center;font-size:9.5px;letter-spacing:.04em;color:#A8A88E}
 
 @keyframes wxPulse{50%{opacity:.5;transform:scale(.9)}}
 @keyframes wxFlake{0%,100%{transform:translateY(-2px);opacity:.2}50%{transform:translateY(4px);opacity:.55}}

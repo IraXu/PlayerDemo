@@ -24,6 +24,8 @@ export interface WeatherOutfit {
 
 export interface WeatherReport {
   place: string
+  /** 位置来源：GPS 精确定位，或 IP 估算 */
+  source: 'gps' | 'ip'
   current: {
     temp: number
     feels: number
@@ -40,10 +42,17 @@ interface Coords {
   longitude: number
 }
 
+interface GeoFix extends Coords {
+  place: string
+  at: number
+}
+
 const LOCATION_TIMEOUT = 4000
 const FORECAST_TIMEOUT = 9000
 const CACHE_KEY = 'cafe-weather-v2'
 const CACHE_TTL = 30 * 60 * 1000
+const GEO_KEY = 'cafe-geo-v1'
+const GEO_TTL = 6 * 60 * 60 * 1000
 
 const CODE_TEXT: Record<number, { text: string; icon: WeatherIcon }> = {
   0: { text: '晴', icon: 'sun' },
@@ -96,7 +105,28 @@ async function fetchJson<T>(url: string, timeout: number): Promise<T> {
   }
 }
 
-async function locate(): Promise<Coords & { place: string }> {
+type Location = Coords & { place: string; source: 'gps' | 'ip' }
+
+async function locate(): Promise<Location> {
+  // 1. 之前用 GPS 定位过，且还在有效期内
+  const saved = readGeoFix()
+  if (saved) {
+    return { latitude: saved.latitude, longitude: saved.longitude, place: saved.place, source: 'gps' }
+  }
+
+  // 2. 浏览器已经授权定位：静默取 GPS，失败或超时再退回 IP
+  if (gpsAvailable() && (await geoPermission()) === 'granted') {
+    try {
+      const coords = await gpsCoords(6000, false)
+      const place = await reversePlace(coords)
+      writeGeoFix({ ...coords, place, at: Date.now() })
+      return { ...coords, place, source: 'gps' }
+    } catch {
+      /* 退回 IP 估算 */
+    }
+  }
+
+  // 3. IP 估算
   const providers: (() => Promise<(Coords & { city?: string; region?: string }) | null>)[] = [
     async () => {
       const data = await fetchJson<{
@@ -134,30 +164,86 @@ async function locate(): Promise<Coords & { place: string }> {
       const found = await provider()
       if (!found) continue
       const place = await reversePlace(found, found.city, found.region)
-      return { latitude: found.latitude, longitude: found.longitude, place }
+      return { latitude: found.latitude, longitude: found.longitude, place, source: 'ip' }
     } catch {
       /* 换下一个定位来源 */
     }
   }
 
-  // IP 接口都不可用时，再询问浏览器自带的定位
-  const precise = await browserCoords()
-  if (precise) {
+  // 4. IP 接口都不可用时，再询问浏览器自带的定位
+  try {
+    const precise = await gpsCoords(8000, true)
     const place = await reversePlace(precise)
-    return { ...precise, place }
+    writeGeoFix({ ...precise, place, at: Date.now() })
+    return { ...precise, place, source: 'gps' }
+  } catch {
+    throw new Error('暂时定位不到当前位置')
   }
-  throw new Error('暂时定位不到当前位置')
 }
 
-function browserCoords(): Promise<Coords | null> {
-  if (typeof navigator === 'undefined' || !('geolocation' in navigator)) return Promise.resolve(null)
-  return new Promise((resolve) => {
+export function gpsAvailable() {
+  return typeof navigator !== 'undefined' && 'geolocation' in navigator
+}
+
+function gpsCoords(timeout: number, highAccuracy: boolean): Promise<Coords> {
+  return new Promise((resolve, reject) => {
+    if (!gpsAvailable()) {
+      reject(new Error('设备不支持定位'))
+      return
+    }
     navigator.geolocation.getCurrentPosition(
-      (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
-      () => resolve(null),
-      { timeout: 5000, maximumAge: 10 * 60 * 1000 },
+      (position) => resolve({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      }),
+      (error) => reject(error),
+      { enableHighAccuracy: highAccuracy, timeout, maximumAge: 5 * 60 * 1000 },
     )
   })
+}
+
+async function geoPermission(): Promise<PermissionState | 'unknown'> {
+  try {
+    const status = await navigator.permissions.query({ name: 'geolocation' as PermissionName })
+    return status.state
+  } catch {
+    return 'unknown'
+  }
+}
+
+function readGeoFix(): GeoFix | null {
+  try {
+    const raw = localStorage.getItem(GEO_KEY)
+    if (!raw) return null
+    const fix = JSON.parse(raw) as GeoFix
+    if (typeof fix?.latitude !== 'number' || typeof fix?.longitude !== 'number' || !fix?.place) return null
+    if (Date.now() - fix.at > GEO_TTL) return null
+    return fix
+  } catch {
+    return null
+  }
+}
+
+function writeGeoFix(fix: GeoFix) {
+  try {
+    localStorage.setItem(GEO_KEY, JSON.stringify(fix))
+  } catch {
+    /* 隐私模式下忽略 */
+  }
+}
+
+/** 用户主动点「精确定位」：申请 GPS，成功后清掉天气缓存，下次加载用新坐标。 */
+export async function locateWithGps(): Promise<GeoFix> {
+  const coords = await gpsCoords(12000, true)
+  const place = await reversePlace(coords)
+  const fix: GeoFix = { ...coords, place, at: Date.now() }
+  writeGeoFix(fix)
+  try {
+    localStorage.removeItem(CACHE_KEY)
+  } catch {
+    /* ignore */
+  }
+  return fix
 }
 
 /** 各家接口的经纬度类型不统一，统一转成数字。 */
@@ -296,6 +382,7 @@ async function fetchWeather(): Promise<WeatherReport> {
 
   return {
     place: location.place,
+    source: location.source,
     current: {
       temp: Math.round(temp ?? days[0]!.max),
       feels: Math.round(feels ?? temp ?? days[0]!.max),

@@ -101,7 +101,7 @@ import { sceneChoice, theaterEnabled } from '../companion/settings'
 import { holidayOutfit, holidayPageUrl } from '../companion/holiday'
 import { copy, isBear } from '../theme'
 
-type Mode = 'sniff' | 'sit' | 'walk' | 'sleep' | 'happy' | 'speak' | 'nuzzle' | 'bite'
+type Mode = 'sniff' | 'snow-visit' | 'sit' | 'walk' | 'sleep' | 'happy' | 'speak' | 'nuzzle' | 'bite'
 type Scene = 'none' | TheaterScene
 
 interface BiteSpot {
@@ -456,7 +456,8 @@ function bounds() {
 
 function clampPosition() {
   const b = bounds()
-  pos.x = Math.min(Math.max(pos.x, b.minX), b.maxX)
+  // 去找雪人时可以走出日常散步区，视口自检只限制屏幕边界。
+  pos.x = Math.max(b.minX, Math.min(pos.x, window.innerWidth - catSize().w - 14))
   pos.lift = Math.min(Math.max(pos.lift, b.minLift), b.maxLift)
 }
 
@@ -526,6 +527,7 @@ function settleWalk() {
 }
 
 function clearTimer() {
+  approachingSnowman = false
   if (timer) {
     clearTimeout(timer)
     timer = null
@@ -585,26 +587,44 @@ function next() {
   else rest()
 }
 
-function walk() {
+let approachingSnowman = false
+function visitSnowman(target: HTMLElement) {
+  if (dispatching.value || messageOpen.value || scene.value !== 'none' || approachingSnowman || mode.value === 'snow-visit') return
+  showInvite.value = false
+  settleWalk()
+  walk(target)
+}
+
+function walk(snowman?: Element) {
   const b = bounds()
-  const targetX = rand(b.minX, b.maxX)
-  const targetLift = rand(b.minLift, b.maxLift)
+  const targetX = snowman ? Math.max(b.minX, snowman.getBoundingClientRect().left - catSize().w * .82) : rand(b.minX, b.maxX)
+  const targetLift = snowman ? b.minLift : rand(b.minLift, b.maxLift)
   const dx = targetX - pos.x
   const distance = Math.hypot(dx, targetLift - pos.lift)
 
   if (Math.abs(dx) > 8) facing.value = dx > 0 ? 1 : -1
-  walkDuration.value = Math.min(5.5, Math.max(2.6, distance / 42))
+  walkDuration.value = snowman ? Math.min(4, Math.max(.8, distance / 185)) : Math.min(5.5, Math.max(2.6, distance / 42))
   mode.value = 'walk'
   pos.x = targetX
   pos.lift = targetLift
 
   clearTimer()
+  approachingSnowman = Boolean(snowman)
   timer = setTimeout(() => {
-    mode.value = 'sit'
+    approachingSnowman = false
+    if (snowman?.isConnected && !document.hidden && !messageOpen.value &&
+        Math.abs(snowman.getBoundingClientRect().left - pos.x - catSize().w * .82) < 5) {
+      facing.value = 1
+      mode.value = 'snow-visit'
+      burstHearts(catSize().w * .4)
+      timer = setTimeout(() => { mode.value = 'sit'; walk() }, 3000)
+      return
+    }
+    mode.value = hasNews.value ? 'speak' : 'sit'
     // 走动结束后气泡可能已经贴边，重新摆一次
     if (bubbleHint.value) void updateBubbleClamp()
     schedule()
-  }, walkDuration.value * 1000 + 200)
+  }, reducedMotion.value ? 0 : walkDuration.value * 1000 + 100)
 }
 
 function rest() {
@@ -696,7 +716,7 @@ function scheduleInvite(delay = 4000) {
   inviteTimer = setTimeout(() => {
     if (hasPetted.value || hasNews.value) return
     // 走动途中先不冒气泡，等站定了再提示，免得气泡跟着猫滑出屏幕
-    if (mode.value === 'walk') {
+    if (mode.value === 'walk' || mode.value === 'snow-visit') {
       scheduleInvite(1200)
       return
     }
@@ -955,6 +975,7 @@ function preloadCommonSounds() {
 }
 
 defineExpose({
+  visitSnowman,
   dispatch() {
     prepareInteraction()
     resetScene()
@@ -1272,6 +1293,14 @@ onBeforeUnmount(() => {
 
 .walk .companion-cat {
   animation: companionWalk 0.42s ease-in-out infinite;
+}
+
+.snow-visit .companion-cat {
+  transform-origin: 55% 90%;
+  animation: snowNudge 1.4s ease-in-out 2;
+}
+@keyframes snowNudge {
+  45%, 57% { transform: translateX(10%) rotate(13deg); }
 }
 
 .sleep .companion-cat {

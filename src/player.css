@@ -56,3 +56,4 @@
 /* 站名旁边的小设置入口，和页头保持同一行。 */
 .wordmark-group{display:flex;align-items:center;gap:12px;min-width:0}
 @media(max-width:720px){.wordmark-group{gap:9px}}
+.page:has(.snow-scene) .site-footer{padding-bottom:calc(110px + env(safe-area-inset-bottom))}

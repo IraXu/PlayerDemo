@@ -189,6 +189,7 @@
     </transition>
 
     <BreakMenu :immersive="fullActive" @action="onBreakAction" />
+    <SnowScene v-if="theaterEnabled && !fullActive" @invite="companionRef?.visitSnowman($event)" />
     <CompanionCat v-if="theaterEnabled" ref="companionRef" />
     <DogIntruder v-if="!isBear && !fullActive && theaterEnabled" :companion="companionRef" />
   </div>
@@ -233,6 +234,7 @@ import QuietWindow from './components/QuietWindow.vue'
 import TeaseEffects from './components/TeaseEffects.vue'
 import AnimalArtwork from './components/AnimalArtwork.vue'
 import CompanionCat from './components/CompanionCat.vue'
+import SnowScene from './components/SnowScene.vue'
 import CompanionSettings from './components/CompanionSettings.vue'
 import DogIntruder from './components/DogIntruder.vue'
 import { theaterEnabled } from './companion/settings'
