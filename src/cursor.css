@@ -1,0 +1,31 @@
+/* Mousecape Feed Cat Alias: four frames, 167ms per frame, hotspot (3, 3). */
+@media (hover: hover) and (pointer: fine) {
+  :root {
+    --alias-cursor: url('./assets/cursors/alias-0.png') 3 3, auto;
+    animation: aliasCursor 668ms step-end infinite;
+  }
+
+  html, body, body * {
+    cursor: var(--alias-cursor) !important;
+  }
+
+  input:not([type='button']):not([type='submit']):not([type='reset']):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  textarea, [contenteditable='true'] {
+    cursor: text !important;
+  }
+
+  :disabled, [aria-disabled='true'] {
+    cursor: not-allowed !important;
+  }
+
+  @keyframes aliasCursor {
+    0%, 100% { --alias-cursor: url('./assets/cursors/alias-0.png') 3 3, auto; }
+    25% { --alias-cursor: url('./assets/cursors/alias-1.png') 3 3, auto; }
+    50% { --alias-cursor: url('./assets/cursors/alias-2.png') 3 3, auto; }
+    75% { --alias-cursor: url('./assets/cursors/alias-3.png') 3 3, auto; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { animation: none; }
+}
