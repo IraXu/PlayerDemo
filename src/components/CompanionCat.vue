@@ -75,7 +75,14 @@
       <div ref="chatListRef" class="inbox-letters">
         <article v-for="(item,i) in dayMessages" :key="item.id" class="inbox-letter" :class="{ latest: item.id === latestMessage?.id }">
           <div class="inbox-letter-head"><span class="letter-name">娇娇</span><span v-if="item.id === latestMessage?.id" class="letter-latest">最新</span><time v-if="item.time">{{ timeLabel(item) }}</time><span class="letter-index">{{ String(i + 1).padStart(2, '0') }}</span></div>
-          <p>{{ item.text }}</p>
+          <p v-if="item.boldParagraph">
+            <template v-for="(paragraph, index) in item.text.split('\n\n')" :key="index">
+              <br v-if="index" /><br v-if="index" />
+              <strong v-if="index + 1 === item.boldParagraph">{{ paragraph }}</strong>
+              <template v-else>{{ paragraph }}</template>
+            </template>
+          </p>
+          <p v-else>{{ item.text }}</p>
           <img v-if="item.image" class="letter-photo" :src="messagePhoto(item)" alt="留言附图" loading="lazy" />
           <p v-if="item.wish" class="letter-wish">{{ item.wish }}</p>
         </article>
@@ -114,6 +121,7 @@ interface BiteSpot {
 interface OwnerMessage {
   id: string
   text: string
+  boldParagraph?: number
   time?: string
   wish?: string
   image?: string
