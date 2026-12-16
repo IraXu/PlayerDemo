@@ -393,10 +393,10 @@ let lastFrameAt = 0
 // 预热必须是静音的，点开始逗猫后再恢复用户之前的音量偏好
 let warmMutedBefore = true
 
-function showToast(message: string) {
+function showToast(message: string, duration = 2000) {
   toast.value = message
   if (toastTimer) clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => (toast.value = ''), 2000)
+  toastTimer = setTimeout(() => (toast.value = ''), duration)
 }
 
 // ==================== 播放器 ====================
@@ -1126,13 +1126,15 @@ function onVolumeChange(value: number | number[]) {
   }
 }
 
-function takeScreenshot() {
+async function takeScreenshot() {
   if (!player) return
   try {
-    player.screenshot()
-    showToast('已保存截图')
+    const result = player.screenshot()
+    const failed = result instanceof Promise ? (await result) === null : result === null
+    if (failed) throw new Error('截图失败')
+    showToast('截图已保存，去浏览器下载里找找看～', 2600)
   } catch {
-    showToast('截图失败')
+    showToast('截图没存上，再试一次吧')
   }
 }
 

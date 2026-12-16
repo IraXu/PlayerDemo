@@ -73,7 +73,7 @@ interface HMPlayerInstance {
     format?: 'png' | 'jpeg' | 'webp',
     quality?: number,
     type?: 'download' | 'base64' | 'blob',
-  ): void | Promise<unknown>
+  ): void | null | Promise<unknown>
 }
 
 interface Window {
