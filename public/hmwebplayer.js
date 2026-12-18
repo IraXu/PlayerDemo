@@ -4376,13 +4376,38 @@ void main(void) {
 	      logger.warn(this.tag, 'Screenshot failed: canvas not found');
 	      return null;
 	    }
+	    // 画布尺寸跟随页面布局（CSS 像素），直接 toDataURL 只能截到显示分辨率。
+	    // 解码纹理本身就是码流原始分辨率，截图时按纹理尺寸重绘一帧再恢复显示尺寸，
+	    // 全程同步执行，浏览器不会画出中间状态，画面不会闪。
+	    const rectRender = this.render?.render;
+	    const nativeWidth = rectRender?.textureWidth || 0;
+	    const nativeHeight = rectRender?.textureHeight || 0;
+	    const prevWidth = canvas.width;
+	    const prevHeight = canvas.height;
+	    const resized = Boolean(
+	      rectRender?.textureHasLoad && nativeWidth > 0 && nativeHeight > 0 &&
+	      (nativeWidth > prevWidth || nativeHeight > prevHeight)
+	    );
 	    try {
 	      const mimeType = `image/${format}`;
 	      let dataURL;
-	      if (format === 'png') {
-	        dataURL = canvas.toDataURL(mimeType);
-	      } else {
-	        dataURL = canvas.toDataURL(mimeType, quality);
+	      if (resized) {
+	        canvas.width = nativeWidth;
+	        canvas.height = nativeHeight;
+	        this.render.resizeView();
+	      }
+	      try {
+	        if (format === 'png') {
+	          dataURL = canvas.toDataURL(mimeType);
+	        } else {
+	          dataURL = canvas.toDataURL(mimeType, quality);
+	        }
+	      } finally {
+	        if (resized) {
+	          canvas.width = prevWidth;
+	          canvas.height = prevHeight;
+	          this.render.resizeView();
+	        }
 	      }
 	      return this._processScreenshotResult(dataURL, filename, format, type);
 	    } catch (error) {

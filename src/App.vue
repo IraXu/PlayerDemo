@@ -64,7 +64,7 @@
           <span class="print-caption">A DESK. A CAT. A LITTLE COMPANY.</span>
         </div>
 
-        <PlayerControls v-if="isLive" :dock-target="miniFloating ? undefined : controlsDockRef" :muted="muted" :volume="volumePercent" :quality="stream" :fullscreen="fullActive" :busy="interacting || teasing" :cooldown="cooldownLeft" :camera-index="cameraIndex" :camera-count="CAMERAS.length" :floating="floating || miniFloating" @stop="closePlayback" @mute="toggleMute" @volume="onVolumeChange" @quality="onQualityChange(String($event))" @camera="switchToNextCamera" @capture="takeScreenshot" @fullscreen="toggleFullscreen" @float="toggleFloating" @tease="triggerInteract" />
+        <PlayerControls v-if="isLive" :dock-target="miniFloating ? undefined : controlsDockRef" :muted="muted" :volume="volumePercent" :quality="stream" :fullscreen="fullActive" :busy="interacting || teasing" :cooldown="cooldownLeft" :floating="floating || miniFloating" @stop="closePlayback" @mute="toggleMute" @volume="onVolumeChange" @quality="onQualityChange(String($event))" @capture="takeScreenshot" @fullscreen="toggleFullscreen" @float="toggleFloating" @tease="triggerInteract" />
 
       </div>
             <div ref="controlsDockRef" class="mobile-controls-dock"></div>
@@ -208,7 +208,6 @@ import {
   SpinnerIcon,
 } from './ui/icons'
 import {
-  CAMERAS,
   clearStreamCache,
   interact,
   LIGHT_DURATION_MS,
@@ -242,9 +241,7 @@ const companionRef = ref<InstanceType<typeof CompanionCat> | null>(null)
 import DailyFortune from './components/DailyFortune.vue'
 import WeatherNote from './components/WeatherNote.vue'
 
-// 当前机位：CAMERAS 中的索引，切换只影响后续取流与互动指令
-const cameraIndex = ref(0)
-const cameraDid = computed(() => CAMERAS[cameraIndex.value] ?? CAMERAS[0])
+const did = '1200010180ee9bea'
 const TREE_WEBHOOK = 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=ab1da84d-6f0f-4d9f-8f7b-73ea0dc9db3b'
 
 const containerRef = ref<HTMLElement>()
@@ -514,7 +511,7 @@ function applyAudioState() {
   }
 }
 
-async function startPlayer(info: StreamInfo, streamId: number, did: string, silent = false) {
+async function startPlayer(info: StreamInfo, streamId: number, silent = false) {
   await nextTick()
   const el = containerRef.value
   if (!el) throw new Error('播放器容器未就绪')
@@ -799,10 +796,9 @@ async function reconnectStream() {
     status.value = 'loading'
     errorMsg.value = ''
 
-    const did = cameraDid.value
-    const [info] = await Promise.all([fetchStream(did), loadPlayerSdk()])
+    const [info] = await Promise.all([fetchStream(), loadPlayerSdk()])
     if (!wantLive) return
-    await startPlayer(info, stream.value, did)
+    await startPlayer(info, stream.value)
     // 等待期间用户可能已经手动关掉了
     if (!wantLive) {
       await destroyPlayer()
@@ -818,8 +814,8 @@ async function reconnectStream() {
 }
 
 // ==================== 取流 ====================
-function fetchStream(did = cameraDid.value): Promise<StreamInfo> {
-  return queryStream(did)
+function fetchStream(): Promise<StreamInfo> {
+  return queryStream()
 }
 
 async function connect() {
@@ -866,9 +862,8 @@ async function connect() {
 
   try {
     // 播放器加载和取流并行，首次点击播放时少等一个网络往返
-    const did = cameraDid.value
-    const [info] = await Promise.all([fetchStream(did), loadPlayerSdk()])
-    await startPlayer(info, stream.value, did)
+    const [info] = await Promise.all([fetchStream(), loadPlayerSdk()])
+    await startPlayer(info, stream.value)
     startWatchdog()
   } catch (error) {
     stopWatchdog()
@@ -897,12 +892,11 @@ function warmConnect() {
     try {
       // 上一次预热可能还在销毁，等它清空容器再重新建
       if (warmTeardown) await warmTeardown
-      const did = cameraDid.value
-      const [info] = await Promise.all([queryStream(did), loadPlayerSdk()])
+      const [info] = await Promise.all([queryStream(), loadPlayerSdk()])
       if (player || status.value !== 'idle' || document.hidden) return
       warmMutedBefore = muted.value
       muted.value = true
-      await startPlayer(info, stream.value, did, true)
+      await startPlayer(info, stream.value, true)
       startWarmWatchdog()
     } catch {
       warmFailed.value = true
@@ -982,9 +976,8 @@ async function switchStream(target: 0 | 1) {
 
   try {
     // 取流地址可能已过期，切换清晰度时重新取一次
-    const did = cameraDid.value
-    const [info] = await Promise.all([fetchStream(did), loadPlayerSdk()])
-    await startPlayer(info, target, did)
+    const [info] = await Promise.all([fetchStream(), loadPlayerSdk()])
+    await startPlayer(info, target)
     startWatchdog()
   } catch (error) {
     clearStreamCache()
@@ -1001,41 +994,6 @@ function onQualityChange(key: string) {
     /* 隐私模式下忽略 */
   }
   void switchStream(target)
-}
-
-/** 切换机位：播放中直接换流，其它状态只记录选择，下次连接生效 */
-async function switchCamera(nextIndex: number) {
-  if (nextIndex === cameraIndex.value || !CAMERAS[nextIndex]) return
-  cameraIndex.value = nextIndex
-  if (status.value !== 'playing') return
-
-  wantLive = true
-  reconnectAttempt = 0
-  reconnecting = true
-  clearReconnectTimer()
-
-  await destroyPlayer()
-  stopWatchdog()
-  resetMeta()
-  status.value = 'switching'
-  errorMsg.value = ''
-
-  try {
-    const did = cameraDid.value
-    const [info] = await Promise.all([fetchStream(did), loadPlayerSdk()])
-    await startPlayer(info, stream.value, did)
-    startWatchdog()
-  } catch (error) {
-    clearStreamCache()
-    status.value = 'error'
-    errorMsg.value = (error as Error).message || '切换机位失败'
-  } finally {
-    reconnecting = false
-  }
-}
-
-function switchToNextCamera() {
-  void switchCamera((cameraIndex.value + 1) % CAMERAS.length)
 }
 
 // ==================== 设备信息 / 互动 ====================
@@ -1076,7 +1034,7 @@ async function triggerInteract() {
   if (interactDisabled.value) return
   interacting.value = true
   try {
-    await interact(cameraDid.value)
+    await interact()
     startTeaseWindow()
     startCooldown()
   } catch (error) {

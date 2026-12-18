@@ -7,8 +7,6 @@
 
     <Teleport :to="dockTarget || 'body'" :disabled="!docked">
     <div class="control-deck" :class="{ docked }" @click.stop @dblclick.stop role="toolbar" aria-label="播放控制">
-      <button v-if="cameraCount > 1" class="camera-toggle" type="button" :aria-label="cameraTitle" :title="cameraTitle" @click="$emit('camera')">机位{{ cameraIndex + 1 }}</button>
-      <span v-if="cameraCount > 1" class="control-divider" aria-hidden="true"></span>
       <button class="quality-toggle" type="button" :aria-label="qualityLabel" :title="qualityLabel" @click="$emit('quality', quality === 0 ? 1 : 0)">{{ quality === 0 ? '超清' : '高清' }}</button>
       <span class="control-divider" aria-hidden="true"></span>
       <div class="audio-control">
@@ -34,8 +32,8 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {CameraIcon,CloseIcon,VolumeXIcon,Volume2Icon,MaximizeIcon,MinimizeIcon,PictureInPictureIcon} from '../ui/icons'
 import TeaserWand from './TeaserWand.vue'
-const props = defineProps<{dockTarget?:HTMLElement;muted:boolean;volume:number;quality:number;fullscreen:boolean;busy:boolean;cooldown:number;cameraIndex:number;cameraCount:number;floating:boolean}>()
-const emit = defineEmits<{stop:[];mute:[];volume:[value:number];quality:[value:number];camera:[];capture:[];fullscreen:[];tease:[];float:[]}>()
+const props = defineProps<{dockTarget?:HTMLElement;muted:boolean;volume:number;quality:number;fullscreen:boolean;busy:boolean;cooldown:number;floating:boolean}>()
+const emit = defineEmits<{stop:[];mute:[];volume:[value:number];quality:[value:number];capture:[];fullscreen:[];tease:[];float:[]}>()
 const narrowScreen = ref(false)
 const flashing = ref(false)
 const captureHint = ref(false)
@@ -79,7 +77,6 @@ onUnmounted(() => {
 })
 const docked = computed(() => narrowScreen.value && !props.fullscreen && Boolean(props.dockTarget))
 const qualityLabel = computed(() => props.quality === 0 ? '当前超清，点击切换高清' : '当前高清，点击切换超清')
-const cameraTitle = computed(() => `当前机位 ${props.cameraIndex + 1}，点击切换到机位 ${((props.cameraIndex + 1) % props.cameraCount) + 1}`)
 const toyLabel = computed(() => props.busy ? '正在逗猫' : props.cooldown > 0 ? `${props.cooldown} 秒后可以再次逗猫` : '逗逗猫')
 </script>
 <style scoped>
@@ -105,7 +102,6 @@ const toyLabel = computed(() => props.busy ? '正在逗猫' : props.cooldown > 0
 .audio-control input::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:#82A6BD}
 .audio-control input:focus-visible{outline:2px solid #719BB6;outline-offset:1px;border-radius:4px}
 .control-deck .quality-toggle{width:44px;height:30px;border-radius:18px;font-family:inherit;font-size:11px;letter-spacing:.02em;background:#E2EDF4;color:#537C97}
-.control-deck .camera-toggle{width:44px;height:30px;border-radius:18px;font-family:inherit;font-size:10px;letter-spacing:.02em;background:#E9F0E7;color:#5F7D66}
 .control-deck .capture-toggle{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;width:auto;height:30px;padding:0 11px 0 8px;border-radius:18px;font-family:inherit;font-size:11px;letter-spacing:.02em;background:#F4EBDD;color:#8A6D47}
 .control-deck .capture-toggle>svg{width:14px;height:14px}
 .control-deck .capture-toggle:hover:not(:disabled){background:#EDDFC8;color:#72552F}
@@ -132,12 +128,11 @@ const toyLabel = computed(() => props.busy ? '正在逗猫' : props.cooldown > 0
 @keyframes toyInvitation{0%,60%,100%{transform:rotate(-5deg)}20%{transform:translateY(-1px) rotate(6deg)}40%{transform:rotate(-6deg)}}
 @keyframes toyPlaying{50%{transform:translateY(-4px) rotate(13deg)}}
 @keyframes sparkle{0%,60%,100%{opacity:.2;transform:scale(.65)}25%{opacity:1;transform:scale(1)}}
-@media(max-width:720px){.playback-panel{--control-inset:8px}.control-deck{gap:4px;padding:3px 5px}.control-deck button{width:30px;height:32px}.control-deck button>svg{width:17px;height:17px}.audio-control{gap:2px;margin-right:0}.audio-control input{width:36px;height:32px}.control-deck .quality-toggle{width:38px;height:28px;font-size:10px}.control-deck .camera-toggle{width:40px;height:28px;font-size:10px}.control-deck .capture-toggle{height:28px;gap:3px;padding:0 8px 0 6px;font-size:10px}.control-deck .capture-toggle>svg{width:13px;height:13px}.control-deck .playback-toy{width:32px;height:32px}.toy-illustration{width:34px;height:34px}.fullscreen-toggle{bottom:calc(var(--control-inset) + 6px)}.float-toggle{bottom:calc(var(--control-inset) + 42px)}}
+@media(max-width:720px){.playback-panel{--control-inset:8px}.control-deck{gap:4px;padding:3px 5px}.control-deck button{width:30px;height:32px}.control-deck button>svg{width:17px;height:17px}.audio-control{gap:2px;margin-right:0}.audio-control input{width:36px;height:32px}.control-deck .quality-toggle{width:38px;height:28px;font-size:10px}.control-deck .capture-toggle{height:28px;gap:3px;padding:0 8px 0 6px;font-size:10px}.control-deck .capture-toggle>svg{width:13px;height:13px}.control-deck .playback-toy{width:32px;height:32px}.toy-illustration{width:34px;height:34px}.fullscreen-toggle{bottom:calc(var(--control-inset) + 6px)}.float-toggle{bottom:calc(var(--control-inset) + 42px)}}
 @media(max-width:360px){.control-deck{gap:3px}.audio-control input{width:26px}.control-deck .quality-toggle{width:36px}.control-deck .capture-toggle{padding:0 6px 0 5px}}
 .control-deck.docked{position:relative;inset:auto;width:max-content;max-width:100%;box-sizing:border-box;margin:9px auto 0;padding:3px 7px;gap:5px;border:1px solid #DAE5E9;border-radius:24px;background:#FCFCF8;color:#607F93}
 .docked button{height:36px;width:36px;flex:none}
 .docked .quality-toggle{height:28px;width:38px}
-.docked .camera-toggle{height:28px;width:40px}
 .docked .capture-toggle{height:30px;padding:0 10px 0 8px;font-size:11px}
 .docked .capture-toggle>svg{width:14px;height:14px}
 .docked .audio-control{flex:none;gap:3px;margin:0 1px}
@@ -147,6 +142,6 @@ const toyLabel = computed(() => props.busy ? '正在逗猫' : props.cooldown > 0
 .docked .toy-illustration{height:34px;width:34px}
 .docked .toy-divider{margin-inline:1px}
 .docked .cooldown-ring{inset:1px;width:34px;height:34px}
-@media(max-width:360px){.docked{gap:3px;padding:3px 6px}.docked button{height:32px;width:30px}.docked .camera-toggle{width:36px}.docked .quality-toggle{width:34px}.docked .audio-control{gap:2px}.docked .audio-control button{width:28px}.docked .audio-control input{width:26px}.docked .capture-toggle{height:28px;gap:3px;padding:0 7px 0 5px;font-size:10px}.docked .capture-toggle>svg{width:13px;height:13px}.docked .playback-toy{height:32px;width:32px}}
+@media(max-width:360px){.docked{gap:3px;padding:3px 6px}.docked button{height:32px;width:30px}.docked .quality-toggle{width:34px}.docked .audio-control{gap:2px}.docked .audio-control button{width:28px}.docked .audio-control input{width:26px}.docked .capture-toggle{height:28px;gap:3px;padding:0 7px 0 5px;font-size:10px}.docked .capture-toggle>svg{width:13px;height:13px}.docked .playback-toy{height:32px;width:32px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
