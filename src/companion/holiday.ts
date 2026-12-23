@@ -14,6 +14,9 @@ export interface HolidayOutfit {
   dateLabel: string
   month: number
   day: number
+  /** 装扮持续的最后一天（含当天） */
+  endMonth: number
+  endDay: number
   /** public 目录下的独立页面，打开时按部署 base 拼接 */
   page: string
   /** 小猫气泡里的提示 */
@@ -26,9 +29,11 @@ export const holidayOutfits: readonly HolidayOutfit[] = [
     id: 'christmas',
     label: '圣诞',
     seal: '诞',
-    dateLabel: '12 月 25 日',
+    dateLabel: '12 月 24 日 - 25 日',
     month: 12,
-    day: 25,
+    day: 24,
+    endMonth: 12,
+    endDay: 25,
     page: 'christmas.html',
     bubble: '圣诞快乐，点我去看星愿树～',
     aria: '圣诞小猫，点开去看星愿圣诞树',
@@ -90,10 +95,19 @@ export function toggleHolidayPreview(id: HolidayId) {
   persistHolidayPreview(holidayPreview.value)
 }
 
+function isInHolidayRange(outfit: HolidayOutfit, month: number, day: number) {
+  const current = month * 100 + day
+  const start = outfit.month * 100 + outfit.day
+  const end = outfit.endMonth * 100 + outfit.endDay
+  if (start <= end) return current >= start && current <= end
+  // 跨年的节日（如 12 月 30 日 - 1 月 2 日）
+  return current >= start || current <= end
+}
+
 function matchHoliday(date = new Date()) {
   const month = date.getMonth() + 1
   const day = date.getDate()
-  return holidayOutfits.find((outfit) => outfit.month === month && outfit.day === day) ?? null
+  return holidayOutfits.find((outfit) => isInHolidayRange(outfit, month, day)) ?? null
 }
 
 const todayHoliday = ref<HolidayOutfit | null>(matchHoliday())

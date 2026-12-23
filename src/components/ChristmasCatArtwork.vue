@@ -1,61 +1,95 @@
 <template>
   <g stroke="#758697" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <ellipse cx="50" cy="93.5" rx="27" ry="3" fill="#A58B71" opacity=".12" stroke="none" />
+    <defs>
+      <linearGradient :id="capeId" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#D98072" /><stop offset="1" stop-color="#B8584F" />
+      </linearGradient>
+      <linearGradient :id="hatId" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#DC8778" /><stop offset="1" stop-color="#BD5C53" />
+      </linearGradient>
+      <linearGradient :id="starId" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FBE9B0" /><stop offset="1" stop-color="#DCB55B" />
+      </linearGradient>
+      <radialGradient :id="glowId" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#F8E2A4" stop-opacity=".85" />
+        <stop offset=".5" stop-color="#F8E2A4" stop-opacity=".3" />
+        <stop offset="1" stop-color="#F8E2A4" stop-opacity="0" />
+      </radialGradient>
+    </defs>
 
-    <!-- 拐杖糖条纹尾巴 -->
+    <ellipse cx="50" cy="93.5" rx="28" ry="3" fill="#A58B71" opacity=".12" stroke="none" />
+
+    <!-- 尾巴缠一圈松绿缎带 -->
     <g class="companion-tail">
-      <path d="M69 84c19 3 23-13 13-19" fill="none" stroke="#B8493F" stroke-width="9.5" />
-      <path d="M69 84c19 3 23-13 13-19" fill="none" stroke="#FBF7EB" stroke-width="3" stroke-dasharray="2.6 4.2" />
+      <path d="M70 83C91 87 94 65 84 65" fill="none" stroke="#758697" stroke-width="9" />
+      <path d="M70 83C91 87 94 65 84 65" fill="none" stroke="#F6EFE2" stroke-width="5.5" />
+      <path d="M70 83C91 87 94 65 84 65" pathLength="100" fill="none" stroke="#7BA088" stroke-width="9" stroke-dasharray="6.5 93.5" stroke-dashoffset="-43.5" />
+      <path d="M70 83C91 87 94 65 84 65" pathLength="100" fill="none" stroke="#A9C7B3" stroke-width="1.6" stroke-dasharray="6.5 93.5" stroke-dashoffset="-43.5" opacity=".9" />
     </g>
 
-    <!-- 圣诞披风 -->
-    <path d="M33 61c-8 7-10 17-5 24 6 6 38 6 44 0 5-7 3-17-5-24Z" fill="#C6504A" />
-    <path d="M30 84c13 5 27 5 40 0l-2 6c-12 3-24 3-36 0Z" fill="#FBF7EB" stroke="#E2DCCD" stroke-width="1" />
+    <!-- 圣诞斗篷：奶白门襟、绒毛下摆与围领 -->
+    <path d="M34 60C23 64 18 75 19 83 20 87.5 32 90.5 50 90.5S80 87.5 81 83C82 75 77 64 66 60Z" :fill="`url(#${capeId})`" stroke="#A9504A" stroke-width="1.6" />
+    <path d="M45 65C42 73 39 82 38 90.2 42 90.7 58 90.7 62 90.2 61 82 58 73 55 65Z" fill="#FFF9EC" stroke="#E2D5BE" stroke-width="1.1" />
+    <path d="M43.5 72C42 79 41 85 40.6 89.6M56.5 72C58 79 59 85 59.4 89.6" fill="none" stroke="#E7DCC7" stroke-width=".9" />
+    <path d="M33 68C29 74 26.5 80 26 86M67 68C71 74 73.5 80 74 86" fill="none" stroke="#A9504A" stroke-width="1.1" opacity=".4" />
+    <path d="M18.8 83.2C20.5 88.2 33 91.3 50 91.3S79.5 88.2 81.2 83.2L81.4 86.6C79.5 90.8 66 93 50 93S20.5 90.8 18.6 86.6Z" fill="#FFF9EC" stroke="#DCCFB8" stroke-width="1.2" />
+    <path d="M32 61Q41 56.5 50 60.2 59 56.5 68 61L70 67Q64 72 57 70.4 54 74.6 50 73.8 46 74.6 43 70.4 36 72 30 67Z" fill="#FFF9EC" stroke="#DCCFB8" stroke-width="1.2" />
 
     <g class="animal-head">
-      <!-- 脸与耳朵 -->
-      <path d="M21 39 23 16q1-4 5-1l14 10q8-2 16 0l14-10q4-3 5 1l2 23c9 19-4 31-29 31S12 58 21 39Z" fill="#F6EEDD" />
-      <path d="M27 33 28 21l9 7ZM73 33 72 21l-9 7Z" fill="#E7B9B4" stroke="none" />
-      <g fill="#E7B9B4" stroke="none" opacity=".5">
-        <ellipse cx="29" cy="55" rx="5.4" ry="2.8" /><ellipse cx="71" cy="55" rx="5.4" ry="2.8" />
-      </g>
-      <g class="companion-eye" fill="#4E6575" stroke="none">
-        <ellipse cx="38" cy="47" rx="2.6" ry="3.4" /><ellipse cx="62" cy="47" rx="2.6" ry="3.4" />
-        <circle cx="38.8" cy="45.8" r=".9" fill="#FFF" /><circle cx="62.8" cy="45.8" r=".9" fill="#FFF" />
-      </g>
-      <path d="M47 54Q50 52 53 54 53 56 50 57 47 56 47 54Z" fill="#C88C93" stroke="none" />
-      <path d="M50 57v2M45.5 59Q48 62 50 59 52 62 54.5 59" stroke-width="1.3" fill="none" />
-      <path d="M25 54 16 52M25 58 17 59M75 54 84 52M75 58 83 59" stroke-width="1.1" opacity=".5" />
+      <g transform="rotate(-4 50 64)">
+        <path d="M21 39 23 16Q24 12 28 15L42 25Q50 23 58 25L72 15Q76 12 77 16L79 39C88 58 75 70 50 70S12 58 21 39Z" fill="#F6EFE2" />
+        <path d="M27 33 28 21 37 28" fill="#E7B5AE" stroke="none" />
+        <g fill="#CEC2AE" stroke="none"><path d="M20 43 29 46 20 49ZM21 52 29 54 24 58Z" /></g>
+        <g class="companion-eye" fill="#566D7E" stroke="none">
+          <ellipse cx="37" cy="46" rx="2.7" ry="3.5" /><ellipse cx="63" cy="46" rx="2.7" ry="3.5" />
+          <circle cx="37.8" cy="44.6" r=".95" fill="#FFF" /><circle cx="63.8" cy="44.6" r=".95" fill="#FFF" />
+          <circle cx="36.4" cy="47.6" r=".45" fill="#FFF" opacity=".8" /><circle cx="62.4" cy="47.6" r=".45" fill="#FFF" opacity=".8" />
+        </g>
+        <g fill="#DDB1AC" stroke="none" opacity=".7">
+          <ellipse cx="29" cy="54.5" rx="5.2" ry="2.7" /><ellipse cx="71" cy="54.5" rx="5.2" ry="2.7" />
+        </g>
+        <path d="M47 53Q50 51 53 53 53 55 50 56 47 55 47 53Z" fill="#C08D97" stroke="none" />
+        <path d="M50 56V58M45.5 58Q48 61 50 58 52 61 54.5 58" stroke-width="1.3" fill="none" />
+        <path d="M26 53 17 51M26 57 18 58M74 53 83 51M74 57 82 58" stroke-width="1.1" opacity=".5" />
 
-      <!-- 圣诞帽 -->
-      <path d="M28 31C30 13 42 4 55 6c11 2 17 9 17 19-6-3-11-1-13 3-4-3-10-4-15-2-5 2-10 4-16 5Z" fill="#C6504A" stroke="#A94440" stroke-width="1.2" />
-      <path d="M24 30q26-11 52-1l-1 7q-25-9-50 1Z" fill="#FBF7EB" stroke="#E2DCCD" stroke-width="1" />
-      <circle cx="72" cy="11" r="4.4" fill="#FBF7EB" stroke="#E2DCCD" stroke-width="1" />
+        <!-- 圣诞帽：斜戴在右侧，帽尖垂下，左耳露出来 -->
+        <path d="M36 29C36 15 47 4 60 4 66 4 69 7 71 12 70 19 69 24 68 30Z" :fill="`url(#${hatId})`" stroke="#A9504A" stroke-width="1.4" />
+        <path d="M43 19Q48 11 58 9" fill="none" stroke="#FFFFFF" stroke-width="1.6" opacity=".28" />
+        <circle cx="72.6" cy="12.5" r="4.5" fill="#FFF9EC" stroke="#DCCFB8" stroke-width="1.2" />
+        <path d="M33 27Q52 20 70 25L69 32Q51 28 34 34Z" fill="#FFF9EC" stroke="#DCCFB8" stroke-width="1.2" />
+        <path d="M38 26.5Q50 22.5 64 25.5" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity=".8" />
+        <!-- 露出的左耳 -->
+        <path d="M22 38 23.6 17Q24.3 12.8 28.4 15.6L38 22.5Q32 29 30 33Z" fill="#F6EFE2" />
+        <path d="M27 31 28.4 21 35 27Z" fill="#E7B5AE" stroke="none" />
+      </g>
       <slot name="face-details" />
     </g>
 
-    <!-- 绿围巾与金铃铛 -->
-    <path d="M32 67q18 9 36 0l2 6q-20 9-40 0Z" fill="#7FA383" stroke="#5F8467" stroke-width="1.2" />
-    <path d="M35 70q15 7 30 0" fill="none" stroke="#FBF7EB" stroke-width="1" opacity=".7" />
-    <circle cx="50" cy="75" r="2.8" fill="#E8C979" stroke="#C9A855" stroke-width=".9" />
+    <!-- 抱着许愿星 -->
+    <circle cx="50" cy="79.5" r="15" :fill="`url(#${glowId})`" stroke="none" />
+    <g class="animal-paws" fill="#FBF7EC" stroke-width="1.5">
+      <ellipse cx="42" cy="84" rx="5.2" ry="3.6" transform="rotate(16 42 84)" />
+      <ellipse cx="58" cy="84" rx="5.2" ry="3.6" transform="rotate(-16 58 84)" />
+    </g>
+    <path d="M40 86.2 42 85M46.4 87.4 47.6 85.6M60 86.2 58 85M53.6 87.4 52.4 85.6" fill="none" stroke-width=".8" opacity=".5" />
+    <path d="M50 73.4 52.3 77.8 57.1 78.6 53.6 82 54.4 86.7 50 84.4 45.6 86.7 46.4 82 42.9 78.6 47.7 77.8Z" :fill="`url(#${starId})`" stroke="#C9A552" stroke-width="1.3" />
+    <path d="M49.4 76.6 50.6 79.2 53 79.6 51 81.4 51.5 83.8 49.4 82.6" fill="none" stroke="#FFF7DC" stroke-width="1" opacity=".75" />
 
-    <!-- 怀里的小礼物 -->
-    <g>
-      <rect x="39" y="76" width="22" height="13" rx="2.4" fill="#FBF7EB" stroke="#D9D2C2" stroke-width="1.2" />
-      <path d="M50 76v13M39 82.5h22" stroke="#7FA383" stroke-width="2.4" />
-      <path d="M50 76c-6-7-11-3-7 1M50 76c6-7 11-3 7 1" fill="none" stroke="#7FA383" stroke-width="2" />
+    <!-- 星屑 -->
+    <g stroke="none" fill="#EDD28D">
+      <path d="M14 30 14.9 32.2 17.1 33.1 14.9 34 14 36.2 13.1 34 10.9 33.1 13.1 32.2Z" opacity=".8" />
+      <path d="M86 32 86.8 33.9 88.7 34.7 86.8 35.5 86 37.4 85.2 35.5 83.3 34.7 85.2 33.9Z" opacity=".65" />
     </g>
 
-    <!-- 两只前爪搭在礼物上 -->
-    <g class="animal-paws">
-      <ellipse cx="33" cy="89" rx="9" ry="4.6" fill="#FBF8EF" />
-      <ellipse cx="67" cy="89" rx="9" ry="4.6" fill="#FBF8EF" />
-      <path d="M31 88v2M35 88v2M65 88v2M69 88v2" stroke-width=".8" opacity=".5" />
-    </g>
-
-    <g v-if="speaking" class="companion-waves" fill="none"><path d="M84 40Q91 46 84 52" /><path d="M90 35Q101 46 90 57" /></g>
+    <g v-if="speaking" class="companion-waves" fill="none"><path d="M83 39Q90 45 83 51" /><path d="M89 34Q100 45 89 56" /></g>
   </g>
 </template>
 <script setup lang="ts">
+import { useId } from 'vue'
 withDefaults(defineProps<{ speaking?: boolean }>(), { speaking: false })
+const uid = useId()
+const capeId = `xmas-cape-${uid}`
+const hatId = `xmas-hat-${uid}`
+const starId = `xmas-star-${uid}`
+const glowId = `xmas-glow-${uid}`
 </script>
