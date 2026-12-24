@@ -4,7 +4,7 @@
  * 播放器文件不带 hash 且 GitHub Pages 只给 max-age=600，这里用 cache-first 长期缓存，
  * 发版后把 VERSION 加一即可清掉旧缓存。
  */
-const VERSION = 'v4'
+const VERSION = 'v8'
 const CACHE = `shiqi-cat-room-${VERSION}`
 const scope = self.registration.scope
 const BASE = new URL(scope).pathname

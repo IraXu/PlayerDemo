@@ -203,8 +203,10 @@ const style = computed<Record<string, string>>(() => ({
 const holiday = computed(() => holidayOutfit.value)
 const companionLabel = computed(() => holiday.value?.aria ?? copy.value.companionAria)
 
+// 节日限定：换装当天，点击小猫直接去看节日的独立页面
 function openHolidayPage() {
   if (!holiday.value) return
+  // 当前窗口直接跳转，圣诞页右上角自带「← 回到逗猫室」返回按钮
   window.location.assign(holidayPageUrl(holiday.value))
 }
 
@@ -603,9 +605,19 @@ function visitSnowman(target: HTMLElement) {
   walk(target)
 }
 
+// 雪人可以被拖到左边缘。左侧站不下时，从右侧靠近它。
+function besideSnowman(snowman: Element, minX: number) {
+  const { left, right } = snowman.getBoundingClientRect()
+  const width = catSize().w
+  const x = left - width * .82
+  return x >= minX
+    ? { x, facing: 1 as const }
+    : { x: right - width * .18, facing: -1 as const }
+}
+
 function walk(snowman?: Element) {
   const b = bounds()
-  const targetX = snowman ? Math.max(b.minX, snowman.getBoundingClientRect().left - catSize().w * .82) : rand(b.minX, b.maxX)
+  const targetX = snowman ? besideSnowman(snowman, b.minX).x : rand(b.minX, b.maxX)
   const targetLift = snowman ? b.minLift : rand(b.minLift, b.maxLift)
   const dx = targetX - pos.x
   const distance = Math.hypot(dx, targetLift - pos.lift)
@@ -620,11 +632,11 @@ function walk(snowman?: Element) {
   approachingSnowman = Boolean(snowman)
   timer = setTimeout(() => {
     approachingSnowman = false
-    if (snowman?.isConnected && !document.hidden && !messageOpen.value &&
-        Math.abs(snowman.getBoundingClientRect().left - pos.x - catSize().w * .82) < 5) {
-      facing.value = 1
+    const spot = snowman?.isConnected && besideSnowman(snowman, b.minX)
+    if (spot && !document.hidden && !messageOpen.value && Math.abs(spot.x - pos.x) < 5) {
+      facing.value = spot.facing
       mode.value = 'snow-visit'
-      burstHearts(catSize().w * .4)
+      burstHearts(catSize().w * .4 * spot.facing)
       timer = setTimeout(() => { mode.value = 'sit'; walk() }, 3000)
       return
     }
@@ -1306,6 +1318,10 @@ onBeforeUnmount(() => {
 .snow-visit .companion-cat {
   transform-origin: 55% 90%;
   animation: snowNudge 1.4s ease-in-out 2;
+}
+.snow-visit.leftward .companion-cat {
+  transform: none;
+  scale: -1 1;
 }
 @keyframes snowNudge {
   45%, 57% { transform: translateX(10%) rotate(13deg); }

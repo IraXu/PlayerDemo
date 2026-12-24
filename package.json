@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/minify-player.mjs",
     "preview": "vite preview",
-    "test:companion": "node --experimental-strip-types --test scripts/companion-motion.test.ts scripts/check-companion-report.cjs"
+    "test:companion": "node --experimental-strip-types --test scripts/companion-motion.test.ts scripts/snowballs.test.ts scripts/check-companion-report.cjs"
   },
   "dependencies": {
     "vue": "^3.5.46"

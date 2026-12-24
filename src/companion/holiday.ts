@@ -35,7 +35,7 @@ export const holidayOutfits: readonly HolidayOutfit[] = [
     endMonth: 12,
     endDay: 25,
     page: 'christmas.html',
-    bubble: '圣诞快乐，点我去看星愿树～',
+    bubble: ' 17 圣诞快乐呀～点我看🎄～',
     aria: '圣诞小猫，点开去看星愿圣诞树',
   },
 ]
