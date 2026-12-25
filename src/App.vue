@@ -188,6 +188,7 @@
       <CatKeepsake v-if="eggOpen" :photo="eggPhoto" :wish="copy.eggWish" @close="closeEgg" />
     </transition>
 
+    <CatPlayOverlay v-model:open="catPlayOpen" />
     <BreakMenu :immersive="fullActive" @action="onBreakAction" />
     <SnowScene v-if="snowEnabled && !fullActive" @invite="companionRef?.visitSnowman($event)" />
     <CompanionCat v-if="theaterEnabled" ref="companionRef" />
@@ -229,6 +230,7 @@ import CatKeepsake from './components/CatKeepsake.vue'
 import PlayerControls from './components/PlayerControls.vue'
 import BreakStamp from './components/BreakStamp.vue'
 import BreakMenu from './components/BreakMenu.vue'
+import CatPlayOverlay from './components/CatPlayOverlay.vue'
 import QuietWindow from './components/QuietWindow.vue'
 import TeaseEffects from './components/TeaseEffects.vue'
 import AnimalArtwork from './components/AnimalArtwork.vue'
@@ -287,6 +289,7 @@ const COOLDOWN_MS = 30_000
 
 // Office date stamp and break-time dialogs
 const officeDate = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', weekday: 'short' }).format(new Date())
+const catPlayOpen = ref(false)
 const shareAfterPlayback = ref(false)
 const treeSent = ref(false)
 const fortuneRef = ref<{ openNote: () => void } | null>(null)
@@ -1610,10 +1613,11 @@ watch(shareOpen, (open) => {
 })
 
 // ==================== 小角落菜单 ====================
-function onBreakAction(action: 'fortune' | 'weather' | 'share' | 'tree') {
+function onBreakAction(action: 'fortune' | 'weather' | 'share' | 'tree' | 'play') {
   if (action === 'fortune') openFortuneFromMenu()
   else if (action === 'weather') openWeatherFromMenu()
   else if (action === 'share') void openShareFromMenu()
+  else if (action === 'play') catPlayOpen.value = true
   else openTreeFromMenu()
 }
 function openFortuneFromMenu() {

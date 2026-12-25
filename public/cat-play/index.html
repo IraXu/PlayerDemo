@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>猫猫光标 · 和猫玩</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%221.57%202.11%2061.39%2061.39%22%3E%3Cpath%20d%3D%22M9%206C8%205%206%206%206%208L9%2041C10%2050%2018%2054%2027%2053L38%2052C41%2056%2045%2060%2051%2060C56%2060%2060%2056%2058%2052C57%2050%2054%2050%2053%2052C52%2054%2049%2053%2047%2050C52%2045%2053%2039%2051%2033L52%2017C52%2014%2049%2013%2047%2015L37%2024C34%2023%2031%2023%2028%2024Z%22%20fill%3D%22%23f6f6f3%22%20stroke%3D%22%23f6f6f3%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M9%206C8%205%206%206%206%208L9%2041C10%2050%2018%2054%2027%2053L38%2052C41%2056%2045%2060%2051%2060C56%2060%2060%2056%2058%2052C57%2050%2054%2050%2053%2052C52%2054%2049%2053%2047%2050C52%2045%2053%2039%2051%2033L52%2017C52%2014%2049%2013%2047%2015L37%2024C34%2023%2031%2023%2028%2024Z%22%20fill%3D%22%23050505%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23e9b53a%22%20stroke-width%3D%223%22%3E%3Ccircle%20cx%3D%2221%22%20cy%3D%2237%22%20r%3D%224.6%22%2F%3E%3Ccircle%20cx%3D%2237%22%20cy%3D%2236%22%20r%3D%224.6%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+<symbol id="cat-logo-mark" viewBox="1.57 2.11 61.39 61.39">
+<path d="M9 6C8 5 6 6 6 8L9 41C10 50 18 54 27 53L38 52C41 56 45 60 51 60C56 60 60 56 58 52C57 50 54 50 53 52C52 54 49 53 47 50C52 45 53 39 51 33L52 17C52 14 49 13 47 15L37 24C34 23 31 23 28 24Z" fill="#f6f6f3" stroke="#f6f6f3" stroke-width="7" stroke-linejoin="round"/>
+<path d="M9 6C8 5 6 6 6 8L9 41C10 50 18 54 27 53L38 52C41 56 45 60 51 60C56 60 60 56 58 52C57 50 54 50 53 52C52 54 49 53 47 50C52 45 53 39 51 33L52 17C52 14 49 13 47 15L37 24C34 23 31 23 28 24Z" fill="#050505"/>
+<g fill="none" stroke="#e9b53a" stroke-width="3"><circle cx="21" cy="37" r="4.6"/><circle cx="37" cy="36" r="4.6"/></g>
+</symbol>
+</svg>
+<header>
+<h1><svg class="logo" viewBox="1.57 2.11 61.39 61.39" width="34" height="34" aria-hidden="true"><use href="#cat-logo-mark"/></svg><span class="brand-name">猫猫光标</span></h1>
+<nav aria-label="页面视图">
+<a href="#play" draggable="false">互动</a>
+<a href="#sheet" draggable="false">动作</a>
+<span class="nav-divider" aria-hidden="true"></span>
+<button type="button" id="close" aria-label="不玩了，返回猫咖" title="返回猫咖"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 10h-11M9 5.5 4.5 10 9 14.5"/></svg>不玩了</button>
+</nav>
+<button type="button" id="sound" aria-pressed="true" aria-label="声音" title="声音"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M3 9.5h3.5L11 5.5v13l-4.5-4H3z"/><path class="w" d="M14.8 9.2a4 4 0 0 1 0 5.6M17.8 6.4a8 8 0 0 1 0 11.2"/><path class="x" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></button>
+<div id="pick"><div id="cats" role="group" aria-label="选择猫咪"></div><div id="soon" role="status"></div></div>
+</header>
+<div id="square" hidden>
+<p id="brand"><svg class="logo" viewBox="1.57 2.11 61.39 61.39" width="34" height="34" aria-hidden="true"><use href="#cat-logo-mark"/></svg><span class="brand-name">猫猫光标</span></p>
+<div id="tabs" role="group" aria-label="方图视图">
+<button type="button" data-tab="play">互动</button>
+<button type="button" data-tab="sheet">动作图鉴</button>
+<button type="button" data-tab="rig">动作原理</button>
+</div>
+</div>
+<main id="view-play" aria-label="互动">
+<div id="moves" role="group" aria-label="它会做的事"></div>
+</main>
+<main id="view-sheet" aria-label="动作图鉴" hidden>
+<div id="player">
+<canvas id="view" role="img" aria-label="选中的动作"></canvas>
+<div id="panel">
+<div id="clips" role="group" aria-label="动作"></div>
+<div id="transport">
+<div class="row">
+<button class="b" id="prev" aria-label="上一帧"><svg viewBox="0 0 20 20"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></button>
+<button class="b" id="run" aria-label="暂停"><svg viewBox="0 0 20 20"><path class="solid" d=""/></svg></button>
+<button class="b" id="next" aria-label="下一帧"><svg viewBox="0 0 20 20"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg></button>
+<p id="frame" style="margin-left:10px"></p>
+</div>
+<input id="scrub" type="range" min="0" max="15" step="1" value="0" aria-label="帧">
+</div>
+<div id="aim">
+<div id="dirs" role="group" aria-label="朝向"></div>
+<div id="opts">
+<div class="row" id="speed" role="group" aria-label="速度"></div>
+<button class="b" id="bones" aria-pressed="false">显示骨骼</button>
+</div>
+</div>
+</div>
+</div>
+<div id="rows"></div>
+</main>
+<main id="sq-sheet" class="sq" aria-label="动作图鉴" hidden>
+<div id="sq-clips"></div>
+<div id="sq-one" hidden><h2></h2><button type="button" class="b">全部动作</button></div>
+<canvas aria-hidden="true"></canvas>
+</main>
+<main id="sq-rig" class="sq" aria-label="动作原理" hidden></main>
+<div id="vol" role="slider" tabindex="0" aria-orientation="vertical" aria-label="音量" aria-valuemin="0" aria-valuemax="100"><i></i>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M3 9.5h3.5L11 5.5v13l-4.5-4H3z"/><path class="w1" d="M14.8 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M17.8 6.4a8 8 0 0 1 0 11.2"/><path class="x" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></div>
+<canvas id="cat" aria-hidden="true"></canvas>
+<script src="app.js"></script>
+<script>
+(() => {
+  const notifyClose = () => {
+    if (window.parent !== window) window.parent.postMessage({ type: 'cat-play:close' }, '*')
+  }
+  const btn = document.getElementById('close')
+  if (btn) btn.addEventListener('click', notifyClose)
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return
+    if (document.getElementById('cats')?.classList.contains('open')) return
+    notifyClose()
+  }, true)
+})()
+</script>
+</body>
+</html>

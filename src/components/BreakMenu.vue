@@ -183,6 +183,21 @@
             </svg>
             <span class="hs-tag tag-d"><PawPrintIcon :size="9" aria-hidden="true" />暖冬树洞</span>
           </button>
+
+          <button class="hotspot hs-play" type="button" title="和猫玩 · 让小猫光标陪你玩一会儿" @click="choose('play')">
+            <svg class="hs-art" viewBox="0 0 84 84" fill="none" aria-hidden="true">
+              <ellipse cx="43" cy="77" rx="27" ry="4" fill="#354733" opacity=".12"/>
+              <circle cx="63" cy="61" r="12" fill="#E9B53A" stroke="#B98717" stroke-width="1.2"/>
+              <path d="M54 54c4 4 5 10 3 17M59 50c3 5 5 12 4 19M68 49c-1 6-2 13-7 19M75 56c-5 2-8 6-11 11M51 60c5-1 12 0 19 4" stroke="#B98717" stroke-width="1.1" stroke-linecap="round" opacity=".75"/>
+              <path d="M69 72c7 5 12 1 12-4" stroke="#B98717" stroke-width="1.5" stroke-linecap="round"/>
+              <g transform="translate(13 7) scale(.84)">
+                <path d="M9 6C8 5 6 6 6 8L9 41C10 50 18 54 27 53L38 52C41 56 45 60 51 60C56 60 60 56 58 52C57 50 54 50 53 52C52 54 49 53 47 50C52 45 53 39 51 33L52 17C52 14 49 13 47 15L37 24C34 23 31 23 28 24Z" fill="#050505" stroke="#FBF6E7" stroke-width="7" stroke-linejoin="round"/>
+                <path d="M9 6C8 5 6 6 6 8L9 41C10 50 18 54 27 53L38 52C41 56 45 60 51 60C56 60 60 56 58 52C57 50 54 50 53 52C52 54 49 53 47 50C52 45 53 39 51 33L52 17C52 14 49 13 47 15L37 24C34 23 31 23 28 24Z" fill="#050505"/>
+                <g fill="none" stroke="#E9B53A" stroke-width="3.4"><circle cx="21" cy="37" r="4.6"/><circle cx="37" cy="36" r="4.6"/></g>
+              </g>
+            </svg>
+            <span class="hs-tag tag-e"><PawPrintIcon :size="9" aria-hidden="true" />和猫玩</span>
+          </button>
         </div>
       </div>
 
@@ -203,7 +218,7 @@ const paperId = `cafe-paper-${useId()}`
 const camId = `cafe-cam-${useId()}`
 const potId = `cafe-pot-${useId()}`
 const props = defineProps<{ immersive: boolean }>()
-type BreakAction = 'fortune' | 'weather' | 'share' | 'tree'
+type BreakAction = 'fortune' | 'weather' | 'share' | 'tree' | 'play'
 const emit = defineEmits<{ action: [value: BreakAction] }>()
 const sheet = ref<HTMLElement>()
 const trigger = ref<HTMLButtonElement>()
@@ -240,15 +255,15 @@ onBeforeUnmount(closeMenu)
 .sheet-close{position:absolute;right:9px;top:9px;z-index:4;display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid #C9A57B4D;border-radius:50%;background:#FFFFFF14;color:#E9DCC2;cursor:pointer;transition:color .15s,background .15s,transform .15s;backdrop-filter:blur(2px)}.sheet-close svg{width:12px;height:12px}.sheet-close:active{transform:scale(.94)}
 .hotspots{position:absolute;inset:0}
 .hotspot{position:absolute;bottom:12.4%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;border:0;background:none;cursor:pointer;transform:translateX(-50%)}
-.hs-fortune{left:17%;width:20.5%}.hs-share{left:40.3%;width:21.5%}.hs-weather{left:64.2%;width:23%}.hs-tree{left:87.3%;width:15%}
+.hs-fortune{left:10.5%;width:18.5%}.hs-share{left:30%;width:19.5%}.hs-weather{left:50.2%;width:20.5%}.hs-tree{left:69.8%;width:14.5%}.hs-play{left:89.2%;width:18%}
 .hs-art{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 3px #35473326);transition:transform .18s ease}
 .hs-tag{display:inline-flex;align-items:center;gap:3px;padding:2.5px 7px 2.5px 5px;border:1px solid #D9CCB0;border-radius:4px;background:#FFFDF4;color:#6E7A5E;font-size:9.5px;line-height:1.2;letter-spacing:.03em;white-space:nowrap;box-shadow:0 2px 4px #35473314;transform:rotate(-2deg);transition:background .16s,border-color .16s,transform .16s}
-.tag-b{transform:rotate(1.5deg)}.tag-c{transform:rotate(-1deg)}.tag-d{transform:rotate(2deg)}
+.tag-b{transform:rotate(1.5deg)}.tag-c{transform:rotate(-1deg)}.tag-d{transform:rotate(2deg)}.tag-e{transform:rotate(-1.5deg)}
 .hs-tag>svg{color:#A6936F}
 .sheet-foot{display:flex;align-items:center;gap:9px;padding:9px 18px;border-top:1px solid #E4E3D1;background:repeating-linear-gradient(90deg,#F1F1E4 0 6px,#F5F4E8 6px 12px);color:#8D987C;font-size:9px}.keeper-stamp{display:grid;place-content:center;width:27px;height:27px;flex:none;border:1px solid #AA8B6E;border-radius:50%;color:#AA8B6E;font-family:'Songti SC',serif;font-size:8px;line-height:1.1;text-align:center;transform:rotate(-10deg)}.sheet-foot>svg{width:24px;height:19px;margin-left:auto;color:#9FAD8C}
 @media(hover:hover){.break-trigger:hover>.winter-cafe-art{transform:translateY(-2px)}.hotspot:hover .hs-art{transform:translateY(-3px) rotate(-1deg)}.hotspot:hover .hs-tag{background:#FFFEF8;border-color:#CBB98F;transform:rotate(0) scale(1.04)}.sheet-close:hover{color:#FBF3DD;background:#FFFFFF26}}
 .hotspot:focus-visible{outline:2px dashed #8EA27A;outline-offset:3px;border-radius:8px}.hotspot:active .hs-art{transform:scale(.96)}.sheet-close:focus-visible,.break-trigger:focus-visible{outline:2px solid #8EA27A;outline-offset:2px}
-.break-sheet:popover-open .hotspot{animation:hsIn .34s ease-out both}.break-sheet:popover-open .hotspot:nth-child(2){animation-delay:.04s}.break-sheet:popover-open .hotspot:nth-child(3){animation-delay:.08s}.break-sheet:popover-open .hotspot:nth-child(4){animation-delay:.12s}
+.break-sheet:popover-open .hotspot{animation:hsIn .34s ease-out both}.break-sheet:popover-open .hotspot:nth-child(2){animation-delay:.04s}.break-sheet:popover-open .hotspot:nth-child(3){animation-delay:.08s}.break-sheet:popover-open .hotspot:nth-child(4){animation-delay:.12s}.break-sheet:popover-open .hotspot:nth-child(5){animation-delay:.16s}
 @keyframes cafeEnter{from{opacity:0;translate:0 6px;scale:.985}to{opacity:1;translate:0;scale:1}}
 @keyframes sheetUp{from{opacity:0;translate:0 26px;scale:.99}to{opacity:1;translate:0;scale:1}}
 @keyframes hsIn{from{opacity:0;translate:0 5px}to{opacity:1;translate:0}}
