@@ -146,6 +146,24 @@
           <div v-else class="feature-panel">
             <div class="feature-head">
               <div class="feature-title">
+                <strong>冬日雪景</strong>
+                <small>{{ snowEnabled ? '窗外飘雪，还能滚雪球堆雪人' : '已关闭，画面不再下雪' }}</small>
+              </div>
+              <button
+                class="feature-power"
+                :class="{ on: snowEnabled }"
+                type="button"
+                role="switch"
+                :aria-checked="snowEnabled"
+                aria-label="冬日雪景开关"
+                @click="toggleSnow"
+              >
+                <span class="power-track"><span class="power-knob"/></span>
+              </button>
+            </div>
+
+            <div class="feature-head holiday-theme-head">
+              <div class="feature-title">
                 <strong>节日主题限定</strong>
                 <small>{{ holidayThemeEnabled ? '节日期间，小猫换上限定的装扮' : '已关闭，小猫一直保持日常装扮' }}</small>
               </div>
@@ -229,6 +247,8 @@ import {
   holidayThemeEnabled,
   isHolidayToday,
   setHolidayThemeEnabled,
+  setSnowEnabled,
+  snowEnabled,
   toggleHolidayPreview,
   type HolidayOutfit,
 } from '../companion/holiday'
@@ -253,6 +273,9 @@ function chooseDog(id: DogChoice) {
   if (!dogEnabled.value) setDogEnabled(true)
   setDogChoice(id)
 }
+function toggleSnow() {
+  setSnowEnabled(!snowEnabled.value)
+}
 function toggleHolidayTheme() {
   setHolidayThemeEnabled(!holidayThemeEnabled.value)
 }
@@ -271,6 +294,7 @@ function resetDefaults() {
   setDogEnabled(true)
   setDogChoice('random')
   setDogInterval(0)
+  setSnowEnabled(true)
   setHolidayThemeEnabled(true)
   if (holidayPreview.value) toggleHolidayPreview(holidayPreview.value)
 }
@@ -299,6 +323,7 @@ function resetDefaults() {
 
 .feature-panel{display:grid;gap:8px;margin-top:10px}
 .feature-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px}
+.holiday-theme-head{margin-top:4px;padding-top:12px;border-top:1px dashed #e3ecf1}
 .feature-title{display:flex;align-items:baseline;gap:8px;min-width:0}
 .feature-title strong{flex:none;font-size:12.5px;font-weight:500;line-height:1.4;color:#5d7c8f}
 .feature-title small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9.8px;line-height:1.5;color:#8499a7}
