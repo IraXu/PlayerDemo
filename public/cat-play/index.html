@@ -16,7 +16,7 @@
 </symbol>
 </svg>
 <header>
-<h1><svg class="logo" viewBox="1.57 2.11 61.39 61.39" width="34" height="34" aria-hidden="true"><use href="#cat-logo-mark"/></svg><span class="brand-name">猫猫光标</span></h1>
+<h1 aria-label="猫猫光标"><svg class="logo" viewBox="1.57 2.11 61.39 61.39" width="34" height="34" aria-hidden="true"><use href="#cat-logo-mark"/></svg></h1>
 <nav aria-label="页面视图">
 <a href="#play" draggable="false">互动</a>
 <a href="#sheet" draggable="false">动作</a>
@@ -27,7 +27,7 @@
 <div id="pick"><div id="cats" role="group" aria-label="选择猫咪"></div><div id="soon" role="status"></div></div>
 </header>
 <div id="square" hidden>
-<p id="brand"><svg class="logo" viewBox="1.57 2.11 61.39 61.39" width="34" height="34" aria-hidden="true"><use href="#cat-logo-mark"/></svg><span class="brand-name">猫猫光标</span></p>
+<p id="brand" aria-label="猫猫光标"><svg class="logo" viewBox="1.57 2.11 61.39 61.39" width="34" height="34" aria-hidden="true"><use href="#cat-logo-mark"/></svg></p>
 <div id="tabs" role="group" aria-label="方图视图">
 <button type="button" data-tab="play">互动</button>
 <button type="button" data-tab="sheet">动作图鉴</button>
@@ -35,6 +35,7 @@
 </div>
 </div>
 <main id="view-play" aria-label="互动">
+<button type="button" id="guide-toggle" aria-controls="moves" aria-expanded="true" aria-label="收起玩法引导" title="收起玩法引导"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.2 8.1 4.8 4.6 4.8-4.6"/></svg></button>
 <div id="moves" role="group" aria-label="它会做的事"></div>
 </main>
 <main id="view-sheet" aria-label="动作图鉴" hidden>
@@ -79,6 +80,34 @@
   }
   const btn = document.getElementById('close')
   if (btn) btn.addEventListener('click', notifyClose)
+  const guideBtn = document.getElementById('guide-toggle')
+  const moves = document.getElementById('moves')
+  const root = document.documentElement
+  const guideKey = 'cat-cursor-guide'
+  let guideOff = false
+  const syncMoves = () => {
+    if (!moves) return
+    const hidden = guideOff && !root.classList.contains('post')
+    moves.toggleAttribute('inert', hidden)
+    moves.setAttribute('aria-hidden', String(hidden))
+  }
+  const setGuide = (collapsed, save) => {
+    guideOff = collapsed
+    root.classList.toggle('guide-collapsed', collapsed)
+    if (guideBtn) {
+      const label = collapsed ? '展开玩法引导' : '收起玩法引导'
+      guideBtn.setAttribute('aria-expanded', String(!collapsed))
+      guideBtn.setAttribute('aria-label', label)
+      guideBtn.title = label
+    }
+    syncMoves()
+    if (save) {
+      try { localStorage.setItem(guideKey, collapsed ? 'off' : 'on') } catch {}
+    }
+  }
+  try { if (localStorage.getItem(guideKey) === 'off') setGuide(true, false) } catch {}
+  if (guideBtn) guideBtn.addEventListener('click', () => setGuide(!guideOff, true))
+  if (moves) new MutationObserver(syncMoves).observe(root, { attributes: true, attributeFilter: ['class'] })
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return
     if (document.getElementById('cats')?.classList.contains('open')) return
