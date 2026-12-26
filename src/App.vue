@@ -141,45 +141,6 @@
       <template #footer><Button v-if="treeSent" type="primary" @click="treeOpen = false">把心事留在这里</Button><template v-else><Button :disabled="treeSending" @click="treeOpen = false">暂存草稿</Button><Button class="tree-submit" type="primary" :disabled="!treeMessage.trim() || treeSending || treeImageLoading" @click="submitTreeHole">{{ treeSending ? '正在投递…' : '悄悄放进树洞 ↗' }}</Button></template></template>
     </Modal>
 
-    <Modal v-model:open="shareOpen" variant="winter" title="带走这一刻" :width="480">
-      <div v-if="!isLive" class="share-before"><BreakStamp kind="photo"/><span class="tool-kicker">A POSTCARD FROM THE OFFICE</span><h3>先见到它，再留下这一刻。</h3><p>卡片会用正在播放的真实画面制作，附上日期和今日猫签。</p></div>
-      <div v-else class="share-card">
-        <div class="postcard-heading"><span class="tool-kicker">A POSTCARD FROM THE OFFICE</span><p aria-live="polite">{{ shareBusy ? '正在把此刻装进卡片…' : shareError ? '这次没留住，我们再试一次。' : shareSaved ? '已准备下载，可在浏览器下载记录中查看。' : '画面、日期和猫签，一起留给你。' }}</p></div>
-        <div class="share-stage">
-          <template v-if="shareBusy">
-            <div class="share-skeleton" aria-hidden="true">
-              <div class="share-skeleton__photo"></div>
-              <div class="share-skeleton__line wide"></div>
-              <div class="share-skeleton__line"></div>
-              <div class="share-skeleton__fortune"></div>
-            </div>
-            <div class="share-busy" role="status" aria-live="polite">
-              <SpinnerIcon class="spinner" :size="18" color="#8BA7BC" />
-              <span>{{ copy.shareLoading }}</span>
-            </div>
-          </template>
-
-          <div v-else-if="shareError" class="share-error">
-            <span class="share-error__icon">
-              <PawPrintIcon :size="30" color="#c9b79a" />
-            </span>
-            <strong>{{ copy.shareErrorTitle }}</strong>
-            <p>{{ copy.shareFail }}</p>
-
-          </div>
-
-          <figure v-else-if="shareUrl" class="share-polaroid">
-            <img :src="shareUrl" alt="分享卡片预览" />
-          </figure>
-        </div>
-
-        <p v-if="shareUrl && !shareBusy && !shareError" class="share-tip">
-          {{ copy.shareCardTip }}
-        </p>
-      </div>
-      <template #footer><Button v-if="!isLive" type="primary" @click="startSharePlayback">打开工位并制作卡片 ↗</Button><template v-else><Button :disabled="shareBusy" @click="generateShareCard"><RefreshIcon :size="13"/>重新取一帧</Button><Button class="share-save" type="primary" :disabled="!shareUrl || shareBusy" @click="saveShareCard"><DownloadIcon :size="14"/>{{ shareSaved ? '再次保存卡片' : '保存卡片' }}</Button></template></template>
-    </Modal>
-
     <transition name="fade">
       <div v-if="toast" class="toast" role="status" aria-live="polite">{{ toast }}</div>
     </transition>
@@ -201,7 +162,6 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Button, Modal } from './ui'
 import {
   PlayIcon,
-  DownloadIcon,
   ImageIcon,
   PawPrintIcon,
   RefreshIcon,
@@ -223,9 +183,8 @@ import {
   loadNetworkInfo,
 } from './clientInfo'
 import { prepareTreeImage, type TreeImage } from './treeImage'
-import { composeShareCard } from './shareCard'
 import { loadPlayerSdk, bridgeManagedMse, failManagedMseBridge, isManagedMseBridged } from './playerSdk'
-import { copy, isBear, theme } from './theme'
+import { copy, isBear } from './theme'
 import CatKeepsake from './components/CatKeepsake.vue'
 import PlayerControls from './components/PlayerControls.vue'
 import BreakStamp from './components/BreakStamp.vue'
@@ -290,7 +249,6 @@ const COOLDOWN_MS = 30_000
 // Office date stamp and break-time dialogs
 const officeDate = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', weekday: 'short' }).format(new Date())
 const catPlayOpen = ref(false)
-const shareAfterPlayback = ref(false)
 const treeSent = ref(false)
 const fortuneRef = ref<{ openNote: () => void } | null>(null)
 const weatherRef = ref<{ openNote: () => void } | null>(null)
@@ -309,12 +267,6 @@ const treeImageLoading = ref(false)
 const treeImageError = ref('')
 const treeFileRef = ref<HTMLInputElement | null>(null)
 const treeError = ref('')
-// 分享卡片
-const shareOpen = ref(false)
-const shareBusy = ref(false)
-const shareError = ref(false)
-const shareSaved = ref(false)
-const shareUrl = ref('')
 
 const warmFailed = ref(false)
 const playbackLoading = computed(() => status.value === 'loading' || status.value === 'switching'
@@ -1537,86 +1489,10 @@ function onOnline() {
   void reconnectStream()
 }
 
-// ==================== 分享卡片 ====================
-function releaseShareCard() {
-  if (shareUrl.value) URL.revokeObjectURL(shareUrl.value)
-  shareUrl.value = ''
-}
-
-async function openShareFromMenu() {
-  shareOpen.value = true
-  if (isLive.value && player) await generateShareCard()
-}
-function startSharePlayback() {
-  shareAfterPlayback.value = true
-  shareOpen.value = false
-  void openPlayback()
-}
-watch(isLive, async live => {
-  if (live && shareAfterPlayback.value) {
-    shareAfterPlayback.value = false
-    shareOpen.value = true
-    await generateShareCard()
-  }
-})
-watch(status, value => { if (value === 'error' || value === 'idle') shareAfterPlayback.value = false })
-
-async function generateShareCard() {
-  if (!player) return
-
-  releaseShareCard()
-  shareError.value = false
-  shareSaved.value = false
-  shareBusy.value = true
-
-  try {
-    const shot = await player.screenshot(undefined, 'jpeg', 0.92, 'base64')
-    if (typeof shot !== 'string' || !shot.startsWith('data:image')) {
-      throw new Error('截图失败')
-    }
-    const blob = await composeShareCard({ screenshot: shot, theme: theme.value })
-    if (!shareOpen.value) return
-    shareUrl.value = URL.createObjectURL(blob)
-  } catch {
-    if (!shareOpen.value) return
-    shareError.value = true
-  } finally {
-    shareBusy.value = false
-  }
-}
-
-function shareFileName() {
-  const now = new Date()
-  const pad = (value: number) => String(value).padStart(2, '0')
-  const prefix = theme.value === 'bear' ? 'bear' : 'cat'
-  return `${prefix}-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}.jpg`
-}
-
-function saveShareCard() {
-  if (!shareUrl.value) return
-  const link = document.createElement('a')
-  link.href = shareUrl.value
-  link.download = shareFileName()
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  shareSaved.value = true
-  showToast(copy.value.shareSaved)
-}
-
-watch(shareOpen, (open) => {
-  if (!open) {
-    releaseShareCard()
-    shareError.value = false
-    shareSaved.value = false
-  }
-})
-
 // ==================== 小角落菜单 ====================
-function onBreakAction(action: 'fortune' | 'weather' | 'share' | 'tree' | 'play') {
+function onBreakAction(action: 'fortune' | 'weather' | 'tree' | 'play') {
   if (action === 'fortune') openFortuneFromMenu()
   else if (action === 'weather') openWeatherFromMenu()
-  else if (action === 'share') void openShareFromMenu()
   else if (action === 'play') catPlayOpen.value = true
   else openTreeFromMenu()
 }
@@ -1659,7 +1535,6 @@ onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener('resize', onViewportResize)
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('online', onOnline)
-  releaseShareCard()
   lockScroll(false)
   void destroyPlayer()
 })

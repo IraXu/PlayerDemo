@@ -1,6 +1,6 @@
 /**
- * 猫咖天气：IP 定位 + Open-Meteo 免费预报。
- * 只取今天和明天，配一句今天该穿什么。
+ * 猫咖天气：默认 GPS 精确定位，失败时再用浏览器缓存 / IP 估算兜底；
+ * 预报来自 Open-Meteo，多取一天用于「比前一天冷/热几度」的对比。
  */
 
 export type WeatherIcon = 'sun' | 'moon' | 'partly' | 'cloud' | 'fog' | 'rain' | 'snow' | 'thunder'
@@ -12,7 +12,14 @@ export interface WeatherDay {
   text: string
   max: number
   min: number
+  /** 体感最高 / 最低温（已考虑风力、湿度） */
+  feelsMax: number
+  feelsMin: number
+  /** 当天最大风速 km/h */
+  wind: number
   rain: number
+  /** 与前一天最高温相比：正数是更热，负数是更冷 */
+  trend: { diff: number; vs: string } | null
   outfit: WeatherOutfit
 }
 
@@ -49,7 +56,7 @@ interface GeoFix extends Coords {
 
 const LOCATION_TIMEOUT = 4000
 const FORECAST_TIMEOUT = 9000
-const CACHE_KEY = 'cafe-weather-v2'
+const CACHE_KEY = 'cafe-weather-v4'
 const CACHE_TTL = 30 * 60 * 1000
 const GEO_KEY = 'cafe-geo-v1'
 const GEO_TTL = 6 * 60 * 60 * 1000
@@ -108,25 +115,25 @@ async function fetchJson<T>(url: string, timeout: number): Promise<T> {
 type Location = Coords & { place: string; source: 'gps' | 'ip' }
 
 async function locate(): Promise<Location> {
-  // 1. 之前用 GPS 定位过，且还在有效期内
+  // 1. 默认先调用 GPS 精确定位（未授权时浏览器会弹窗询问）
+  if (gpsAvailable()) {
+    try {
+      const coords = await gpsCoords(9000, true)
+      const place = await reversePlace(coords)
+      writeGeoFix({ ...coords, place, at: Date.now() })
+      return { ...coords, place, source: 'gps' }
+    } catch {
+      /* 定位失败 / 拒绝授权：退到缓存或 IP 估算 */
+    }
+  }
+
+  // 2. 近期成功过的 GPS 坐标兜底
   const saved = readGeoFix()
   if (saved) {
     return { latitude: saved.latitude, longitude: saved.longitude, place: saved.place, source: 'gps' }
   }
 
-  // 2. 浏览器已经授权定位：静默取 GPS，失败或超时再退回 IP
-  if (gpsAvailable() && (await geoPermission()) === 'granted') {
-    try {
-      const coords = await gpsCoords(6000, false)
-      const place = await reversePlace(coords)
-      writeGeoFix({ ...coords, place, at: Date.now() })
-      return { ...coords, place, source: 'gps' }
-    } catch {
-      /* 退回 IP 估算 */
-    }
-  }
-
-  // 3. IP 估算
+  // 3. IP 估算（辅助方式）
   const providers: (() => Promise<(Coords & { city?: string; region?: string }) | null>)[] = [
     async () => {
       const data = await fetchJson<{
@@ -170,15 +177,7 @@ async function locate(): Promise<Location> {
     }
   }
 
-  // 4. IP 接口都不可用时，再询问浏览器自带的定位
-  try {
-    const precise = await gpsCoords(8000, true)
-    const place = await reversePlace(precise)
-    writeGeoFix({ ...precise, place, at: Date.now() })
-    return { ...precise, place, source: 'gps' }
-  } catch {
-    throw new Error('暂时定位不到当前位置')
-  }
+  throw new Error('暂时定位不到当前位置')
 }
 
 export function gpsAvailable() {
@@ -200,15 +199,6 @@ function gpsCoords(timeout: number, highAccuracy: boolean): Promise<Coords> {
       { enableHighAccuracy: highAccuracy, timeout, maximumAge: 5 * 60 * 1000 },
     )
   })
-}
-
-async function geoPermission(): Promise<PermissionState | 'unknown'> {
-  try {
-    const status = await navigator.permissions.query({ name: 'geolocation' as PermissionName })
-    return status.state
-  } catch {
-    return 'unknown'
-  }
 }
 
 function readGeoFix(): GeoFix | null {
@@ -285,43 +275,107 @@ function formatDate(iso: string) {
   return `${date.getMonth() + 1}/${date.getDate()} ${weekday}`
 }
 
-function buildOutfit(feels: number, day: Pick<WeatherDay, 'max' | 'min' | 'rain'>): WeatherOutfit {
-  const t = Math.round(feels)
+interface OutfitContext {
+  /** 白天体感最高温 */
+  feelsMax: number
+  /** 早晚体感最低温 */
+  feelsMin: number
+  rain: number
+  wind: number
+}
+
+/**
+ * 穿衣建议：先按白天体感最高温定主体（上衣 + 外层 + 下装），
+ * 再按早晚体感最低温补围巾/帽子/手套，雨天换防水鞋、大风天在提醒里标注。
+ */
+function buildOutfit({ feelsMax, feelsMin, rain, wind }: OutfitContext): WeatherOutfit {
+  const hi = Math.round(feelsMax)
+  const lo = Math.round(feelsMin)
+
   let title: string
-  let items: string[]
-  if (t >= 30) {
+  let top: string
+  let bottom: string
+  let outer = ''
+  let shoes = '休闲鞋'
+
+  if (hi >= 30) {
     title = '清凉一点，短袖就够'
-    items = ['短袖', '短裤或裙装', '凉鞋']
-  } else if (t >= 26) {
+    top = '短袖'
+    bottom = '短裤或裙装'
+    shoes = '凉鞋'
+  } else if (hi >= 26) {
     title = '轻薄透气，别捂着'
-    items = ['短袖', '薄长裤', '透气鞋']
-  } else if (t >= 22) {
-    title = '薄长袖，早晚备一层'
-    items = ['薄长袖', '长裤', '薄外套']
-  } else if (t >= 18) {
+    top = '短袖'
+    bottom = '薄长裤'
+    shoes = '透气鞋'
+  } else if (hi >= 22) {
+    top = '薄长袖'
+    bottom = '长裤'
+    if (lo <= 19) {
+      title = '薄长袖，早晚备一层'
+      outer = '薄外套'
+    } else {
+      title = '薄长袖，清爽刚好'
+    }
+  } else if (hi >= 18) {
     title = '衬衫配薄外套刚刚好'
-    items = ['衬衫或卫衣', '薄外套', '长裤']
-  } else if (t >= 13) {
+    top = '衬衫'
+    bottom = '长裤'
+    outer = '薄外套'
+  } else if (hi >= 13) {
     title = '毛衣时间，外套随身'
-    items = ['毛衣或卫衣', '外套', '长裤']
-  } else if (t >= 8) {
+    top = '毛衣'
+    bottom = '长裤'
+    outer = '外套'
+  } else if (hi >= 8) {
     title = '穿暖一点，外套要有分量'
-    items = ['厚毛衣', '大衣或薄羽绒', '长裤']
-  } else if (t >= 3) {
+    top = '厚毛衣'
+    bottom = '长裤'
+    outer = '厚外套'
+  } else if (hi >= 3) {
     title = '冷，羽绒服安排上'
-    items = ['羽绒服', '厚长裤', '围巾']
-  } else {
+    top = '毛衣'
+    bottom = '加绒长裤'
+    outer = '羽绒服'
+  } else if (hi >= -2) {
     title = '很冷，把自己裹好'
-    items = ['厚羽绒服', '加绒长裤', '帽子围巾手套']
+    top = '厚毛衣'
+    bottom = '加绒长裤'
+    outer = '厚羽绒服'
+  } else {
+    title = '严寒，从头裹到脚'
+    top = '厚毛衣'
+    bottom = '加绒长裤'
+    outer = '厚羽绒服'
+  }
+
+  if (rain >= 50) shoes = '防水鞋'
+
+  // 按「外层 > 上衣 > 下装 > 配件 > 鞋」排优先级，最多 5 件（界面一行 5 个图标）。
+  const items: string[] = []
+  if (outer) items.push(outer)
+  // 严寒时把有限的图标位让给围巾、帽子、手套，上衣写在标题里。
+  if (hi >= -2) items.push(top)
+  items.push(bottom)
+
+  const tail: string[] = []
+  if (lo <= 3) tail.push('围巾')
+  if (lo <= -2) tail.push('帽子')
+  if (lo <= -6) tail.push('手套')
+  if (shoes) tail.push(shoes)
+  for (const piece of tail) {
+    if (items.length >= 5) break
+    items.push(piece)
   }
 
   const notes: string[] = []
-  if (day.rain >= 60) notes.push('有雨，带把伞，鞋子选防水的。')
-  else if (day.rain >= 30) notes.push('可能飘点雨，包里放把折叠伞。')
-  const swing = Math.round(day.max - day.min)
-  if (swing >= 8) notes.push(`早晚温差 ${swing}℃，出门带件外套。`)
-  else if (swing >= 5) notes.push(`早晚差 ${swing}℃，加一件薄的更稳妥。`)
-  if (!notes.length) notes.push('温度挺省心，轻松出门就好。')
+  if (rain >= 60) notes.push('有雨，带把伞，鞋子选防水的。')
+  else if (rain >= 30) notes.push('可能飘点雨，包里放把折叠伞。')
+  if (wind >= 28) notes.push('风有点大，外套选防风一点的。')
+  const swing = Math.max(0, Math.round(hi - lo))
+  if (swing >= 8) notes.push(`早晚体感差 ${swing}℃，记得叠穿。`)
+  else if (swing >= 5) notes.push(`早晚体感差 ${swing}℃，备一层薄的。`)
+  if (!notes.length) notes.push(`按体感 ${hi}° 到 ${lo}° 搭配，出门刚好。`)
 
   return { title, items, note: notes.slice(0, 2).join('') }
 }
@@ -342,19 +396,22 @@ async function fetchWeather(): Promise<WeatherReport> {
       weather_code?: number[]
       temperature_2m_max?: number[]
       temperature_2m_min?: number[]
+      apparent_temperature_max?: number[]
+      apparent_temperature_min?: number[]
+      wind_speed_10m_max?: number[]
       precipitation_probability_max?: (number | null)[]
     }
   }>(
     'https://api.open-meteo.com/v1/forecast'
       + `?latitude=${location.latitude}&longitude=${location.longitude}`
       + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day'
-      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
-      + '&timezone=auto&forecast_days=2',
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,wind_speed_10m_max'
+      + '&timezone=auto&past_days=1&forecast_days=2',
     FORECAST_TIMEOUT,
   )
 
   const daily = forecast.daily
-  if (!daily?.time || daily.time.length < 2 || !daily.weather_code || daily.weather_code.length < 2) {
+  if (!daily?.time || daily.time.length < 3 || !daily.weather_code || daily.weather_code.length < 3) {
     throw new Error('天色暂时读不出来')
   }
 
@@ -363,21 +420,34 @@ async function fetchWeather(): Promise<WeatherReport> {
   const temp = forecast.current?.temperature_2m
   const feels = forecast.current?.apparent_temperature ?? temp
 
-  const days: WeatherDay[] = daily.time.slice(0, 2).map((iso, index) => {
+  // Open-Meteo 返回 [昨天, 今天, 明天]，我们只展示今天和明天，并用前一天做对比
+  const days: WeatherDay[] = daily.time.slice(1, 3).map((iso, offset) => {
+    const index = offset + 1
     const code = daily.weather_code?.[index]
     const { text, icon } = describe(code)
+    const max = Math.round(daily.temperature_2m_max?.[index] ?? 0)
+    const min = Math.round(daily.temperature_2m_min?.[index] ?? 0)
+    const feelsMax = Math.round(daily.apparent_temperature_max?.[index] ?? max)
+    const feelsMin = Math.round(daily.apparent_temperature_min?.[index] ?? min)
+    const rain = Math.round(daily.precipitation_probability_max?.[index] ?? 0)
+    const wind = Math.round(daily.wind_speed_10m_max?.[index] ?? 0)
     const day = {
-      label: index === 0 ? '今天' : '明天',
+      label: offset === 0 ? '今天' : '明天',
       dateLabel: formatDate(iso),
       icon,
       text,
-      max: Math.round(daily.temperature_2m_max?.[index] ?? 0),
-      min: Math.round(daily.temperature_2m_min?.[index] ?? 0),
-      rain: Math.round(daily.precipitation_probability_max?.[index] ?? 0),
+      max,
+      min,
+      feelsMax,
+      feelsMin,
+      wind,
+      rain,
     }
-    // 今天参考当下的体感，明天用最高/最低温的中间值
-    const base = index === 0 ? (feels ?? temp ?? day.max) : (day.max + day.min) / 2
-    return { ...day, outfit: buildOutfit(base, day) }
+    const prevMax = daily.temperature_2m_max?.[index - 1]
+    const trend = typeof prevMax === 'number' && Number.isFinite(prevMax)
+      ? { diff: day.max - Math.round(prevMax), vs: offset === 0 ? '昨天' : '今天' }
+      : null
+    return { ...day, trend, outfit: buildOutfit({ feelsMax, feelsMin, rain, wind }) }
   })
 
   return {
@@ -404,6 +474,8 @@ function readCache(): WeatherReport | null {
     if (Date.now() - parsed.at > CACHE_TTL) return null
     const days = parsed.report.days
     if (!Array.isArray(days) || days.length < 2 || !days[0]?.outfit?.items?.length) return null
+    if (!('trend' in days[0])) return null
+    if (typeof days[0].feelsMax !== 'number' || typeof days[0].feelsMin !== 'number' || typeof days[0].wind !== 'number') return null
     return parsed.report
   } catch {
     return null
