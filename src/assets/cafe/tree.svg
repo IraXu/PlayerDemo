@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="cedar"><stop stop-color="#524136"/><stop offset=".36" stop-color="#ae8058"/><stop offset=".7" stop-color="#72523a"/><stop offset="1" stop-color="#423327"/></linearGradient>
+    <linearGradient id="pine" x2="0" y2="1"><stop stop-color="#6c8a6c"/><stop offset=".48" stop-color="#446858"/><stop offset="1" stop-color="#213d3b"/></linearGradient>
+    <linearGradient id="snow" x2=".2" y2="1"><stop stop-color="#fffefa"/><stop offset=".6" stop-color="#f4f7f3"/><stop offset="1" stop-color="#adc2c8"/></linearGradient>
+    <radialGradient id="glow" cy=".7" r=".65"><stop stop-color="#fff4ae"/><stop offset=".55" stop-color="#efaa54"/><stop offset="1" stop-color="#7c321e"/></radialGradient>
+    <g id="bough">
+      <path d="M-26 5q-1-6 6-8-2-6 6-6 2-9 13-6 8-6 13 3 9-3 9 6 11 0 9 9-4 4-10 2-3 5-10 2-4 4-10 1-6 4-10-1-12 4-16-2Z" fill="url(#pine)" stroke="#293f38" stroke-width="1.5"/>
+      <path d="m-21 3 4-4m1 5 1-4m4 3 2-3m5 5 1-4m3 4 2-4m6 3 1-4m3 3 3-2m4-1 1 3m3-4 3 3" stroke="#8ea482" stroke-width="1.4"/>
+      <path d="M-24-2q1-6 7-7 3-7 11-7 6-7 15-2 6 1 7 6 12 1 11 9-4 3-10 0-2-3-8 0-5 4-12 0-6-2-11 2-7 3-10-1Z" fill="url(#snow)" stroke="#637d7f" stroke-width="1.3"/>
+      <path d="M-17-6q5-8 12-7 6-6 13-3" stroke="white" stroke-width="3"/>
+    </g>
+  </defs>
+  <ellipse cx="50" cy="92" rx="44" ry="4" fill="#382618" opacity=".22"/>
+  <!-- A windswept pine with snow resting on uneven pads of needles -->
+  <path d="M11 88q21-6 20-24-1-11-15-18l4-5 15 9q10-9 9-17L30 23l6-5 13 8 5-12 6 3-3 12 18-5 1 5-19 10q-5 7 0 13l17-10 5 5q-15 6-14 19 0 18 15 22Z" fill="url(#cedar)" stroke="#483526" stroke-width="2"/>
+  <path d="M25 83q13-11 9-29m0 27q5-6 4-18m3-11 12-17m11 46q-6-11-4-24m0-6 11-5M47 31l-6-6" stroke="#3f3127" stroke-width="1.8"/>
+  <path d="M30 81q10-11 6-22m17-17-3 6m13 20 2 9" stroke="#d5a773" stroke-width="1.6"/>
+  <use href="#bough" transform="translate(73 34) scale(.8 .72)"/>
+  <use href="#bough" transform="translate(27 41) rotate(5) scale(.92 .76)"/>
+  <use href="#bough" transform="translate(47 23) rotate(-7) scale(1.03 .94)"/>
+  <path d="M35 83c1-20 4-32 15-32 9 0 11 17 11 32Z" fill="url(#glow)" stroke="#41291c" stroke-width="3"/>
+  <path d="M34 69q1-19 16-21" stroke="#d3a06b" stroke-width="1.8"/>
+  <path d="M40 67h17v12H40Z" fill="#fffae9" stroke="#93502e" stroke-width="1.1"/>
+  <path d="m40 68 8.5 6 8.5-6" stroke="#aa6142" stroke-width="1.25"/>
+  <circle cx="48.5" cy="74" r="2.25" fill="#b53726"/>
+  <!-- Yukimi-doro -->
+  <g stroke="#464f4e" stroke-width="1.6">
+    <path d="M72 87l5-12h7l5 12Zm-2-12h21l-4 4H74Z" fill="#748685"/>
+    <path d="M73 61h15v13H73Z" fill="#ffdf8b"/>
+    <path d="M80 62v12m-6-7h13"/>
+    <path d="M65 61q12-5 15-12 5 8 16 12l-3 3H67Z" fill="#435c5b"/>
+    <path d="M65 60q4-7 11-8 3-6 11 0l9 7q1 4-6 2-6-2-11 0-6-2-14-1Z" fill="url(#snow)"/>
+    <path d="M78 51q-4-4 2-9 6 5 3 9Z" fill="#708783"/>
+  </g>
+  <path d="M6 89q0-7 11-6 5-8 17-3 7 3 18 0 10-1 15 4 11-5 16-2 11-3 13 6-3 6-44 6T6 89Z" fill="url(#snow)" stroke="#758987" stroke-width="1.4"/>
+  <path d="M21 86Q8 86 9 76q8-1 12 10-1-10 10-13 2 10-10 13Z" fill="#365b47"/>
+  <path d="M16 83h.2m5-4h.2m3 6h.2" stroke="#be3c2c" stroke-width="6"/>
+</svg>

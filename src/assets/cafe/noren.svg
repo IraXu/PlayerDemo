@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 42" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="dye">
+      <stop stop-color="#172d41"/><stop offset=".07" stop-color="#304c64"/><stop offset=".29" stop-color="#263e56"/>
+      <stop offset=".73" stop-color="#233b51"/><stop offset=".9" stop-color="#304d61"/><stop offset="1" stop-color="#1a3547"/>
+    </linearGradient>
+    <pattern id="seigaiha" width="16" height="8" patternUnits="userSpaceOnUse">
+      <g stroke="#a5bbc1" stroke-width=".7" fill="none">
+        <path d="M0 8a8 8 0 0 1 16 0M2 8a6 6 0 0 1 12 0M4 8a4 4 0 0 1 8 0M6 8a2 2 0 0 1 4 0"/>
+      </g>
+    </pattern>
+  </defs>
+  <path d="M0 0h84l-1 41q-20 1-41 0T1 41Z" fill="url(#dye)"/>
+  <path d="M0 1h84M2 4h80" stroke="#b1a589" stroke-width=".6"/>
+  <path d="M1 32h82v8H1Z" fill="url(#seigaiha)" opacity=".6"/>
+  <path d="M3 5v34m78-34v34" stroke="#b3c0be" stroke-width=".5" stroke-dasharray="1.5 1.5" opacity=".6"/>
+</svg>

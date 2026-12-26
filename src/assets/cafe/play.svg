@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <radialGradient id="fur" cx=".34" cy=".26" r=".8"><stop stop-color="#fffef4"/><stop offset=".6" stop-color="#f6e8d2"/><stop offset="1" stop-color="#c3aa8f"/></radialGradient>
+    <radialGradient id="thread" cx=".34" cy=".25" r=".75"><stop stop-color="#f07050"/><stop offset=".68" stop-color="#b83c2b"/><stop offset="1" stop-color="#69231d"/></radialGradient>
+    <radialGradient id="gold" cx=".28" cy=".25" r=".8"><stop stop-color="#fff8bf"/><stop offset=".56" stop-color="#e5b55f"/><stop offset="1" stop-color="#905124"/></radialGradient>
+    <clipPath id="temari"><circle cx="32" cy="68" r="25"/></clipPath>
+    <g id="petal">
+      <path d="M0 0Q-8-11 0-24Q8-11 0 0Z" fill="#263e56" stroke="#ebbd72" stroke-width="1.4"/>
+      <path d="M0-4Q-4-11 0-19Q4-11 0-4Z" fill="#f7e9c4"/>
+      <path d="M4-9 10-24" stroke="#ffe4ab" stroke-width="1.3"/>
+    </g>
+    <path id="tail" d="M73 85Q99 83 92 53"/>
+  </defs>
+  <ellipse cx="51" cy="91" rx="44" ry="4.5" fill="#492d18" opacity=".24"/>
+  <!-- A crouching bobtail watching the temari -->
+  <use href="#tail" stroke="#49362f" stroke-width="11"/>
+  <use href="#tail" stroke="#e6d2b4" stroke-width="8"/>
+  <path d="M92 53q2 6 1 10" stroke="#35383b" stroke-width="9"/>
+  <path d="M40 74Q50 42 67 42C91 42 94 85 77 88H52Z" fill="url(#fur)" stroke="#533f30" stroke-width="2"/>
+  <path d="M73 46q14 6 11 24-12-3-11-24Z" fill="#39393a"/>
+  <path d="M43 53q15 10 30-1l-1 6q-15 12-28 1Z" fill="#ab3525" stroke="#75342a" stroke-width="1.3"/>
+  <g transform="rotate(-18 52 35)">
+    <path d="M25 30Q23 11 27 6q4-1 17 11 10-2 18 0Q76 5 80 7q3 8-2 26 5 21-25 25-35-2-28-28Z" fill="url(#fur)" stroke="#503c31" stroke-width="2"/>
+    <path d="M26 30q-1-17 2-23l16 11q-5 11-18 12Z" fill="#cf873d"/>
+    <path d="M52 17l11 1L79 8q2 7-2 25-18 2-25-16Z" fill="#323438"/>
+    <path d="M29 24V12l10 8Zm39-3 9-9-3 14Z" fill="#db9378"/>
+    <path d="M35 39q2-8 10-3-2 8-10 3Zm22-3q7-5 10 3-7 5-10-3Z" fill="#a68a41" stroke="#423227" stroke-width="1.6"/>
+    <path d="M39 36v4m21-4v4" stroke="#201e1b" stroke-width="3.6"/>
+    <path d="M39 36h.2m21 0h.2" stroke="white" stroke-width="1.4"/>
+    <path d="M48 43h6l-3 3Z" fill="#a75245"/>
+    <path d="M51 46q-1 3-5 2m5-2q1 3 5 2M37 44l-17-3m17 6-16 2m45-5 17-3m-17 6 16 2" stroke="#503c31" stroke-width="1.2"/>
+  </g>
+  <circle cx="61" cy="62" r="5" fill="url(#gold)" stroke="#744b2a" stroke-width="1.5"/>
+  <path d="M57 62h8m-4 2v2" stroke="#624023" stroke-width="1.5"/>
+  <path d="M75 69q4 10-9 13c-8 1-6 11 3 9 11-2 16-8 16-15" fill="url(#fur)" stroke="#5e4636" stroke-width="1.7"/>
+  <path d="M66 90v-3m4 3v-3" stroke="#92775c" stroke-width="1.2"/>
+  <circle cx="32" cy="68" r="25" fill="url(#thread)" stroke="#572e20" stroke-width="2"/>
+  <g clip-path="url(#temari)">
+    <g transform="translate(29 65) rotate(12)">
+      <circle r="22" stroke="#ffdda1" stroke-width="1.5"/>
+      <use href="#petal"/><use href="#petal" transform="rotate(45)"/><use href="#petal" transform="rotate(90)"/>
+      <use href="#petal" transform="rotate(135)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(225)"/>
+      <use href="#petal" transform="rotate(270)"/><use href="#petal" transform="rotate(315)"/>
+      <circle r="5.8" fill="url(#thread)" stroke="#ecca8a" stroke-width="1.5"/><circle r="2.3" fill="#fee7ae"/>
+    </g>
+  </g>
+  <path d="M60 71q-1 7-7 7c-13 0-14-11-8-14q5-3 11 1" fill="url(#fur)" stroke="#5e4636" stroke-width="1.7"/>
+  <path d="M44 72l3-2m0 5 3-2" stroke="#92775c" stroke-width="1.3"/>
+</svg>

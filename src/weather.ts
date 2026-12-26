@@ -18,6 +18,7 @@ export interface WeatherDay {
   /** 当天最大风速 km/h */
   wind: number
   rain: number
+  rainTimes: string[]
   /** 与前一天最高温相比：正数是更热，负数是更冷 */
   trend: { diff: number; vs: string } | null
   outfit: WeatherOutfit
@@ -30,6 +31,7 @@ export interface WeatherOutfit {
 }
 
 export interface WeatherReport {
+  validUntil: number
   place: string
   /** 位置来源：GPS 精确定位，或 IP 估算 */
   source: 'gps' | 'ip'
@@ -56,7 +58,7 @@ interface GeoFix extends Coords {
 
 const LOCATION_TIMEOUT = 4000
 const FORECAST_TIMEOUT = 9000
-const CACHE_KEY = 'cafe-weather-v4'
+const CACHE_KEY = 'cafe-weather-v5'
 const CACHE_TTL = 30 * 60 * 1000
 const GEO_KEY = 'cafe-geo-v1'
 const GEO_TTL = 6 * 60 * 60 * 1000
@@ -380,10 +382,64 @@ function buildOutfit({ feelsMax, feelsMin, rain, wind }: OutfitContext): Weather
   return { title, items, note: notes.slice(0, 2).join('') }
 }
 
+interface HourlyRain {
+  time?: string[]
+  rain?: (number | null)[]
+  showers?: (number | null)[]
+  weather_code?: (number | null)[]
+}
+
+/** 逐小时雨量是截至该整点的上一小时累计值。直接使用预报地的本地时间。 */
+export function rainTimes(hourly: HourlyRain | undefined, date: string, now: string, raining = false): string[] {
+  const times = hourly?.time
+  const currentHour = now.slice(0, 13) + ':00'
+  const start = date === now.slice(0, 10) ? currentHour : date + 'T00:00'
+  const first = times?.indexOf(start) ?? -1
+  const windows: { from: string; to: string }[] = []
+  let complete = false
+  let missing = false
+  if (times && hourly && first >= 0) {
+    for (let i = first + 1; i < times.length; i++) {
+      const from = times[i - 1]
+      const to = times[i]
+      const midnight = to.slice(0, 10) !== date
+      const rain = hourly.rain?.[i]
+      const showers = hourly.showers?.[i]
+      const code = hourly.weather_code?.[i]
+      const icon = code == null ? undefined : CODE_TEXT[code]?.icon
+      const rainyCode = icon === 'rain' || icon === 'thunder'
+      if ((rain ?? 0) > 0 || (showers ?? 0) > 0 || rainyCode) {
+        const previous = windows.at(-1)
+        if (previous?.to === from) previous.to = to
+        else windows.push({ from, to })
+      } else if (rain == null || showers == null) {
+        missing = true
+      }
+      if (midnight) {
+        complete = to.endsWith('T00:00')
+        break
+      }
+    }
+  }
+  const labels = windows.map(({ from, to }) => {
+    const begin = from === currentHour ? (raining ? '正在下雨，预计至 ' : '本小时内可能下雨，预计至 ') : from.slice(11, 16) + '–'
+    return begin + (to.startsWith(date) ? to.slice(11, 16) : '24:00')
+  })
+  if (raining && windows[0]?.from !== currentHour) labels.unshift('正在下雨')
+  if (labels.length) return labels
+  if (!complete || missing) return ['暂无逐小时数据']
+  return [date === now.slice(0, 10) ? '今天余下时间预计无雨' : '全天预计无雨']
+}
+
 async function fetchWeather(): Promise<WeatherReport> {
   const location = await locate()
   const forecast = await fetchJson<{
+    utc_offset_seconds?: number
+    hourly?: HourlyRain
     current?: {
+      time?: string
+      rain?: number
+      showers?: number
       temperature_2m?: number
       apparent_temperature?: number
       relative_humidity_2m?: number
@@ -404,9 +460,11 @@ async function fetchWeather(): Promise<WeatherReport> {
   }>(
     'https://api.open-meteo.com/v1/forecast'
       + `?latitude=${location.latitude}&longitude=${location.longitude}`
-      + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day'
+      + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day,rain,showers'
+      + '&hourly=rain,showers,weather_code'
       + '&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,wind_speed_10m_max'
-      + '&timezone=auto&past_days=1&forecast_days=2',
+      // 多取后天 00:00 的累计值，覆盖明天 23:00–24:00。
+      + '&timezone=auto&past_days=1&forecast_days=3',
     FORECAST_TIMEOUT,
   )
 
@@ -419,8 +477,13 @@ async function fetchWeather(): Promise<WeatherReport> {
   const currentDesc = describe(currentCode, forecast.current?.is_day !== 0)
   const temp = forecast.current?.temperature_2m
   const feels = forecast.current?.apparent_temperature ?? temp
+  const now = Date.now()
+  const localTime = now + (forecast.utc_offset_seconds ?? 0) * 1000
+  const localIso = forecast.current?.time ?? new Date(localTime).toISOString()
+  const raining = currentDesc.icon === 'rain' || currentDesc.icon === 'thunder'
+    || (forecast.current?.rain ?? 0) > 0 || (forecast.current?.showers ?? 0) > 0
 
-  // Open-Meteo 返回 [昨天, 今天, 明天]，我们只展示今天和明天，并用前一天做对比
+  // 只展示今天和明天，并用前一天做对比。
   const days: WeatherDay[] = daily.time.slice(1, 3).map((iso, offset) => {
     const index = offset + 1
     const code = daily.weather_code?.[index]
@@ -442,6 +505,7 @@ async function fetchWeather(): Promise<WeatherReport> {
       feelsMin,
       wind,
       rain,
+      rainTimes: rainTimes(forecast.hourly, iso, localIso, offset === 0 && raining),
     }
     const prevMax = daily.temperature_2m_max?.[index - 1]
     const trend = typeof prevMax === 'number' && Number.isFinite(prevMax)
@@ -451,6 +515,7 @@ async function fetchWeather(): Promise<WeatherReport> {
   })
 
   return {
+    validUntil: now + Math.min(CACHE_TTL, 3600000 - localTime % 3600000),
     place: location.place,
     source: location.source,
     current: {
@@ -471,10 +536,10 @@ function readCache(): WeatherReport | null {
     if (!raw) return null
     const parsed = JSON.parse(raw) as { at?: number; report?: WeatherReport }
     if (!parsed?.report || typeof parsed.at !== 'number') return null
-    if (Date.now() - parsed.at > CACHE_TTL) return null
+    if (Date.now() - parsed.at > CACHE_TTL || !(parsed.report.validUntil > Date.now())) return null
     const days = parsed.report.days
     if (!Array.isArray(days) || days.length < 2 || !days[0]?.outfit?.items?.length) return null
-    if (!('trend' in days[0])) return null
+    if (!('trend' in days[0]) || !days.every(day => Array.isArray(day.rainTimes))) return null
     if (typeof days[0].feelsMax !== 'number' || typeof days[0].feelsMin !== 'number' || typeof days[0].wind !== 'number') return null
     return parsed.report
   } catch {

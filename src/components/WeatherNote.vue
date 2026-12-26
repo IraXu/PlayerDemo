@@ -71,6 +71,18 @@
               </span>
             </header>
 
+            <div class="rain-times">
+              <span class="rain-label">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="M2 10a8 7 0 0 1 16 0Q16 8 14 10Q12 8 10 10Q8 8 6 10Q4 8 2 10ZM10 2v1m0 7v5a2 2 0 0 0 4 0"/>
+                </svg>
+                预计下雨时间
+              </span>
+              <span class="rain-slots">
+                <span v-for="(slot, i) in day.rainTimes" :key="i">{{ slot }}</span>
+              </span>
+            </div>
+
             <div class="day-body">
               <div class="weather-col">
                 <span class="day-glyph"><WeatherGlyph :kind="day.icon" :size="44" /></span>
@@ -305,7 +317,9 @@ async function useGps() {
 
 function openNote() {
   open.value = true
-  if (state.value === 'idle' || state.value === 'error') void load(state.value === 'error')
+  if (state.value !== 'loading' && (!report.value || report.value.validUntil <= Date.now() || state.value === 'error')) {
+    void load(state.value === 'error')
+  }
 }
 
 defineExpose({ openNote })
@@ -368,6 +382,24 @@ defineExpose({ openNote })
 .day-name span{overflow:hidden;font-size:9.5px;line-height:1.4;letter-spacing:.02em;color:#A2A58D;text-overflow:ellipsis;white-space:nowrap}
 .day-card .trend-chip{gap:3px;padding:3px 7px 3px 5px;border-radius:6px;font-size:9px}
 .day-card .trend-arrow{width:8px;height:8px}
+
+.rain-times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 10px;
+  margin-top: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #edf3f3;
+  color: #33576a;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.rain-label { display: inline-flex; align-items: center; gap: 4px; color: #4c6b78 }
+.rain-label svg { width: 14px; height: 14px }
+.rain-slots { display: flex; flex-wrap: wrap; gap: 2px 10px; font-weight: 600; font-variant-numeric: tabular-nums }
+.rain-slots span { white-space: nowrap }
 
 .day-body{display:flex;align-items:center;gap:10px;margin-top:7px}
 .weather-col{flex:none;display:flex;align-items:center;gap:8px;width:140px}

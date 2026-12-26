@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="lacquer">
+      <stop stop-color="#732d22"/><stop offset=".12" stop-color="#b5482f"/><stop offset=".32" stop-color="#e26c49"/>
+      <stop offset=".45" stop-color="#c44c32"/><stop offset=".8" stop-color="#9a301f"/><stop offset="1" stop-color="#61231c"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".3" y2="1">
+      <stop stop-color="#fffefa"/><stop offset=".6" stop-color="#fff6dd"/><stop offset="1" stop-color="#e9d7b6"/>
+    </linearGradient>
+    <linearGradient id="edge"><stop stop-color="#a47c43"/><stop offset=".35" stop-color="#f6d996"/><stop offset="1" stop-color="#ad7835"/></linearGradient>
+    <g id="rope">
+      <path d="M0 0q27 9 56 0" stroke="#573a27" stroke-width="5"/>
+      <path d="M0 0q27 9 56 0" stroke="#e7c890" stroke-width="4"/>
+      <path d="M0 0q27 9 56 0" stroke="#997042" stroke-width="3.8" stroke-dasharray="1.4 3.3"/>
+    </g>
+    <path id="paper-knot" d="M-2 0h4L0 4l4 3-4 3 3 4-5 5 1-5-4-4 4-3-3-3Z" fill="#fffbed" stroke="#ad9879" stroke-width=".65"/>
+  </defs>
+  <ellipse cx="49" cy="92" rx="45" ry="4" fill="#4b301c" opacity=".2"/>
+  <!-- The swept roof and crossbeams of a miniature torii -->
+  <path d="M12 86h61l6 5-1 3H7v-4Z" fill="#4e362a" stroke="#412e24" stroke-width="1.2"/>
+  <path d="M12 86h61l5 4H8Z" fill="#bc8454"/>
+  <g fill="url(#lacquer)" stroke="#683829" stroke-width="1.2">
+    <path d="M21 17h10l-4 71H15ZM53 17h10l6 71H57Z"/>
+    <path d="M9 13q35 6 67 0l-5 9q-31 4-58 0Z"/>
+    <path d="M7 30h70v6H7Z"/>
+    <path d="M39 20h6v11h-6Z"/>
+  </g>
+  <path d="M3 6q41 10 78 0l-4 8q-36 7-70 0Z" fill="#263544" stroke="#24303a" stroke-width="1.6"/>
+  <path d="M7 11q35 8 70 0M10 31h64M23 24l-.3 5M22 38l-3 39" stroke="#f0c588" stroke-width="1.2"/>
+  <path d="M15 76h13v11H14Zm41 0h13l1 11H56Z" fill="#283743" stroke="#342c28"/>
+  <path d="M15 78h12m30 0h12" stroke="#e2be76" stroke-width="1.8"/>
+  <path d="M36 19h12v15H36Z" fill="#20354a" stroke="url(#edge)" stroke-width="2"/>
+  <path d="M42 22v9m-3-6h6m-5 4 4-2" stroke="#e0bd7d" stroke-width="1.5"/>
+  <use href="#rope" x="14" y="39"/>
+  <use href="#paper-knot" transform="translate(29 43) rotate(14)"/>
+  <use href="#paper-knot" transform="translate(43 44) rotate(-9)"/>
+  <use href="#paper-knot" transform="translate(55 42) rotate(12)"/>
+  <path d="M13 65q24 6 54 0" stroke="#59412c" stroke-width="1.8"/>
+  <g stroke="#c5b28d" stroke-width=".9" fill="url(#paper)">
+    <path d="M7 61l9 3 3 5-5 2-10-4 6-1Zm14 7 8-6 6 1-2 7-10 4 2-5Z"/>
+    <path d="M35 69l4-7 10 1-4 5 5 4-11 3-1-4-6 4Z"/>
+  </g>
+  <!-- Folded omikuji with a vermilion seal -->
+  <g transform="rotate(10 72 62)">
+    <path d="M57 33h32v57H57Z" fill="#9b6942" stroke="#67432e" stroke-width="1.5"/>
+    <path d="M57 31h31v57H57Z" fill="url(#paper)" stroke="#856246" stroke-width="1.25"/>
+    <path d="M60 34h25v51H60ZM61 39h23m-23 2h23M61 69h23" stroke="#b6432e" stroke-width="1.1"/>
+    <path d="M72 44v9m-9-4 19-1m-16 6 13-.5m-14 5 1 7m-1-7 15-1-1.5 7-12.5 1" stroke="#a43223" stroke-width="2.8"/>
+    <path d="M64 73h9m-9 3h9m-9 3h6" stroke="#aa8c62"/>
+    <path d="M76 75h6v7h-6Z" fill="#a53724"/>
+    <path d="M78 77v3m2-3v3" stroke="#fff1cb"/>
+  </g>
+</svg>
