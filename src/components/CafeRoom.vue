@@ -1,45 +1,78 @@
 <template>
-  <svg class="cafe-room" viewBox="0 0 432 286" fill="none" aria-label="猫咖饮单" role="group">
-    <image :href="courtyard" x="142" y="30" width="254" height="162" aria-hidden="true" />
-    <image :href="room" width="432" height="286" aria-hidden="true" />
+  <div class="cafe-room">
+    <div class="drinks">
+      <h2 id="break-title">猫咖<small aria-hidden="true">CAT CAFÉ</small></h2>
+      <h3>今日饮单</h3>
+      <dl>
+        <div><dt>小黄油美式</dt><dd>¥9.9</dd></div>
+        <div><dt>苹果C 美式</dt><dd>¥9.9</dd></div>
+        <div><dt>香娇拿铁</dt><dd>免费<small>17 特供</small></dd></div>
+      </dl>
+    </div>
 
-    <g fill="#2f4238">
-      <text id="break-title" x="22" y="58" font-size="24" font-weight="600" letter-spacing="5">猫咖</text>
-      <image :href="seal" x="80" y="44" width="13" height="13" aria-hidden="true" />
-      <path d="M22 71h91" stroke="#94978a" stroke-width=".7"/>
-      <g font-size="11.5">
-        <text x="22" y="89">小黄油美式<tspan x="113" text-anchor="end">¥9.9</tspan></text>
-        <text x="22" y="108">苹果C 美式<tspan x="113" text-anchor="end">¥9.9</tspan></text>
-        <text x="22" y="127">香娇拿铁<tspan x="113" text-anchor="end">免费</tspan></text>
-        <text x="113" y="142" text-anchor="end" font-size="10" letter-spacing="1" fill="#904833">17 特供</text>
+    <svg viewBox="0 0 540 340" fill="none" aria-hidden="true">
+      <g class="steam" stroke="#fff" stroke-width="1.55" stroke-linecap="round">
+        <path d="M150 253c-7-9 7-13 1-21"/>
+        <path d="M159 253c-4-6 5-9 2-15"/>
       </g>
-    </g>
-
-    <image :href="coffee" y="151" width="432" height="120" aria-hidden="true" />
-    <g class="steam" stroke="#fff" stroke-width="1.55" stroke-linecap="round" aria-hidden="true">
-      <path d="M345 207c-7-9 7-13 1-21"/>
-      <path d="M354 208c-4-6 5-9 2-15"/>
-    </g>
-
-    <!-- 下沿固定在台面，上方给抬头和耳朵动作留出空间。 -->
-    <foreignObject x="160" y="106" width="144" height="136">
-      <KuroCat :paused="!opened" />
-    </foreignObject>
-  </svg>
+      <!-- 保留猫咪画布的裁切尺寸，让猫爪落在木台的阴影上。 -->
+      <foreignObject width="144" height="136" transform="translate(244 140) scale(1.16)">
+        <KuroCat :paused="!opened" />
+      </foreignObject>
+    </svg>
+  </div>
 </template>
 
 <script setup lang="ts">
 import KuroCat from './KuroCat.vue'
-import courtyard from '../assets/cafe/courtyard.svg'
-import room from '../assets/cafe/room.svg'
-import coffee from '../assets/cafe/coffee.svg'
-import seal from '../assets/cafe/seal.svg'
 
 defineProps<{ opened: boolean }>()
 </script>
 
 <style scoped>
-.cafe-room { display: block; width: 100%; background: #f8f7f0; }
+.cafe-room {
+  position: relative;
+  container-type: inline-size;
+  background: #ede3d1 url('../assets/cafe/window.webp') center / cover;
+}
+.cafe-room svg { display: block; width: 100%; }
+.drinks {
+  position: absolute;
+  left: 6%;
+  top: 10%;
+  width: 26%;
+  white-space: nowrap;
+  font-size: clamp(10px, 3.12cqw, 15px);
+}
+h2 {
+  margin: 0;
+  font-size: 6.6cqw;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .24em;
+}
+h2 small {
+  display: block;
+  font: 500 max(7px, 1.82cqw)/4.2cqw Georgia, serif;
+  letter-spacing: .26em;
+}
+h3 {
+  margin: 2.7cqw 0 1.2cqw;
+  font-size: 1em;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: .13em;
+}
+dl { margin: 0; line-height: 4.6cqw; }
+dl div { display: flex; justify-content: space-between; }
+dd { margin: 0; text-align: right; }
+dd small { display: block; font-size: .9em; color: #774b30; letter-spacing: .05em; }
+@container (max-width: 480px) {
+  .drinks { left: 4.5%; width: 28%; }
+}
+@container (max-width: 320px) {
+  .drinks { top: 7%; left: 4%; width: 29%; }
+}
 .steam { opacity: .44; }
 @media (prefers-reduced-motion: no-preference) {
   .steam { animation: rise 4.8s ease-in-out infinite; }

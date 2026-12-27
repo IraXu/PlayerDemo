@@ -3,16 +3,38 @@
     <button ref="trigger" class="break-trigger" type="button" title="猫咖 · 来坐一会儿"
             aria-label="猫咖 · 来坐一会儿" aria-haspopup="dialog" :aria-expanded="opened"
             aria-controls="break-sheet" popovertarget="break-sheet">
-      <svg class="shopfront" viewBox="0 0 196 148" fill="none" aria-hidden="true">
-        <image :href="courtyard" x="65" y="31" width="106" height="77" preserveAspectRatio="xMaxYMid slice" />
-        <image :href="storefront" width="196" height="148" />
-        <g fill="#273e33" font-weight="700" text-anchor="middle" font-size="29">
-          <text x="34" y="57">猫</text>
-          <text x="34" y="89">咖</text>
+      <svg class="shopfront" viewBox="0 0 104 94" aria-hidden="true">
+        <defs>
+          <clipPath id="cafe-window"><path d="M10 83V49a42 42 0 0 1 84 0v34Z"/></clipPath>
+          <linearGradient id="cafe-oak">
+            <stop stop-color="#a47049" />
+            <stop offset=".4" stop-color="#dfb88a" />
+            <stop offset="1" stop-color="#926443" />
+          </linearGradient>
+          <linearGradient id="cafe-paw" x2="0" y2="1">
+            <stop stop-color="#f3eadb" />
+            <stop offset=".45" stop-color="#ac8f78" />
+            <stop offset="1" stop-color="#48352d" />
+          </linearGradient>
+        </defs>
+        <path fill="url(#cafe-oak)" stroke="#916343" d="M4 84V49a48 48 0 0 1 96 0v35Z"/>
+        <path fill="none" stroke="#ffe7bc" d="M7 80V49a45 45 0 0 1 90 0v31"/>
+        <g clip-path="url(#cafe-window)">
+          <image :href="windowArt" x="-93" y="4" width="191" height="120" />
+          <CafeKeeperArtwork transform="translate(32 21) scale(.315)" />
         </g>
-        <image :href="seal" x="26" y="98" width="16" height="16" />
-        <CafeKeeperArtwork transform="translate(79 46) scale(.222)" />
+        <rect x="2" y="81" width="100" height="9" rx="2" fill="url(#cafe-oak)" stroke="#88593f"/>
+        <path d="M3 82h98" stroke="#ffe5bb" stroke-width="2"/>
+        <path fill="url(#cafe-paw)" d="M39 81c0-8 15-8 15 0v2a7.5 6 0 0 1-15 0Zm26 0c0-8 15-8 15 0v2a7.5 6 0 0 1-15 0Z"/>
+        <g fill="#fffaee" stroke="#906848" stroke-width="1.4">
+          <path fill="none" stroke-width="3" d="M16 67c-11-4-10 10 2 8"/>
+          <path d="M13 65q1 16 11 16t11-16Z"/>
+          <ellipse cx="24" cy="65" rx="11" ry="3.2" />
+          <ellipse cx="24" cy="65" rx="8" ry="1.7" fill="#af6b37" stroke="none"/>
+        </g>
+        <path class="steam" d="M20 59c-6-6 5-8 0-15m7 14c-4-4 4-6 1-10" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
       </svg>
+      猫咖
     </button>
 
     <section id="break-sheet" ref="sheet" popover="auto" role="dialog" class="break-sheet"
@@ -30,7 +52,7 @@
           <button v-for="item in activities" :key="item.action" type="button" class="hotspot"
                   :title="item.title" @click="choose(item.action)">
             <img class="hs-art" :src="item.art" alt="" draggable="false" />
-            <span class="hs-tag">{{ item.label }}</span>
+            <span>{{ item.label }}</span>
           </button>
         </div>
       </div>
@@ -42,9 +64,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import CafeKeeperArtwork from './CafeKeeperArtwork.vue'
 import CafeRoom from './CafeRoom.vue'
-import courtyard from '../assets/cafe/courtyard.svg'
-import storefront from '../assets/cafe/storefront.svg'
-import seal from '../assets/cafe/seal.svg'
+import windowArt from '../assets/cafe/window.webp'
 import fortuneArt from '../assets/cafe/fortune.svg'
 import weatherArt from '../assets/cafe/weather.svg'
 import treeArt from '../assets/cafe/tree.svg'
@@ -81,7 +101,7 @@ onBeforeUnmount(closeMenu)
 
 <style scoped>
 .break-menu {
-  --song: 'Songti SC', STSong, 'Noto Serif CJK SC', SimSun, serif;
+  --cafe-font: 'Songti SC', STSong, 'Source Han Serif SC', SimSun, serif;
   --inset: 20px;
   --bottom: calc(40px + env(safe-area-inset-bottom));
   position: fixed;
@@ -92,34 +112,39 @@ onBeforeUnmount(closeMenu)
 .break-menu[hidden] { display: none; }
 .break-trigger {
   display: block;
-  width: 96px;
+  width: 78px;
   border: 0;
   padding: 0;
   background: none;
-  font-family: var(--song);
+  color: #433828;
+  font: 600 14px/1.4 var(--cafe-font);
+  letter-spacing: .24em;
+  text-indent: .24em;
 }
 .shopfront {
   display: block;
   width: 100%;
-  filter: drop-shadow(0 4px 4px #3b473b32);
+  margin-bottom: 3px;
+  filter: drop-shadow(0 3px 2px #543a2333);
   transition: transform .24s ease;
 }
 
 .break-sheet {
-  --gap: calc(var(--bottom) + 86px);
+  --gap: calc(var(--bottom) + 110px);
+  --available: calc(100dvh - var(--gap) - env(safe-area-inset-top) - 12px);
   position: fixed;
   inset: auto max(var(--inset), env(safe-area-inset-right)) var(--gap) auto;
-  width: 432px;
+  width: clamp(264px, var(--available) * 1.15, 540px);
   max-width: calc(100vw - 2 * var(--inset) - env(safe-area-inset-right) - env(safe-area-inset-left));
-  max-height: calc(100dvh - var(--gap) - env(safe-area-inset-top) - 12px);
+  max-height: var(--available);
   margin: 0;
-  border: 1px solid #bcbfb1;
-  border-radius: 12px;
+  border: 0;
+  border-radius: 16px;
   padding: 0;
-  color: #2f4238;
-  font-family: var(--song);
-  background: #f9f8f1;
-  box-shadow: 0 16px 46px #273e3136, 0 3px 10px #3e493c1f;
+  color: #433828;
+  font-family: var(--cafe-font);
+  background: #faf9f4;
+  box-shadow: 0 6px 24px #2c1f1026;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -127,11 +152,12 @@ onBeforeUnmount(closeMenu)
 }
 .break-sheet:popover-open { animation: cafeEnter .26s ease-out; }
 .break-sheet::backdrop { background: transparent; pointer-events: none; }
+.cafe-content { container-type: inline-size; }
 .scene { position: relative; }
 .sheet-close {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 2%;
+  right: 1.4%;
   display: grid;
   width: 44px;
   height: 44px;
@@ -139,97 +165,66 @@ onBeforeUnmount(closeMenu)
   padding: 0;
   border: 0;
   background: transparent;
-  color: #394c41;
+  color: inherit;
 }
 .sheet-close svg {
-  width: 26px;
+  width: clamp(27px, 6.4cqw, 34px);
   border-radius: 50%;
-  background: #fffef7ec;
-  box-shadow: inset 0 0 0 1px #43594644, 0 2px 3px #48533818;
+  background: #fffcf0dc;
 }
-
 .hotspots {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 9px 10px 6px;
-  background: linear-gradient(141deg, #e8e6db 14%, #f7f6ee 14% 47%, #fcfbf4 47% 81%, #f3f2e9 81%);
-  box-shadow: inset 0 10px 12px -9px #675c4899;
+  padding: 0 2cqw;
 }
 .hotspot {
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 9px;
-  min-height: 101px;
-  border: none;
-  padding: 6px 0;
+  gap: 2cqw;
+  border: 0;
+  padding: 4cqw 0 4.4cqw;
   background: none;
   color: inherit;
-  font: 600 clamp(12px, 3.6vw, 14px)/1.5 var(--song);
+  font: 500 max(12px, 2.95cqw)/1.5 var(--cafe-font);
   letter-spacing: .08em;
   white-space: nowrap;
   transition: color .2s ease;
 }
-/* 和庭院方窗相同的内凹窗楣、浅墙与窗台。 */
 .hs-art {
   display: block;
-  width: min(82%, 80px);
-  background: linear-gradient(145deg, #d9e1d9, #fffcf1 68%);
-  border-style: solid;
-  border-width: 2px 3px 2px 1px;
-  border-color: #aaa99a #d1ccba #e1d4b8 #e0dfce;
-  box-shadow: inset 0 2px 4px #434a3a1f, 0 1px #918a745c, 0 2px #fff;
-  transition: transform .22s ease, box-shadow .22s ease;
+  width: max(24px, 6.7cqw);
+  transition: transform .22s ease;
 }
 
-@media (max-width: 450px) {
-  .hotspots { padding-inline: 6px; }
-  .hotspot { min-height: 90px; gap: 7px; }
-}
-/* 小屏右下角还要给雪人留出独立的点击区域。 */
+/* 小屏右下角给雪人留出独立的点击区域。 */
 @media (max-width: 620px) {
   .break-menu { --inset: 14px; right: max(8px, env(safe-area-inset-right)); }
-  .break-trigger { width: 82px; }
-  .break-sheet { --gap: calc(var(--bottom) + 74px); }
+  .break-trigger { width: 66px; }
+  .break-sheet { --gap: calc(var(--bottom) + 98px); }
 }
-@media (max-height: 600px) {
+@media (max-height: 640px) {
   .break-sheet { --gap: calc(12px + env(safe-area-inset-bottom)); }
 }
-@media (max-height: 460px) and (min-width: 390px) and (orientation: landscape) {
-  .break-sheet { width: min(612px, calc((100dvh - var(--gap) - env(safe-area-inset-top) - 16px) * 2.3)); }
-  .cafe-content { display: grid; grid-template-columns: minmax(0, 1fr) max(36%, 142px); }
-  .hotspots {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 6px;
-    box-shadow: inset 10px 0 14px -12px #675c487d;
-  }
-  .hotspot { min-height: 0; font-size: 13px; gap: 6px; padding-block: 4px; }
+@media (max-height: 430px) and (min-width: 500px) {
+  .break-sheet { width: min(660px, var(--available) * 2.3); }
+  .cafe-content { display: grid; grid-template-columns: minmax(0, 1fr) max(32%, 142px); }
+  .hotspots { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
+  .hotspot { padding: 0; gap: 8px; font-size: 13px; }
+  .hs-art { width: 32px; }
 }
-@media (max-height: 460px) and (max-width: 490px) and (orientation: landscape),
-       (max-height: 350px) and (max-width: 389px) {
-  .hotspot { min-height: 0; gap: 4px; padding-block: 2px; font-size: 12px; }
-  .hs-art { width: min(78%, 55px); }
-}
-@media (max-height: 350px) and (max-width: 389px) {
-  /* 为单排小窗和上下边距留足高度。 */
-  .break-sheet { width: max(264px, calc((100dvh - var(--gap) - env(safe-area-inset-top) - 94px) * 1.5)); }
-}
-
 @media (hover: hover) {
   .break-trigger:hover .shopfront { transform: translateY(-3px); }
-  .sheet-close:hover svg { color: #fff; background: #415949; }
-  .hotspot:hover { color: #9b402c; }
-  .hotspot:hover .hs-art {
-    transform: translateY(-2px);
-    box-shadow: 0 3px 6px #36433129;
-  }
+  .sheet-close:hover svg { color: #fff; background: #705339; }
+  .hotspot:hover { color: #955722; }
+  .hotspot:hover .hs-art { transform: translateY(-3px) rotate(-3deg); }
 }
 .hotspot:active .hs-art { transform: translateY(1px); }
 .break-trigger:active .shopfront { transform: scale(.96); }
-.hotspot:focus-visible, .sheet-close:focus-visible { outline: 2px solid #36634e; outline-offset: -3px; }
+.hotspot:focus-visible, .sheet-close:focus-visible { outline: 2px solid #284e41; outline-offset: -3px; }
 .sheet-close:focus-visible { border-radius: 50%; }
-.break-trigger:focus-visible { outline: 2px solid #36634e; outline-offset: 2px; }
+.break-trigger:focus-visible { outline: 2px solid #284e41; outline-offset: 2px; }
 @keyframes cafeEnter { from { opacity: 0; transform: translateY(5px) scale(.99); } }
 @media (prefers-reduced-motion: reduce) {
   .break-sheet:popover-open { animation: none; }
