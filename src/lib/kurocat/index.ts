@@ -4,6 +4,9 @@
  * 鼠标追随（头/眼）、摸头反应、快速晃动时的狩猎兴奋、尾巴甩动、
  * 24 秒不动犯困、呼吸、眨眼、耳朵抖动、常驻大圆瞳。
  */
+// renderer 在初始化时读取 window.KuroSpec，须保持加载顺序。
+import './spec.js'
+import './renderer.js'
 import siamese from './siamese.json'
 
 interface KuroCatHandle {
@@ -14,10 +17,7 @@ interface KuroCatHandle {
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v)
 
-export async function mountKuroCat(canvas: HTMLCanvasElement): Promise<KuroCatHandle> {
-  await import('./spec.js')
-  await import('./renderer.js')
-
+export function mountKuroCat(canvas: HTMLCanvasElement): KuroCatHandle {
   const win = window as unknown as { KuroSpec?: any; KuroRenderer?: any }
   const Spec = win.KuroSpec
   const Renderer = win.KuroRenderer

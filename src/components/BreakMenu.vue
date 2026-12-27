@@ -6,6 +6,11 @@
       <svg class="shopfront" viewBox="0 0 104 94" aria-hidden="true">
         <defs>
           <clipPath id="cafe-window"><path d="M10 83V49a42 42 0 0 1 84 0v34Z"/></clipPath>
+          <linearGradient id="cafe-morning" x2=".42" y2="1">
+            <stop stop-color="#c5dac9"/>
+            <stop offset=".6" stop-color="#fffbe4"/>
+            <stop offset="1" stop-color="#b5bf83"/>
+          </linearGradient>
           <linearGradient id="cafe-oak">
             <stop stop-color="#a47049" />
             <stop offset=".4" stop-color="#dfb88a" />
@@ -20,8 +25,11 @@
         <path fill="url(#cafe-oak)" stroke="#916343" d="M4 84V49a48 48 0 0 1 96 0v35Z"/>
         <path fill="none" stroke="#ffe7bc" d="M7 80V49a45 45 0 0 1 90 0v31"/>
         <g clip-path="url(#cafe-window)">
-          <image :href="windowArt" x="-93" y="4" width="191" height="120" />
-          <CafeKeeperArtwork transform="translate(32 21) scale(.315)" />
+          <rect width="104" height="84" fill="url(#cafe-morning)" />
+          <path d="M9 49Q30 34 31 11m-7 22 17-11m50 14Q77 24 65 6" fill="none" stroke="#73825a"/>
+          <path fill="#7e9957" d="M17 43q-1-19 6-24 2 13-6 24m7-8q10-2 12 2-6 2-12-2m6-11q6-13 18-14-6 10-18 14m6 1q8-10 18-6-6 6-18 6m39-5Q57 18 56 10q8-1 19 10M13 44l-1 15q7-3 8-17Z"/>
+          <path fill="#a4b667" d="M24 33q-1 14 10 16-2-10-10-16m7-11q-2-12 6-16 1 11-6 16m51 5q0-12-10-16 1 12 10 16M14 39Q13 24 9 21q-4 13 5 18Z"/>
+          <g transform="translate(32 21) scale(.815)"><CafeKeeperArtwork /></g>
         </g>
         <rect x="2" y="81" width="100" height="9" rx="2" fill="url(#cafe-oak)" stroke="#88593f"/>
         <path d="M3 82h98" stroke="#ffe5bb" stroke-width="2"/>
@@ -64,7 +72,6 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import CafeKeeperArtwork from './CafeKeeperArtwork.vue'
 import CafeRoom from './CafeRoom.vue'
-import windowArt from '../assets/cafe/window.webp'
 import fortuneArt from '../assets/cafe/fortune.svg'
 import weatherArt from '../assets/cafe/weather.svg'
 import treeArt from '../assets/cafe/tree.svg'
@@ -150,7 +157,7 @@ onBeforeUnmount(closeMenu)
   scrollbar-width: thin;
   transform-origin: bottom right;
 }
-.break-sheet:popover-open { animation: cafeEnter .26s ease-out; }
+.break-sheet:popover-open { animation: cafeEnter .14s ease-out; }
 .break-sheet::backdrop { background: transparent; pointer-events: none; }
 .cafe-content { container-type: inline-size; }
 .scene { position: relative; }
@@ -225,7 +232,7 @@ onBeforeUnmount(closeMenu)
 .hotspot:focus-visible, .sheet-close:focus-visible { outline: 2px solid #284e41; outline-offset: -3px; }
 .sheet-close:focus-visible { border-radius: 50%; }
 .break-trigger:focus-visible { outline: 2px solid #284e41; outline-offset: 2px; }
-@keyframes cafeEnter { from { opacity: 0; transform: translateY(5px) scale(.99); } }
+@keyframes cafeEnter { from { transform: translateY(3px); } }
 @media (prefers-reduced-motion: reduce) {
   .break-sheet:popover-open { animation: none; }
   .shopfront, .hotspot, .hs-art { transition: none; }
