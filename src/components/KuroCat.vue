@@ -47,6 +47,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.kuro-cat{position:relative;width:108px;height:116px;overflow:hidden}
-.kuro-cat canvas{position:absolute;left:-71.6px;top:-49.3px;width:248.4px;height:220.8px;display:block}
+.kuro-cat{position:relative;width:100%;height:100%;overflow:hidden}
+/* 保持猫爪贴底，裁掉原画布下方的键盘和鼠标。 */
+.kuro-cat canvas{position:absolute;left:-71.6px;bottom:-55.5px;width:248.4px;height:220.8px;display:block}
 </style>

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1296" height="858" viewBox="0 0 432 286">
+  <defs>
+    <linearGradient id="chalk" x1=".04" y1=".92" x2=".92" y2=".22">
+      <stop stop-color="#e4e1d7"/><stop offset=".35" stop-color="#faf8ef"/>
+      <stop offset=".68" stop-color="#fffef7"/><stop offset="1" stop-color="#f2f0e6"/>
+    </linearGradient>
+    <linearGradient id="jamb">
+      <stop stop-color="#bab7a7"/><stop offset=".84" stop-color="#d7d3c0"/><stop offset="1" stop-color="#e6e1d0"/>
+    </linearGradient>
+    <linearGradient id="soffit" x2="0" y2="1">
+      <stop stop-color="#b7b2a3"/><stop offset="1" stop-color="#989786"/>
+    </linearGradient>
+    <linearGradient id="ash" x1=".15" y1="1" x2=".86" y2=".11">
+      <stop stop-color="#c59f77"/><stop offset=".25" stop-color="#d5b18a"/>
+      <stop offset=".54" stop-color="#edcba2"/><stop offset="1" stop-color="#ffdfae"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1=".45" x2="1" y2=".35">
+      <stop stop-color="#af855e"/><stop offset=".23" stop-color="#c09972"/>
+      <stop offset=".69" stop-color="#d7b188"/><stop offset="1" stop-color="#caa27b"/>
+    </linearGradient>
+    <filter id="wood" width="100%" height="100%" x="0" y="0">
+      <feTurbulence type="fractalNoise" baseFrequency=".011 .47" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <filter id="plaster" width="100%" height="100%" x="0" y="0">
+      <feTurbulence type="fractalNoise" baseFrequency=".86" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <filter id="blur" x="-.3" y="-.5" width="1.6" height="2">
+      <feGaussianBlur stdDeviation="2.5"/>
+    </filter>
+    <filter id="soft" x="-.3" y="-.8" width="1.6" height="2.6">
+      <feGaussianBlur stdDeviation="1.3"/>
+    </filter>
+    <path id="twig" d="M0 0Q18-14 42-14l11-9-7 9q13 1 26-5-10 7-31 7L27-9l18 5-19-3L10-1Zm22-9q-1-10 6-19l3 12 9-15-1 13 12-3-8 9Zm17 3 9-9L50-6l7-3-5 8-16 10 5-12Zm19-11q7-16 17-17l-4 9 15-4-6 11-13 7 2-6Z"/>
+    <g id="shadow">
+      <path d="M0 40Q36 11 72 10L93-4l-15 16 22 1 24 8-26-6-18 1-11-2Q35 21 0 52Z"/>
+      <use xlink:href="#twig" transform="translate(45 15) rotate(12)"/>
+      <use xlink:href="#twig" transform="translate(46 19) rotate(34) scale(.71 .78)"/>
+      <use xlink:href="#twig" transform="translate(86 13) rotate(4) scale(.84 .9)"/>
+      <use xlink:href="#twig" transform="translate(28 26) rotate(101) scale(.6 .82)"/>
+      <use xlink:href="#twig" transform="translate(-21 28) rotate(83) scale(.93)"/>
+      <use xlink:href="#twig" transform="translate(-28 24) rotate(-4) scale(.82 .94)"/>
+    </g>
+  </defs>
+  <!-- Lime plaster, with the courtyard left open through the wall. -->
+  <path fill="url(#chalk)" fill-rule="evenodd" d="M0 0h432v213H0ZM142 30v162h254V30Z"/>
+  <path fill="#bdbfb5" opacity=".3" d="M0 0h67L0 59ZM0 164 134 54v135l-26 23H0Z"/>
+  <path fill="#fffef8" opacity=".58" d="M0 149 160 0h31l-26 23h-31v27L0 166Z"/>
+  <g fill="#647361" opacity=".19" filter="url(#blur)">
+    <use xlink:href="#shadow" transform="translate(111 -7) scale(-.92 .91)"/>
+    <use xlink:href="#shadow" transform="translate(-30 -33) rotate(16)"/>
+    <use xlink:href="#shadow" transform="translate(499 77) rotate(109) scale(.92 .7)"/>
+    <use xlink:href="#shadow" transform="translate(380 -35) rotate(3) scale(-.7 .69)"/>
+  </g>
+  <path fill="url(#soffit)" d="M134 23h271l-9 7H142Z"/>
+  <path fill="url(#jamb)" d="M396 30l9-7v174l-9-5Z"/>
+  <path fill="#f2f0df" d="M134 23l8 7v162l-8 5Z"/>
+  <path fill="#dbd9c8" d="M134 23l8 7v69l-8 6Z"/>
+  <path fill="#e8dfcb" d="M134 197l8-5h254l9 5Z"/>
+  <path d="M134 197h271" stroke="#bab5a6" stroke-width=".8"/>
+  <path d="M142 30h254v162" stroke="#484737" opacity=".27" stroke-width="2" fill="none"/>
+  <path fill="#908c7b" opacity=".2" d="M354 197h51v14h-67Z"/>
+  <path fill="#756e62" opacity=".18" filter="url(#blur)" d="M0 202h432v8H0Z"/>
+
+  <!-- A single sunlit slab separates the window from the four smaller niches. -->
+  <path d="M0 208h432v78H0Z" fill="url(#ash)"/>
+  <path d="M0 208h98l-86 64H0Zm131 0h23l-94 64H38Zm301 0v64h-60Z" opacity=".22" fill="#968775"/>
+  <path d="M192 208h151l-96 64H86Z" fill="#fff2cf" opacity=".34"/>
+  <g opacity=".26" fill="#827860" filter="url(#blur)">
+    <use xlink:href="#shadow" transform="translate(418 191) scale(-1.21 .78) rotate(-14)"/>
+    <use xlink:href="#shadow" transform="translate(454 240) scale(-.83 .46)"/>
+  </g>
+  <path d="M0 209h432M0 270h432" stroke="#fff3cf" stroke-width="1.2" opacity=".89"/>
+  <path d="M0 271h432v15H0Z" fill="url(#edge)"/>
+  <path d="M0 284h432v2H0Z" fill="#725739" opacity=".55"/>
+  <path d="M0 208h432v78H0Z" filter="url(#wood)" opacity=".24" style="mix-blend-mode:multiply"/>
+  <path d="M0 0h432v286H0Z" filter="url(#plaster)" opacity=".115" style="mix-blend-mode:multiply"/>
+
+  <!-- Broad shadow from the window, tight contact shadow under the cat's paws. -->
+  <g fill="#524739">
+    <path d="M228 235q-6 10-51 16l-32-1-17 4-17-3 17-5q-2-3 17-4l48-10Z" opacity=".26" filter="url(#blur)"/>
+    <ellipse cx="210" cy="239" rx="46" ry="6.5" opacity=".39" filter="url(#blur)"/>
+    <ellipse cx="216" cy="239" rx="30" ry="3.5" opacity=".74" filter="url(#soft)"/>
+    <path d="M234 236q19 7 49-6-17 11-42 11Z" opacity=".53" filter="url(#soft)"/>
+  </g>
+</svg>

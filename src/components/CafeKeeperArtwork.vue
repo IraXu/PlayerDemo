@@ -22,7 +22,7 @@ import blinkSrc from '../assets/siamese-blink.webp'
 .keeper-sway{transform-box:fill-box;transform-origin:50% 100%;animation:keeperSway 9s ease-in-out infinite}
 .keeper-breathe{transform-box:fill-box;transform-origin:50% 100%;animation:keeperBreathe 5.4s ease-in-out infinite}
 .keeper-tail{transform-box:fill-box;transform-origin:2% 79%;animation:keeperTail 4.6s ease-in-out infinite}
-.keeper-blink{animation:keeperBlink 6.2s linear infinite}
+.keeper-blink{opacity:0;animation:keeperBlink 6.2s linear infinite}
 @keyframes keeperSway{0%,100%{rotate:-.4deg}50%{rotate:.4deg}}
 @keyframes keeperBreathe{0%,100%{translate:0 0}50%{translate:0 -1.6px}}
 @keyframes keeperTail{0%,100%{rotate:-2.5deg}50%{rotate:3deg}}
