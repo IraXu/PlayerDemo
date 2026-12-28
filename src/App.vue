@@ -82,64 +82,7 @@
     <DailyFortune ref="fortuneRef" />
     <WeatherNote ref="weatherRef" />
 
-    <Modal v-model:open="treeOpen" variant="winter" :title="treeSent ? '树洞收到了' : '树洞'" :width="460">
-      <div v-if="treeSent" class="letter-success"><BreakStamp kind="tree"/><span class="tool-kicker">A LITTLE HOLLOW FOR YOUR THOUGHTS</span><h3>心事放下了，人轻一点。</h3><p>这段话已经提交到树洞。谢谢你愿意把心事留在这里。</p></div>
-      <div v-else class="tree-hole">
-        <div class="letter-header"><BreakStamp kind="tree"/><div><span class="tool-kicker">A QUIET LITTLE HOLLOW</span><h3>有些话，说给树洞听。</h3><p>开心的、委屈的、还没想明白的，都可以。</p></div></div>
-        <label class="letter-label" for="office-letter">想对树洞说的话 <span>关掉窗口，草稿还在</span></label>
-        <textarea
-          v-model="treeMessage"
-          id="office-letter"
-          :disabled="treeSending"
-          class="tree-input"
-          maxlength="500"
-          rows="5"
-          placeholder="树洞，我想说…"
-          aria-label="树洞留言"
-        ></textarea>
-
-        <div class="tree-image">
-          <input
-            ref="treeFileRef"
-            class="tree-file-input"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            @change="onTreeImageChange"
-          />
-          <div v-if="treeImageLoading" class="tree-image-state">图片处理中…</div>
-          <div v-else-if="treeImage" class="tree-image-preview">
-            <img :src="treeImage.preview" alt="待发送的图片预览" />
-            <div class="tree-image-info">
-              <strong>已添加 1 张图片</strong>
-              <span>
-                {{ treeImage.width }}×{{ treeImage.height }} ·
-                {{ Math.round(treeImage.size / 1024) }} KB
-              </span>
-            </div>
-            <button
-              class="tree-image-remove"
-              :disabled="treeSending"
-              type="button"
-              aria-label="移除图片"
-              @click="removeTreeImage"
-            >
-              ×
-            </button>
-          </div>
-          <button v-else class="tree-image-add" :disabled="treeSending" type="button" @click="treeFileRef?.click()">
-            <ImageIcon :size="16" color="currentColor" />
-            添加图片（可选）
-          </button>
-          <p v-if="treeImageError" class="tree-error tree-image-error">{{ treeImageError }}</p>
-        </div>
-
-        <div class="tree-meta">
-          <span>{{ treeMessage.length }}/500</span>
-          <span v-if="treeError" class="tree-error">{{ treeError }}</span>
-        </div>
-      </div>
-      <template #footer><Button v-if="treeSent" type="primary" @click="treeOpen = false">把心事留在这里</Button><template v-else><Button :disabled="treeSending" @click="treeOpen = false">暂存草稿</Button><Button class="tree-submit" type="primary" :disabled="!treeMessage.trim() || treeSending || treeImageLoading" @click="submitTreeHole">{{ treeSending ? '正在投递…' : '悄悄放进树洞 ↗' }}</Button></template></template>
-    </Modal>
+    <TreeHollow ref="treeRef" @toast="showToast" />
 
     <transition name="fade">
       <div v-if="toast" class="toast" role="status" aria-live="polite">{{ toast }}</div>
@@ -159,10 +102,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Button, Modal } from './ui'
 import {
   PlayIcon,
-  ImageIcon,
   PawPrintIcon,
   RefreshIcon,
   SmartphoneIcon,
@@ -176,18 +117,10 @@ import {
   type StreamInfo,
 } from './api'
 import eggPhoto from './assets/easter-egg.webp'
-import {
-  buildTreeHoleMessage,
-  getClientInfo,
-  getNetworkInfoWithTimeout,
-  loadNetworkInfo,
-} from './clientInfo'
-import { prepareTreeImage, type TreeImage } from './treeImage'
 import { loadPlayerSdk, bridgeManagedMse, failManagedMseBridge, isManagedMseBridged } from './playerSdk'
 import { copy, isBear } from './theme'
 import CatKeepsake from './components/CatKeepsake.vue'
 import PlayerControls from './components/PlayerControls.vue'
-import BreakStamp from './components/BreakStamp.vue'
 import BreakMenu from './components/BreakMenu.vue'
 import CatPlayOverlay from './components/CatPlayOverlay.vue'
 import QuietWindow from './components/QuietWindow.vue'
@@ -201,10 +134,10 @@ import { theaterEnabled } from './companion/settings'
 import { snowEnabled } from './companion/holiday'
 const companionRef = ref<InstanceType<typeof CompanionCat> | null>(null)
 import DailyFortune from './components/DailyFortune.vue'
+import TreeHollow from './components/TreeHollow.vue'
 import WeatherNote from './components/WeatherNote.vue'
 
 const did = '1200010180ee9bea'
-const TREE_WEBHOOK = 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=ab1da84d-6f0f-4d9f-8f7b-73ea0dc9db3b'
 
 const containerRef = ref<HTMLElement>()
 const stageRef = ref<HTMLElement>()
@@ -249,24 +182,15 @@ const COOLDOWN_MS = 30_000
 // Office date stamp and break-time dialogs
 const officeDate = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', weekday: 'short' }).format(new Date())
 const catPlayOpen = ref(false)
-const treeSent = ref(false)
 const fortuneRef = ref<{ openNote: () => void } | null>(null)
 const weatherRef = ref<{ openNote: () => void } | null>(null)
+const treeRef = ref<{ openHollow: () => void } | null>(null)
 // 触屏设备不展示悬浮提示，避免提示浮层干扰点击
 const touchMode = ref(false)
 // 彩蛋
 const eggOpen = ref(false)
 const eggRevealed = ref(false)
 let eggRevealTimer: ReturnType<typeof setTimeout> | null = null
-// 树洞
-const treeOpen = ref(false)
-const treeMessage = ref('')
-const treeSending = ref(false)
-const treeImage = ref<TreeImage | null>(null)
-const treeImageLoading = ref(false)
-const treeImageError = ref('')
-const treeFileRef = ref<HTMLInputElement | null>(null)
-const treeError = ref('')
 
 const warmFailed = ref(false)
 const playbackLoading = computed(() => status.value === 'loading' || status.value === 'switching'
@@ -1313,105 +1237,6 @@ function closeEgg() {
   if (!pseudoFullscreen.value) lockScroll(false)
 }
 
-// ==================== 树洞 ====================
-function openTreeHole() {
-  treeError.value = ''
-  treeSent.value = false
-  treeOpen.value = true
-  // 提前拿 IP，等用户写完时基本已经就绪
-  void loadNetworkInfo()
-}
-
-async function onTreeImageChange(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) return
-
-  treeImageError.value = ''
-  treeImageLoading.value = true
-  try {
-    treeImage.value = await prepareTreeImage(file)
-  } catch (error) {
-    treeImage.value = null
-    treeImageError.value = error instanceof Error ? error.message : '图片处理失败，换一张试试'
-  } finally {
-    treeImageLoading.value = false
-  }
-}
-
-function removeTreeImage() {
-  treeImage.value = null
-  treeImageError.value = ''
-  if (treeFileRef.value) treeFileRef.value.value = ''
-}
-
-async function postToTreeHole(payload: string) {
-  await fetch(TREE_WEBHOOK, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain' },
-    body: payload,
-  })
-}
-
-async function submitTreeHole() {
-  const content = treeMessage.value.trim()
-  if (!content || treeSending.value || treeImageLoading.value) return
-  treeSending.value = true
-  treeError.value = ''
-  const image = treeImage.value
-  let textSent = false
-
-  try {
-    const network = await getNetworkInfoWithTimeout()
-    const message = buildTreeHoleMessage(content, getClientInfo(), network, image)
-    const payload = JSON.stringify({
-      msgtype: 'markdown',
-      markdown: { content: message },
-    })
-
-    if (image) {
-      // 图片消息要单独发一次，体积大，不能用 sendBeacon
-      await postToTreeHole(payload)
-      textSent = true
-      await postToTreeHole(
-        JSON.stringify({
-          msgtype: 'image',
-          image: { base64: image.base64, md5: image.md5 },
-        }),
-      )
-    } else {
-      // 企业微信机器人不支持浏览器 CORS；用 text/plain 的简单请求直发，
-      // sendBeacon 失败时再退回 no-cors fetch，避免预检被拦截。
-      let queued = false
-      if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-        queued = navigator.sendBeacon(
-          TREE_WEBHOOK,
-          new Blob([payload], { type: 'text/plain;charset=UTF-8' }),
-        )
-      }
-      if (!queued) await postToTreeHole(payload)
-    }
-
-    treeSent.value = true
-    treeMessage.value = ''
-    removeTreeImage()
-    // Keep the confirmation inside the letter dialog.
-  } catch {
-    if (textSent) {
-      treeOpen.value = false
-      treeMessage.value = ''
-      removeTreeImage()
-      showToast('留言已经送达，但图片没发出去，可以再单独发一次')
-    } else {
-      treeError.value = '树洞暂时堵住了，稍后再试试吧'
-    }
-  } finally {
-    treeSending.value = false
-  }
-}
-
 function onViewportResize() {
   if (!pseudoFullscreen.value) return
   const shouldRotate = isTouchDevice() && window.innerHeight > window.innerWidth
@@ -1505,7 +1330,7 @@ function openWeatherFromMenu() {
 }
 
 function openTreeFromMenu() {
-  openTreeHole()
+  treeRef.value?.openHollow()
 }
 
 onMounted(() => {

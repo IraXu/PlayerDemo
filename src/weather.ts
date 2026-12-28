@@ -30,6 +30,15 @@ export interface WeatherOutfit {
   note: string
 }
 
+export interface OutfitContext {
+  /** 白天体感最高温 */
+  feelsMax: number
+  /** 早晚体感最低温 */
+  feelsMin: number
+  rain: number
+  wind: number
+}
+
 export interface WeatherReport {
   validUntil: number
   place: string
@@ -277,20 +286,11 @@ function formatDate(iso: string) {
   return `${date.getMonth() + 1}/${date.getDate()} ${weekday}`
 }
 
-interface OutfitContext {
-  /** 白天体感最高温 */
-  feelsMax: number
-  /** 早晚体感最低温 */
-  feelsMin: number
-  rain: number
-  wind: number
-}
-
 /**
- * 穿衣建议：先按白天体感最高温定主体（上衣 + 外层 + 下装），
- * 再按早晚体感最低温补围巾/帽子/手套，雨天换防水鞋、大风天在提醒里标注。
+ * 穿衣建议：按中国人日常穿衣习惯，先按白天体感最高温定主体（外层 + 上衣 + 下装 + 鞋），
+ * 再按早晚体感最低温补围巾/帽子/手套；雨天换防水鞋、大风和温差体现在提醒里。
  */
-function buildOutfit({ feelsMax, feelsMin, rain, wind }: OutfitContext): WeatherOutfit {
+export function buildOutfit({ feelsMax, feelsMin, rain, wind }: OutfitContext): WeatherOutfit {
   const hi = Math.round(feelsMax)
   const lo = Math.round(feelsMin)
 
@@ -298,86 +298,80 @@ function buildOutfit({ feelsMax, feelsMin, rain, wind }: OutfitContext): Weather
   let top: string
   let bottom: string
   let outer = ''
-  let shoes = '休闲鞋'
+  let shoes = '运动鞋'
 
   if (hi >= 30) {
-    title = '清凉一点，短袖就够'
-    top = '短袖'
+    title = '天气热，短袖短裤最凉快'
+    top = '短袖T恤'
     bottom = '短裤或裙装'
     shoes = '凉鞋'
   } else if (hi >= 26) {
-    title = '轻薄透气，别捂着'
-    top = '短袖'
+    title = '天气热，穿轻薄透气的'
+    top = '短袖T恤'
     bottom = '薄长裤'
-    shoes = '透气鞋'
   } else if (hi >= 22) {
-    top = '薄长袖'
+    top = '长袖T恤'
     bottom = '长裤'
     if (lo <= 19) {
-      title = '薄长袖，早晚备一层'
+      title = '长袖单穿，早晚备件薄外套'
       outer = '薄外套'
     } else {
-      title = '薄长袖，清爽刚好'
+      title = '长袖T恤，单穿刚刚好'
     }
   } else if (hi >= 18) {
-    title = '衬衫配薄外套刚刚好'
+    title = '衬衫配薄外套，早晚不冷'
     top = '衬衫'
     bottom = '长裤'
     outer = '薄外套'
   } else if (hi >= 13) {
-    title = '毛衣时间，外套随身'
+    title = '毛衣配外套，暖和刚好'
     top = '毛衣'
     bottom = '长裤'
     outer = '外套'
   } else if (hi >= 8) {
-    title = '穿暖一点，外套要有分量'
+    title = '天凉了，外套选厚一点'
     top = '厚毛衣'
     bottom = '长裤'
     outer = '厚外套'
   } else if (hi >= 3) {
-    title = '冷，羽绒服安排上'
+    title = '天冷了，羽绒服安排上'
     top = '毛衣'
     bottom = '加绒长裤'
     outer = '羽绒服'
+    shoes = '保暖鞋'
   } else if (hi >= -2) {
-    title = '很冷，把自己裹好'
+    title = '很冷，厚羽绒服裹好'
     top = '厚毛衣'
     bottom = '加绒长裤'
     outer = '厚羽绒服'
+    shoes = '保暖鞋'
   } else {
-    title = '严寒，从头裹到脚'
+    title = '严寒，从头到脚裹严实'
     top = '厚毛衣'
     bottom = '加绒长裤'
     outer = '厚羽绒服'
+    shoes = lo <= -6 ? '雪地靴' : '保暖鞋'
   }
 
   if (rain >= 50) shoes = '防水鞋'
 
-  // 按「外层 > 上衣 > 下装 > 配件 > 鞋」排优先级，最多 5 件（界面一行 5 个图标）。
+  // 从上到下、从里到外列出单品；鞋和配饰不再被人数上限挤掉。
   const items: string[] = []
   if (outer) items.push(outer)
-  // 严寒时把有限的图标位让给围巾、帽子、手套，上衣写在标题里。
-  if (hi >= -2) items.push(top)
-  items.push(bottom)
-
-  const tail: string[] = []
-  if (lo <= 3) tail.push('围巾')
-  if (lo <= -2) tail.push('帽子')
-  if (lo <= -6) tail.push('手套')
-  if (shoes) tail.push(shoes)
-  for (const piece of tail) {
-    if (items.length >= 5) break
-    items.push(piece)
-  }
+  items.push(top, bottom)
+  if (lo <= 3) items.push('围巾')
+  if (lo <= -2) items.push('帽子')
+  if (lo <= -6) items.push('手套')
+  items.push(shoes)
 
   const notes: string[] = []
-  if (rain >= 60) notes.push('有雨，带把伞，鞋子选防水的。')
-  else if (rain >= 30) notes.push('可能飘点雨，包里放把折叠伞。')
-  if (wind >= 28) notes.push('风有点大，外套选防风一点的。')
+  if (rain >= 60) notes.push('有雨，记得带伞，鞋子选防水的。')
+  else if (rain >= 30) notes.push('可能有阵雨，包里备把折叠伞。')
+  if (wind >= 28) notes.push('风有点大，外套选防风款更好。')
   const swing = Math.max(0, Math.round(hi - lo))
-  if (swing >= 8) notes.push(`早晚体感差 ${swing}℃，记得叠穿。`)
-  else if (swing >= 5) notes.push(`早晚体感差 ${swing}℃，备一层薄的。`)
-  if (!notes.length) notes.push(`按体感 ${hi}° 到 ${lo}° 搭配，出门刚好。`)
+  if (swing >= 8) notes.push(`早晚体感差 ${swing}℃，建议叠穿。`)
+  else if (swing >= 5) notes.push(`早晚体感差 ${swing}℃，备件薄外套。`)
+  if (!notes.length) notes.push(`按体感 ${lo}° 到 ${hi}° 搭配，出门刚好。`)
 
   return { title, items, note: notes.slice(0, 2).join('') }
 }

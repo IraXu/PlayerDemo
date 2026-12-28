@@ -42,7 +42,6 @@
         </g>
         <path class="steam" d="M20 59c-6-6 5-8 0-15m7 14c-4-4 4-6 1-10" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
       </svg>
-      猫咖
     </button>
 
     <section id="break-sheet" ref="sheet" popover="auto" role="dialog" class="break-sheet"

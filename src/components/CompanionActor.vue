@@ -9,7 +9,7 @@
         <template v-else><path d="M69 82C89 87 96 68 85 64" stroke-width="9"/><path d="M69 82C89 87 96 68 85 64" stroke="#C8BDAA" stroke-width="5.5"/></template>
       </g>
       <g class="actor-torso"><path d="M35 63C26 71 26 82 31 88 37 94 63 94 69 88 74 82 74 71 65 63Z" :fill="coat"/><ellipse cx="50" cy="79" rx="12" ry="11" fill="#F8F5EC" stroke="none"/></g>
-      <WhiteScarfArtwork v-if="animal === 'cat'" />
+      <BlueScarfArtwork v-if="animal === 'cat'" />
       <g v-else>
       <path d="M33 68Q50 74 67 68L65 74Q50 80 35 74Z" fill="#9BB9CD" stroke="none"/>
       <path :transform="`rotate(${pose.tail * -.24} 43 75)`" d="M39 74 36 85 43 83 46 76" fill="#9BB9CD" stroke="none"/>
@@ -76,7 +76,7 @@
 </template>
 <script setup lang="ts">
 import { computed } from 'vue'
-import WhiteScarfArtwork from './WhiteScarfArtwork.vue'
+import BlueScarfArtwork from './BlueScarfArtwork.vue'
 import type { ActorPose } from '../companion/motion'
 const props = defineProps<{ animal: 'cat' | 'fox'; pose: ActorPose; holding?: boolean; hideRightPaw?: boolean; hideLeftPaw?: boolean; crying?: number }>()
 const coat = computed(() => props.animal === 'fox' ? '#DFAD89' : '#F3ECDD')

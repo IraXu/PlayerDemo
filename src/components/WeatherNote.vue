@@ -73,8 +73,8 @@
 
             <div class="rain-times" :class="{ many: day.rainTimes.length > 3 }">
               <span class="rain-label">
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-                  <path d="M2 10a8 7 0 0 1 16 0Q16 8 14 10Q12 8 10 10Q8 8 6 10Q4 8 2 10ZM10 2v1m0 7v5a2 2 0 0 0 4 0"/>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 2.6c2.9 3.6 5 6.3 5 8.8a5 5 0 0 1-10 0c0-2.5 2.1-5.2 5-8.8Z"/>
                 </svg>
                 降水 {{ day.rain }}%
               </span>
@@ -83,31 +83,53 @@
               </span>
             </div>
 
-            <div class="outfit-col">
-              <div class="outfit-title">{{ day.outfit.title }}</div>
-              <div class="pieces">
-                <figure v-for="piece in pieces(day)" :key="piece.key" class="piece">
+            <div v-if="sameOutfit(day, index)" class="outfit-col outfit-merged">
+              <span class="outfit-same">
+                <i class="outfit-same-seal" aria-hidden="true">同</i>
+                照今天穿就行
+              </span>
+              <span v-if="cautions(day).length" class="outfit-tips">
+                <span v-for="tip in cautions(day)" :key="tip.key" class="tip">
+                  <svg v-if="tip.icon === 'umbrella'" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M4 12a8 8 0 0 1 16 0ZM12 12v6.5a2.5 2.5 0 0 1-5 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <svg v-else-if="tip.icon === 'layers'" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="m12 4 8 4.5-8 4.5-8-4.5ZM4 13l8 4.5 8-4.5M4 17l8 4.5 8-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <svg v-else viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M3 8h10.5a2.5 2.5 0 1 0-2.4-3.2M3 12h14a2.6 2.6 0 1 1-2.4 3.6M3 16.4h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  {{ tip.label }}
+                </span>
+              </span>
+            </div>
+            <div v-else class="outfit-col">
+              <div class="outfit-head">
+                <span class="outfit-title">{{ day.outfit.title }}</span>
+                <span class="outfit-tips">
+                  <template v-if="cautions(day).length">
+                    <span v-for="tip in cautions(day)" :key="tip.key" class="tip">
+                      <svg v-if="tip.icon === 'umbrella'" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M4 12a8 8 0 0 1 16 0ZM12 12v6.5a2.5 2.5 0 0 1-5 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                      <svg v-else-if="tip.icon === 'layers'" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="m12 4 8 4.5-8 4.5-8-4.5ZM4 13l8 4.5 8-4.5M4 17l8 4.5 8-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                      <svg v-else viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M3 8h10.5a2.5 2.5 0 1 0-2.4-3.2M3 12h14a2.6 2.6 0 1 1-2.4 3.6M3 16.4h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                      {{ tip.label }}
+                    </span>
+                  </template>
+                  <span v-else class="outfit-note">{{ day.outfit.note }}</span>
+                </span>
+              </div>
+              <ul class="pieces" aria-label="穿搭单品">
+                <li v-for="piece in pieces(day)" :key="piece.key" class="piece">
                   <OutfitIcon :kind="piece.icon" />
-                  <figcaption>{{ piece.label }}</figcaption>
-                </figure>
-              </div>
-              <div class="outfit-foot">
-                <template v-if="cautions(day).length">
-                  <span v-for="tip in cautions(day)" :key="tip.key" class="tip">
-                    <svg v-if="tip.icon === 'umbrella'" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path d="M4 12a8 8 0 0 1 16 0ZM12 12v6.5a2.5 2.5 0 0 1-5 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    <svg v-else-if="tip.icon === 'layers'" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path d="m12 4 8 4.5-8 4.5-8-4.5ZM4 13l8 4.5 8-4.5M4 17l8 4.5 8-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    <svg v-else viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path d="M3 8h10.5a2.5 2.5 0 1 0-2.4-3.2M3 12h14a2.6 2.6 0 1 1-2.4 3.6M3 16.4h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    {{ tip.label }}
-                  </span>
-                </template>
-                <span v-else class="outfit-note">{{ day.outfit.note }}</span>
-              </div>
+                  <span>{{ piece.label }}</span>
+                </li>
+              </ul>
             </div>
           </section>
         </div>
@@ -220,14 +242,16 @@ interface Piece {
 
 const RULES: { test: RegExp; icon: OutfitIconKind }[] = [
   { test: /羽绒/, icon: 'puffer' },
-  { test: /大衣|外套/, icon: 'coat' },
-  { test: /毛衣|卫衣/, icon: 'sweater' },
+  { test: /大衣|外套|夹克|风衣/, icon: 'coat' },
+  { test: /毛衣|卫衣|针织/, icon: 'sweater' },
   { test: /衬衫/, icon: 'shirt' },
   { test: /短袖/, icon: 'tee' },
   { test: /长袖|内搭/, icon: 'top' },
+  { test: /T恤/, icon: 'tee' },
   { test: /短裤/, icon: 'shorts' },
   { test: /裤/, icon: 'pants' },
   { test: /裙/, icon: 'skirt' },
+  { test: /靴/, icon: 'boot' },
   { test: /防水鞋/, icon: 'boot' },
   { test: /凉鞋/, icon: 'sandal' },
   { test: /鞋/, icon: 'shoe' },
@@ -253,12 +277,12 @@ function pieces(day: WeatherDay): Piece[] {
 /** 把长句提醒压成几个短标签，扫一眼就知道要带什么。 */
 function cautions(day: WeatherDay) {
   const tags: { key: string; label: string; icon: 'umbrella' | 'layers' | 'wind' }[] = []
-  if (day.rain >= 60) tags.push({ key: 'rain', label: '带伞', icon: 'umbrella' })
-  else if (day.rain >= 30) tags.push({ key: 'rain', label: '备折叠伞', icon: 'umbrella' })
+  if (day.rain >= 60) tags.push({ key: 'rain', label: '记得带伞', icon: 'umbrella' })
+  else if (day.rain >= 30) tags.push({ key: 'rain', label: '包里备把伞', icon: 'umbrella' })
   if (day.wind >= 28) {
     tags.push({
       key: 'wind',
-      label: day.feelsMax <= 10 ? '外套选防风' : '注意防风',
+      label: day.feelsMax <= 10 ? '外套选防风' : '风大注意防风',
       icon: 'wind',
     })
   }
@@ -273,6 +297,14 @@ function cautions(day: WeatherDay) {
     tags.push({ key: 'swing', label: '早晚加一件', icon: 'layers' })
   }
   return tags
+}
+
+/** 两天穿法完全一致时，第二天只留合并提示，不重复列一遍衣签。 */
+function sameOutfit(day: WeatherDay, index: number) {
+  const today = report.value?.days[0]
+  if (index === 0 || !today) return false
+  return today.outfit.title === day.outfit.title
+    && today.outfit.items.join('|') === day.outfit.items.join('|')
 }
 
 async function load(force = false) {
@@ -320,8 +352,8 @@ defineExpose({ openNote })
 
 <style scoped>
 .wx{text-align:left}
-.wx-state{display:flex;flex-direction:column;align-items:center;gap:14px;padding:52px 0 42px;text-align:center}
-.wx-state p{margin:0;font-size:11px;letter-spacing:.04em;color:#96A088}
+.wx-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:280px;padding:24px 0;text-align:center}
+.wx-state p{margin:0;font-size:12.5px;letter-spacing:.04em;color:#6F7C66}
 .state-sun{width:24px;height:24px;border-radius:50%;background:#EFC06B;box-shadow:0 0 0 7px #F2E5C3,0 0 0 14px #F7EFDA;animation:wxPulse 1.6s ease-in-out infinite}
 
 /* 顶部天气主卡：暖调深松绿 + 一层柔和光晕 */
@@ -361,7 +393,7 @@ defineExpose({ openNote })
 .sky-place { min-width: 0; }
 .sky-place svg, .geo-pin { flex: none; width: 14px; height: 14px; }
 .sky-place-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sky-source { flex: none; font-style: normal; font-size: 10px; color: #e1e7d8; }
+.sky-source { flex: none; padding: 1px 6px; border-radius: 999px; background: #ffffff1c; font-style: normal; font-size: 10px; line-height: 1.4; color: #e8edde; }
 .sky-date { flex: none; }
 .sky-main { margin-block: 6px; gap: 16px; }
 .sky-temp { font: 48px/1 Georgia, serif; }
@@ -410,30 +442,92 @@ defineExpose({ openNote })
   font-size: 12px;
   line-height: 1.4;
 }
-.outfit-title { font-weight: 500; }
-.pieces { display: flex; margin-block: 6px; }
-.piece { flex: 1; display: grid; justify-items: center; margin: 0; gap: 3px; }
-.piece figcaption { font-size: 11px; color: #565e50; }
-.outfit-foot { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 11px; color: #885d3d; }
-.tip { display: inline-flex; align-items: center; gap: 3px; }
+.outfit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+.outfit-title { font-weight: 500; color: #3f513f; }
+.outfit-tips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-left: auto;
+  font-size: 11px;
+  color: #885d3d;
+}
+.tip { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .tip svg { width: 12px; height: 12px; }
-.outfit-note { color: #687360; }
+.outfit-note { font-size: 11px; color: #687360; }
+.pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.piece {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px 2px 3px;
+  border: 1px solid #ece4d0;
+  border-radius: 999px;
+  background: #f7f3e8;
+  color: #4c5749;
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.piece .outfit-icon { width: 20px; height: 20px; }
+.outfit-merged {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px 10px;
+}
+.outfit-same {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #55654f;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.outfit-same-seal {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #e3cdae;
+  border-radius: 50%;
+  background: #f1e2cc;
+  color: #9a5a3f;
+  font: 600 10px/1 'Songti SC', STSong, serif;
+  font-style: normal;
+}
 .wx-geo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0 5px;
-  margin-top: 6px;
-  font-size: 11px;
-  color: #67745e;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #65725c;
 }
 .geo-btn {
   background: none;
   border: 0;
-  min-height: 36px;
-  padding: 0 4px;
-  color: #355d45;
+  min-height: 40px;
+  padding: 0 6px;
+  color: #315a43;
+  font-size: 12px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -442,7 +536,8 @@ defineExpose({ openNote })
 @media (max-width: 360px) {
   .day-head { gap: 5px; }
   .day-card { padding-inline: 10px; }
-  .outfit-foot { gap: 2px 6px; }
+  .outfit-tips { gap: 2px 6px; }
+  .piece { padding-right: 6px; font-size: 11px; }
   .sky-foot, .rain-times { font-size: 11px; }
   .temps { font-size: 12px; gap: 3px; }
   .temps b { font-size: 19px; }
@@ -457,9 +552,9 @@ defineExpose({ openNote })
   .day-card { padding-block: 6px; }
   .rain-times { margin-top: 0; }
   .outfit-col { padding-top: 4px; margin-top: 4px; }
-  .pieces { margin-block: 3px; }
-  .piece { gap: 1px; }
-  .piece .outfit-icon { width: 26px; height: 26px; }
+  .pieces { margin-top: 4px; gap: 4px; }
+  .piece { padding: 1px 7px 1px 3px; }
+  .piece .outfit-icon { width: 18px; height: 18px; }
   .wx-geo { margin-top: 0; }
 }
 @media (max-height: 640px) {
@@ -470,11 +565,15 @@ defineExpose({ openNote })
   .sky-desc { font-size: 13px; }
   .day-card { padding-block: 4px; }
   .outfit-col { padding-top: 3px; margin-top: 2px; }
+  .outfit-head { gap: 1px 8px; }
+  .pieces { margin-top: 3px; }
   .rain-times { line-height: 1.35; font-size: 11px; }
   .day-weather .weather-glyph { max-width: 24px; max-height: 24px; }
 }
 @media (max-height: 520px) {
   .outfit-title { display: none; }
+  .outfit-head { justify-content: flex-start; }
+  .outfit-tips { margin-left: 0; }
   .outfit-col { padding-top: 0; }
 }
 @media (max-height: 480px) and (min-width: 560px) {
@@ -482,7 +581,7 @@ defineExpose({ openNote })
   .sky { display: grid; grid-template-columns: minmax(0, 1fr) 1fr; column-gap: 16px; }
   .sky-main { grid-area: 1 / 1 / 3; }
   .day-card { padding-inline: 8px; }
-  .day-head, .outfit-foot { gap: 4px; }
+  .day-head, .outfit-head { gap: 4px; }
   .day-card:not(:has(.many)) .outfit-title { display: block; }
   .day-weather, .temps { font-size: 12px; }
   .temps b { font-size: 18px; }

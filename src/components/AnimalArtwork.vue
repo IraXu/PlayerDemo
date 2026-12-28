@@ -38,7 +38,7 @@
     <path v-if="animal === 'cat'" d="M26 53 17 51M26 57 18 58M74 53 83 51M74 57 82 58" stroke-width="1.1" opacity=".55" />
     <slot name="face-details" />
     </g>
-    <WhiteScarfArtwork v-if="animal === 'cat' && whiteScarf" />
+    <BlueScarfArtwork v-if="animal === 'cat' && blueScarf" />
     <!-- 按参考图绘制：炭灰毛呢、奶白宽边，宽围领压住斜叠的围巾。 -->
     <g v-else-if="animal === 'cat'" stroke="none">
       <defs>
@@ -68,17 +68,17 @@
       <path class="companion-scarf" d="M38 74 36 85 43 83 46 76" :fill="scarfTone" stroke="none" />
       <circle cx="51" cy="75" r="2.8" fill="#D6CBB4" stroke="#A99D87" stroke-width=".8" />
     </g>
-    <g class="animal-paws"><ellipse :cx="whiteScarf ? 30 : 37" cy="89" :rx="whiteScarf ? 7 : 9" ry="4.5" :fill="pawTone" /><ellipse :cx="whiteScarf ? 73 : 63" cy="89" :rx="whiteScarf ? 7 : 9" ry="4.5" :fill="pawTone" />
-    <path :d="whiteScarf ? 'M28 88V90M32 88V90M71 88V90M75 88V90' : 'M35 88V90M39 88V90M61 88V90M65 88V90'" stroke-width=".8" opacity=".5" />
+    <g class="animal-paws"><ellipse :cx="blueScarf ? 30 : 37" cy="89" :rx="blueScarf ? 7 : 9" ry="4.5" :fill="pawTone" /><ellipse :cx="blueScarf ? 73 : 63" cy="89" :rx="blueScarf ? 7 : 9" ry="4.5" :fill="pawTone" />
+    <path :d="blueScarf ? 'M28 88V90M32 88V90M71 88V90M75 88V90' : 'M35 88V90M39 88V90M61 88V90M65 88V90'" stroke-width=".8" opacity=".5" />
     </g>
     <g v-if="speaking" class="companion-waves" fill="none"><path d="M83 39Q90 45 83 51" /><path d="M89 34Q100 45 89 56" /></g>
   </g>
 </template>
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import WhiteScarfArtwork from './WhiteScarfArtwork.vue'
+import BlueScarfArtwork from './BlueScarfArtwork.vue'
 const scarfTextureId = `cat-scarf-wool-${useId()}`
-const props = withDefaults(defineProps<{ animal?: 'cat' | 'bear' | 'fox'; speaking?: boolean; pink?: boolean; tired?: boolean; whiteScarf?: boolean; variant?: 'cream' | 'tabby' }>(), { animal: 'cat', speaking: false, pink: false, tired: false, whiteScarf: false, variant: 'cream' })
+const props = withDefaults(defineProps<{ animal?: 'cat' | 'bear' | 'fox'; speaking?: boolean; pink?: boolean; tired?: boolean; blueScarf?: boolean; variant?: 'cream' | 'tabby' }>(), { animal: 'cat', speaking: false, pink: false, tired: false, blueScarf: false, variant: 'cream' })
 /** 狸花猫：给躲猫猫的猫猫一套不同于其他猫的灰色虎斑、白口鼻和琥珀眼睛 */
 const tabby = computed(() => props.animal === 'cat' && props.variant === 'tabby')
 const coat = computed(() => ({
