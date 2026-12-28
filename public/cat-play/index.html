@@ -16,15 +16,17 @@
 </symbol>
 </svg>
 <header>
+<div class="head-left">
 <h1 aria-label="猫猫光标"><svg class="logo" viewBox="1.57 2.11 61.39 61.39" width="34" height="34" aria-hidden="true"><use href="#cat-logo-mark"/></svg></h1>
+<span class="head-divider" aria-hidden="true"></span>
+<button type="button" id="close" aria-label="不玩了，返回猫咖" title="不玩了，返回猫咖"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 10h-11M9 5.5 4.5 10 9 14.5"/></svg>不玩了</button>
+</div>
 <nav aria-label="页面视图">
 <a href="#play" draggable="false">互动</a>
 <a href="#sheet" draggable="false">动作</a>
-<span class="nav-divider" aria-hidden="true"></span>
-<button type="button" id="close" aria-label="不玩了，返回猫咖" title="返回猫咖"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 10h-11M9 5.5 4.5 10 9 14.5"/></svg>不玩了</button>
 </nav>
 <button type="button" id="sound" aria-pressed="true" aria-label="声音" title="声音"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M3 9.5h3.5L11 5.5v13l-4.5-4H3z"/><path class="w" d="M14.8 9.2a4 4 0 0 1 0 5.6M17.8 6.4a8 8 0 0 1 0 11.2"/><path class="x" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></button>
-<div id="pick"><div id="cats" role="group" aria-label="选择猫咪"></div><div id="soon" role="status"></div></div>
+<div id="pick"><div id="cats" role="group" aria-label="选择角色"></div><div id="soon" role="status"></div></div>
 </header>
 <div id="square" hidden>
 <p id="brand" aria-label="猫猫光标"><svg class="logo" viewBox="1.57 2.11 61.39 61.39" width="34" height="34" aria-hidden="true"><use href="#cat-logo-mark"/></svg></p>
@@ -72,7 +74,8 @@
 <div id="vol" role="slider" tabindex="0" aria-orientation="vertical" aria-label="音量" aria-valuemin="0" aria-valuemax="100"><i></i>
 <svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M3 9.5h3.5L11 5.5v13l-4.5-4H3z"/><path class="w1" d="M14.8 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M17.8 6.4a8 8 0 0 1 0 11.2"/><path class="x" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></div>
 <canvas id="cat" aria-hidden="true"></canvas>
-<script src="app.js"></script>
+<div id="cursor-dot" aria-hidden="true"></div>
+<script type="module" src="app.js"></script>
 <script>
 (() => {
   const notifyClose = () => {
@@ -113,6 +116,38 @@
     if (document.getElementById('cats')?.classList.contains('open')) return
     notifyClose()
   }, true)
+
+  // 小猫光标是 Canvas 画的，原生指针被 cursor:none 隐藏了。
+  // 在指针实际位置补一个很小的圆点，方便看清鼠标落点。
+  const dot = document.getElementById('cursor-dot')
+  if (dot) {
+    let dotVisible = false
+    const moveDot = (event) => {
+      if (event.pointerType !== 'mouse') {
+        hideDot()
+        return
+      }
+      dot.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0) translate(-50%, -50%)`
+      if (!dotVisible) {
+        dotVisible = true
+        dot.classList.add('on')
+      }
+    }
+    const hideDot = () => {
+      dotVisible = false
+      dot.classList.remove('on')
+    }
+    window.addEventListener('pointermove', moveDot, { passive: true })
+    window.addEventListener('pointerdown', moveDot, { passive: true })
+    document.documentElement.addEventListener('pointerleave', hideDot)
+    document.addEventListener('pointerout', (event) => {
+      if (!event.relatedTarget) hideDot()
+    })
+    window.addEventListener('blur', hideDot)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) hideDot()
+    })
+  }
 })()
 </script>
 </body>
