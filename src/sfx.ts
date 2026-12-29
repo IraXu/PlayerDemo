@@ -3,9 +3,11 @@ import meow from './assets/sfx/meow.mp3'
 import softMeow from './assets/sfx/meow-soft.mp3'
 import shortMeow from './assets/sfx/cat-short.mp3'
 import purr from './assets/sfx/purr.mp3'
-import fox from './assets/sfx/fox.mp3'
-import foxAlt from './assets/sfx/fox-alt.mp3'
 import bear from './assets/sfx/bear.mp3'
+
+// 狐狸音效与猫咖共用同一份 public 资源，避免打包出两份完全相同的 mp3。
+const fox = `${import.meta.env.BASE_URL}cat-play/audio/fox1.mp3`
+const foxAlt = `${import.meta.env.BASE_URL}cat-play/audio/fox2.mp3`
 
 type Sound = 'meow' | 'purr' | 'bear' | 'fox' | 'chirp' | 'yowl'
 const clips: Record<Sound, string[]> = {

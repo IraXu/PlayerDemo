@@ -23,6 +23,29 @@ function stage({ width = 1280, height = 800, scale = 1.16, reducedMotion = false
   return { controller, advance }
 }
 
+test('the picker frames both gills of the front-facing stage model in either state', t => {
+  select('wooper')
+  const { drawBadge, badgePadding } = CatRig.ANIMALS.wooper
+  const smiles = []
+  t.mock.method(CatRig, 'draw', (_, pose, options) => {
+    assert.equal(options.coat, 'wooper')
+    assert.equal(pose.root.yaw, 0)
+    const rig = CatRig.solve(pose)
+    for (const ear of [rig.earL, rig.earR]) {
+      const tip = CatRig.project(ear.tip)
+      const x = options.x + tip.x * options.scale
+      const y = options.y + tip.y * options.scale
+      assert.ok(x > -badgePadding && x < 44 + badgePadding && y > 0 && y < 44)
+    }
+    smiles.push(pose.mouth.open)
+  })
+  drawBadge({}, false)
+  drawBadge({}, true)
+  drawBadge({}, false)
+  assert.ok(smiles[1] > smiles[0])
+  assert.equal(smiles[2], smiles[0])
+})
+
 test('every frame in the eight-direction sheet uses the two-legged rig', () => {
   select('wooper')
   for (const name of CatClips.names) {
@@ -79,6 +102,65 @@ test('gaits alternate feet and the jump takes both feet off the floor', () => {
   assert.ok(legs.every(leg => jump[leg].floor.y > 10))
 })
 
+test('a planted foot keeps its ground position and only the run has an airborne phase', () => {
+  select('wooper')
+  const { stride } = CatClips.own.wooper.motion
+  for (const name of ['walk', 'run']) {
+    const clip = CatClips.clips[name]
+    let airborne = false
+    let previous = clip.pose(0)
+    const planted = new Set()
+    for (let i = 1; i <= 120; i++) {
+      const pose = clip.pose(i / 120)
+      if (legs.every(leg => pose[leg].y + pose.root.y > 0)) airborne = true
+      for (const leg of legs) {
+        if (previous[leg].y || pose[leg].y || previous.root.y || pose.root.y) continue
+        const slide = pose[leg].z - previous[leg].z + stride[name] / 120
+        assert.ok(Math.abs(slide) < 1e-6, `${name} ${leg} at step ${i}`)
+        planted.add(leg)
+      }
+      previous = pose
+    }
+    assert.equal(planted.size, 2)
+    assert.equal(airborne, name === 'run')
+  }
+})
+
+test('kicks keep the support foot down and show the impact only after contact', () => {
+  select('wooper')
+  for (const [name, support] of [['pawLeft', 'legFR'], ['pawRight', 'legFL'], ['pawBoth', null]]) {
+    const clip = CatClips.clips[name]
+    for (let i = 0; i < 40; i++) {
+      const p = clip.pose(clip.hit * i / 40)
+      assert.equal(p.fx.impactL, 0)
+      assert.equal(p.fx.impactR, 0)
+      if (support) assert.equal(CatRig.solve(p)[support].floor.y, 0)
+    }
+    const contact = clip.pose(clip.hit)
+    const rig = CatRig.solve(contact)
+    assert.ok(legs.every(leg => rig[leg].floor.y === 0))
+    assert.equal(contact.fx.impactL > 0, support !== 'legFL')
+    assert.equal(contact.fx.impactR > 0, support !== 'legFR')
+    assert.ok(clip.pose(clip.hit + .065).head.y < contact.head.y)
+  }
+})
+
+test('looping clips keep the same joint positions across the seam', () => {
+  select('wooper')
+  for (const name of CatClips.names) {
+    const clip = CatClips.clips[name]
+    if (!clip.loop) continue
+    const joints = t => {
+      const r = CatRig.solve(clip.pose(t, 0))
+      return [r.head, r.chest, r.legFL.toe, r.legFR.toe, r.earL.tip, r.earR.tip, ...r.tail]
+    }
+    const first = joints(0)
+    for (const [i, point] of joints(1).entries()) {
+      for (const axis of ['x', 'y', 'z']) assert.ok(Math.abs(first[i][axis] - point[axis]) < 1e-6, name)
+    }
+  }
+})
+
 test('a click hits once, with the kicking foot or the midpoint of both feet on target', () => {
   const { controller, advance } = stage()
   const hits = []
@@ -107,7 +189,7 @@ test('a click hits once, with the kicking foot or the midpoint of both feet on t
   }
 })
 
-test('fast changes of direction and dragging yarn cannot stretch the legs', () => {
+test('fast changes of direction and dragging the ball cannot stretch the legs', () => {
   const { controller, advance } = stage()
   let carried = false
   for (let i = 0; i < 600; i++) {
@@ -172,12 +254,17 @@ test('resting in any corner keeps the face and gills visible at mobile size', ()
   }
 })
 
-test('switching species clears planted feet and restores the four-legged rig', () => {
+test('switching species restores the right toy and planted feet', () => {
   const { controller, advance } = stage()
   for (const coat of ['black', 'wooper', 'fox', 'wooper', 'orange']) {
     controller.pointerMove(520, 420)
     advance(2)
     select(coat)
+    const { toy } = CatRig.ANIMALS[CatRig.animal]
+    if (coat === 'wooper') {
+      assert.equal(toy.dragLabel, '拖精灵球')
+      assert.equal(typeof toy.draw, 'function')
+    } else assert.equal(toy, undefined)
     const rig = CatRig.solve(advance().pose)
     const expected = coat === 'wooper' ? legs : [...legs, 'legBL', 'legBR']
     assert.deepEqual(Object.keys(controller._.feet).sort(), [...expected].sort())

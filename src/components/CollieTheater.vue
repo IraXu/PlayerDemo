@@ -75,17 +75,20 @@ const handLocal = computed(() => {
   return { x: held.x + (64 - held.x) * release, y: held.y + (88 - held.y) * release }
 })
 const catArm = computed(() => `M64 74Q${handLocal.value.x - 8} ${handLocal.value.y - 2} ${handLocal.value.x} ${handLocal.value.y}`)
-let raf = 0, last = 0, called = false, fed = false
+let raf = 0, last = 0, called = false, fed = false, ended = false
 function tick(now: number) {
-  if (last && !document.hidden) t.value += Math.min(.1, (now - last) / 1000)
+  if (last) t.value += Math.min(.1, (now - last) / 1000)
   last = now
   if (!called && t.value >= .9) { called = true; emit('status', '说话！') }
   if (!fed && t.value >= 4.5) { fed = true; emit('status', '吃吧！') }
-  if (t.value >= COLLIE_DURATION) { emit('finish'); return }
+  if (t.value >= COLLIE_DURATION) { ended = true; emit('finish'); return }
   raf = requestAnimationFrame(tick)
 }
-onMounted(() => { raf = requestAnimationFrame(tick) })
-onBeforeUnmount(() => cancelAnimationFrame(raf))
+function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0 } }
+function start() { if (raf || ended || document.hidden) return; last = 0; raf = requestAnimationFrame(tick) }
+function onVisibility() { if (document.hidden) stop(); else start() }
+onMounted(() => { start(); document.addEventListener('visibilitychange', onVisibility) })
+onBeforeUnmount(() => { stop(); document.removeEventListener('visibilitychange', onVisibility) })
 </script>
 <style scoped>
 .collie-show{position:fixed;inset:0;z-index:1500;pointer-events:none;overflow:hidden}.collie-stage{position:absolute;overflow:visible}.caption text{text-anchor:middle;fill:#8F776A;font:700 15px sans-serif}

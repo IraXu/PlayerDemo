@@ -9,7 +9,7 @@ remain credited here for provenance. No attribution is required by their license
 | meow-soft.mp3 | [CatMeow_Small.wav — ZJ-Davis](https://freesound.org/people/ZJ-Davis/sounds/618900/) | CC0 |
 | cat-short.mp3 | [Cat Meowing — qubodup; original recording by tuberatanka](https://freesound.org/people/qubodup/sounds/813113/) | CC0 |
 | purr.mp3 | [Whiskers' purr — Adam Cuerden](https://commons.wikimedia.org/wiki/File:Whiskers%27_purr.ogg) | Public domain, released by author |
-| fox.mp3, fox-alt.mp3 | [Fox Barking — gadzooks](https://freesound.org/people/gadzooks/sounds/397655/) | CC0 |
+| fox1.mp3, fox2.mp3（位于 `public/cat-play/audio/`，猫咖与主页面共用） | [Fox Barking — gadzooks](https://freesound.org/people/gadzooks/sounds/397655/) | CC0 |
 | bear.mp3 | [Bear Growls — U.S. Fish & Wildlife Service, via OpenGameArt](https://opengameart.org/content/bear-growls) | CC0 |
 
 Edits: excerpts selected; mono conversion; high/low-pass filtering; mild FFT

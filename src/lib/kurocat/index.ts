@@ -26,7 +26,8 @@ export function mountKuroCat(canvas: HTMLCanvasElement): KuroCatHandle {
   const skin = Spec.resolveSkin(siamese.skin)
   Renderer.preloadDecorations?.(skin.decorations || [])
 
-  const res = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)))
+  // 画布本身已经 2x 超采样，3x 屏再放大只会多出 2.25 倍像素而观感差异很小。
+  const res = 2
   canvas.width = 360 * res
   canvas.height = 320 * res
   const ctx = canvas.getContext('2d')
@@ -68,8 +69,15 @@ export function mountKuroCat(canvas: HTMLCanvasElement): KuroCatHandle {
     state[key] = x
   }
 
+  // pointermove 很密集，布局没变时复用同一个 rect，避免每次移动都触发布局查询。
+  let cachedRect: DOMRect | null = null
+  const invalidateRect = () => { cachedRect = null }
+  function canvasRect() {
+    return cachedRect ?? (cachedRect = canvas.getBoundingClientRect())
+  }
+
   function canvasPos(clientX: number, clientY: number) {
-    const rect = canvas.getBoundingClientRect()
+    const rect = canvasRect()
     if (!rect.width || !rect.height) return { x: 180, y: 160 }
     return {
       x: ((clientX - rect.left) / rect.width) * 360,
@@ -78,6 +86,7 @@ export function mountKuroCat(canvas: HTMLCanvasElement): KuroCatHandle {
   }
 
   let running = false
+  let wanted = false
   let raf = 0
   let last = 0
   let nextBlink = 2.4
@@ -86,7 +95,7 @@ export function mountKuroCat(canvas: HTMLCanvasElement): KuroCatHandle {
   function onPointerMove(e: PointerEvent) {
     if (!running || e.pointerType === 'touch') return
     const now = performance.now()
-    const rect = canvas.getBoundingClientRect()
+    const rect = canvasRect()
     if (!rect.width || !rect.height) return
 
     // 头/眼追随鼠标（官网全局鼠标跟踪）
@@ -136,6 +145,7 @@ export function mountKuroCat(canvas: HTMLCanvasElement): KuroCatHandle {
 
   function onPointerDown(e: PointerEvent) {
     if (!running) return
+    invalidateRect()
     const pos = canvasPos(e.clientX, e.clientY)
     const hit = Renderer.hitTestCat(pos, skin, state)
     live.lastActivity = performance.now()
@@ -265,21 +275,40 @@ export function mountKuroCat(canvas: HTMLCanvasElement): KuroCatHandle {
     raf = requestAnimationFrame(frame)
   }
 
-  function resume() {
-    if (running) return
+  function startLoop() {
+    if (running || !wanted || document.hidden) return
     running = true
     last = performance.now()
     live.lastActivity = last
     raf = requestAnimationFrame(frame)
   }
 
-  function pause() {
+  function stopLoop() {
     if (!running) return
     running = false
     cancelAnimationFrame(raf)
   }
 
+  function resume() {
+    invalidateRect()
+    wanted = true
+    startLoop()
+  }
+
+  function pause() {
+    wanted = false
+    stopLoop()
+  }
+
+  function onVisibilityChange() {
+    if (document.hidden) stopLoop()
+    else startLoop()
+  }
+
   window.addEventListener('pointermove', onPointerMove, { passive: true })
+  window.addEventListener('resize', invalidateRect, { passive: true })
+  window.addEventListener('scroll', invalidateRect, { passive: true, capture: true })
+  document.addEventListener('visibilitychange', onVisibilityChange)
   canvas.addEventListener('pointerdown', onPointerDown)
 
   draw()
@@ -290,6 +319,9 @@ export function mountKuroCat(canvas: HTMLCanvasElement): KuroCatHandle {
     destroy() {
       pause()
       window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('resize', invalidateRect)
+      window.removeEventListener('scroll', invalidateRect, { capture: true })
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       canvas.removeEventListener('pointerdown', onPointerDown)
     },
   }

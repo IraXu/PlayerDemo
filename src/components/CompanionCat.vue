@@ -965,11 +965,37 @@ async function loadOwnerMessage() {
   }
 }
 
+function stopPolling() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null }
+}
+function startPolling() {
+  if (pollTimer) return
+  pollTimer = setInterval(() => {
+    if (!document.hidden) void loadOwnerMessage()
+  }, POLL_INTERVAL)
+}
+function stopHeal() {
+  if (healTimer) { clearInterval(healTimer); healTimer = null }
+}
+function startHeal() {
+  if (healTimer) return
+  healTimer = setInterval(() => {
+    if (document.hidden) return
+    clampPosition()
+    rescueIfOffscreen()
+  }, 4000)
+}
+
 function onVisibilityChange() {
   if (document.hidden) {
+    // 后台不再空转轮询和自检定时器，回来时再恢复。
+    stopPolling()
+    stopHeal()
     if (scene.value !== 'none') { resetScene(); mode.value = 'sit'; schedule() }
     return
   }
+  startPolling()
+  startHeal()
   void loadOwnerMessage()
   // 从后台回来时视口可能已经变了，顺手把位置校正一次
   scheduleClampLater()
@@ -1027,10 +1053,12 @@ onMounted(() => {
   syncReadState()
   window.addEventListener('storage', onReadStorage)
   void loadOwnerMessage()
-  pollTimer = setInterval(() => {
-    if (!document.hidden) void loadOwnerMessage()
-  }, POLL_INTERVAL)
   document.addEventListener('visibilitychange', onVisibilityChange)
+  if (!document.hidden) {
+    startPolling()
+    // iOS 的地址栏变化不一定会触发 resize，隔几秒自检一次兜底
+    startHeal()
+  }
 
   window.addEventListener('resize', scheduleClampLater)
   window.addEventListener('orientationchange', scheduleClampLater)
@@ -1038,13 +1066,6 @@ onMounted(() => {
   window.addEventListener('pageshow', scheduleClampLater)
   window.visualViewport?.addEventListener('resize', scheduleClampLater)
   window.visualViewport?.addEventListener('scroll', scheduleClamp)
-
-  // iOS 的地址栏变化不一定会触发 resize，隔几秒自检一次兜底
-  healTimer = setInterval(() => {
-    if (document.hidden) return
-    clampPosition()
-    rescueIfOffscreen()
-  }, 4000)
 })
 
 onBeforeUnmount(() => {
@@ -1054,8 +1075,8 @@ onBeforeUnmount(() => {
   clearSceneTimers()
   cancelLongPress()
   if (inviteTimer) clearTimeout(inviteTimer)
-  if (pollTimer) clearInterval(pollTimer)
-  if (healTimer) clearInterval(healTimer)
+  stopPolling()
+  stopHeal()
   if (clampFrame) cancelAnimationFrame(clampFrame)
   if (clampLaterTimer) clearTimeout(clampLaterTimer)
   if (bubbleClampTimer) clearTimeout(bubbleClampTimer)

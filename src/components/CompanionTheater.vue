@@ -63,17 +63,20 @@ const tearStrength = computed(() => {
 const frame = computed(() => sampleScene(props.scene, elapsed.value, props.target, props.reducedMotion))
 watch(frame, value => emit('anchors', { cat: actorSpeechAnchor(value.cat), fox: actorSpeechAnchor(value.fox) }), { immediate: true })
 const sniffAnchor = computed(() => foxMouth(frame.value.fox))
-let raf = 0, previous = 0, cueIndex = 0
+let raf = 0, previous = 0, cueIndex = 0, ended = false
 function tick(now: number) {
-  if (previous && !document.hidden) elapsed.value += Math.max(0, (now - previous) / 1000)
+  if (previous) elapsed.value += Math.max(0, (now - previous) / 1000)
   previous = now
   const list = cues[props.scene]
   while (cueIndex < list.length && elapsed.value >= list[cueIndex]!.at) emit('cue', list[cueIndex++]!.name)
-  if (elapsed.value >= durations[props.scene]) { emit('finish'); return }
+  if (elapsed.value >= durations[props.scene]) { ended = true; emit('finish'); return }
   raf = requestAnimationFrame(tick)
 }
-onMounted(() => { raf = requestAnimationFrame(tick) })
-onBeforeUnmount(() => cancelAnimationFrame(raf))
+function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0 } }
+function start() { if (raf || ended || document.hidden) return; previous = 0; raf = requestAnimationFrame(tick) }
+function onVisibility() { if (document.hidden) stop(); else start() }
+onMounted(() => { start(); document.addEventListener('visibilitychange', onVisibility) })
+onBeforeUnmount(() => { stop(); document.removeEventListener('visibilitychange', onVisibility) })
 </script>
 <style scoped>
 .companion-theater{position:absolute;left:-12%;bottom:0;width:232%;height:auto;overflow:visible;pointer-events:none}

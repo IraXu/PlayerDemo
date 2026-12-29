@@ -48,7 +48,7 @@
              aria-labelledby="break-title" @toggle="onToggle">
       <div class="cafe-content">
         <div class="scene">
-          <CafeRoom :opened="opened" />
+          <CafeRoom v-if="opened" :opened="opened" />
           <button class="sheet-close" type="button" aria-label="关闭猫咖" autofocus @click="closeMenu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
               <path d="m7 7 10 10M17 7 7 17"/>
@@ -68,9 +68,11 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
 import CafeKeeperArtwork from './CafeKeeperArtwork.vue'
-import CafeRoom from './CafeRoom.vue'
+
+// 猫咖只在第一次打开时下载场景和互动逻辑，首屏只留一个入口按钮。
+const CafeRoom = defineAsyncComponent(() => import('./CafeRoom.vue'))
 import fortuneArt from '../assets/cafe/fortune.svg'
 import weatherArt from '../assets/cafe/weather.svg'
 import treeArt from '../assets/cafe/tree.svg'

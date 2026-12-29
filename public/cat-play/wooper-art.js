@@ -1,10 +1,13 @@
 // Dimensions in CatRig units. +Y is up, +Z is forward. Only the paint
 // pass projects to screen space so every camera sees the same joints.
 const TAU = 2 * Math.PI
-const skull = [29.5, 21.2, 23]
-const ink = '#25364b'
-const blue = '#477e9e'
-const plum = '#854e7a'
+const skull = [28.8, 23.1, 24.2]
+const ink = '#252535'
+const blue = '#354057'
+const plum = '#553854'
+const sole = 5
+const skin = '#9acded'
+const shade = '#72a9d5'
 
 export function solve(p, root, head, H) {
   const { V, add, sub, nrm, cross, lerpV, rot } = H
@@ -12,39 +15,46 @@ export function solve(p, root, head, H) {
   const right = V(1, 0, 0)
   const forward = V(0, 0, 1)
   const yaw = p.root.yaw
-  const glance = -Math.sin(yaw) * Math.max(0, .25 + .32 * Math.cos(yaw))
+  const glance = -Math.sin(yaw) * Math.max(0, .3 + .31 * Math.cos(yaw))
   const headAxis = v => root.vec(rot(head.dir(v), up, glance))
   const headAxes = { x: headAxis(right), y: headAxis(up), z: headAxis(forward) }
   const bodyUp = nrm(sub(p.chest, p.pelvis), up)
   const bodyRight = nrm(cross(bodyUp, forward), right)
-  const bodyAxes = { x: root.vec(bodyRight), y: root.vec(bodyUp), z: root.vec(cross(bodyRight, bodyUp)) }
-  const belly = [15.6, 8.5 + H.len(sub(p.chest, p.pelvis)) * .54, 14]
-  const center = lerpV(p.pelvis, p.chest, .46)
+  const shoulders = rot(bodyRight, bodyUp, .4 * glance)
+  const bodyAxes = { x: root.vec(shoulders), y: root.vec(bodyUp), z: root.vec(cross(shoulders, bodyUp)) }
+  const belly = [14.2, 8.4 + H.len(sub(p.chest, p.pelvis)) * .5, 13.8]
+  const center = lerpV(p.pelvis, p.chest, .47)
 
   // Keep the skull, torso and both soles above the floor even mid-somersault.
   const bottom = (pt, axes, radii) => root.pt(pt).y -
     Math.hypot(axes.x.y * radii[0], axes.y.y * radii[1], axes.z.y * radii[2])
-  const toeCenter = foot => V(foot.x, foot.y + 5.6, foot.z + 3.5)
-  root.lift = Math.max(0, -bottom(p.head, headAxes, skull), -bottom(center, bodyAxes, belly),
-    -root.pt(p.legFL).y, -root.pt(p.legFR).y,
-    5.6 - root.pt(toeCenter(p.legFL)).y, 5.6 - root.pt(toeCenter(p.legFR)).y)
+  const toeCenter = foot => V(foot.x, foot.y + sole + foot.curl * 1.4, foot.z + 3.6)
+  const clearance = Math.min(bottom(p.head, headAxes, skull), bottom(center, bodyAxes, belly),
+    root.pt(p.legFL).y, root.pt(p.legFR).y,
+    root.pt(toeCenter(p.legFL)).y - sole, root.pt(toeCenter(p.legFR)).y - sole)
+  // During a rotation the pivot can lift the whole model off the ground.
+  // Let contact transfer between soles, back and skull, preserving jumps.
+  root.lift = p.root.pivotY > 0 ? p.root.y - clearance : Math.max(0, -clearance)
 
   const skullCenter = root.pt(p.head)
   const hp = (x, y, z) => add(add(add(skullCenter, headAxes.x, x), headAxes.y, y), headAxes.z, z)
   function gill(side, ear) {
     // Settle the far gill behind the skull as the head turns into profile.
-    const fold = H.smooth(-side * headAxes.x.z, .58, .94)
+    const fold = H.smooth(-side * headAxes.x.z, .42, .9)
+    const tilt = .22 + ear.splay
+    const sweep = (.41 + ear.pitch + .46 * H.smooth(side * headAxes.x.z, .55, .93))
+      * H.smooth(headAxes.z.z, -.72, .04)
     const joint = (x, y = 0) => {
-      const length = x - 25
-      const height = 2 + (.075 + ear.splay) * length + y - 7 * fold * H.smooth(length, 2, 9)
-      const bone = hp(side * (x + .07 * y), height,
-        -2 - length * (.53 + ear.pitch))
-      bone.y = Math.max(3.2, bone.y)
+      const length = x - 27
+      const height = -1 + tilt * length + y - 9 * fold * H.smooth(length, 1, 10)
+      const bone = hp(side * (x - tilt * y), height, -1.5 - length * sweep)
+      bone.y = Math.max(2, bone.y)
       return bone
     }
+    const fork = (x, size) => [joint(x + 1.6, -size), joint(x + 1.6, size)]
     return {
-      base: joint(27), tip: joint(50),
-      branches: [[joint(34.5, -11), joint(34.5, 11)], [joint(44, -7.4), joint(44, 7.4)]],
+      base: joint(27), tip: joint(49.6),
+      branches: [fork(33.5, 10.8), fork(41.6, 6.7)],
     }
   }
 
@@ -52,8 +62,8 @@ export function solve(p, root, head, H) {
   const chest = root.pt(p.chest)
   const torso = root.pt(center)
   function leg(side, foot) {
-    const hip = root.pt(V(p.pelvis.x + 8 * side, p.pelvis.y - 3, p.pelvis.z + 2))
-    const paw = root.pt(V(foot.x, foot.y + 5.6, foot.z))
+    const hip = root.pt(V(p.pelvis.x + 7 * side, p.pelvis.y - 6.5, p.pelvis.z + 1))
+    const paw = root.pt(V(foot.x, foot.y + sole, foot.z))
     const knee = add(lerpV(hip, paw, .5), root.dir(forward), 1.5 + foot.curl)
     const toe = root.pt(toeCenter(foot))
     return { parent: pelvis, hip, knee, paw, toe, foot: lerpV(paw, toe, .5), floor: root.pt(foot) }
@@ -61,17 +71,17 @@ export function solve(p, root, head, H) {
 
   const tail = []
   const t = p.tail
-  let point = add(p.pelvis, forward, -6)
+  let point = add(p.pelvis, forward, -7)
   for (let i = 0; i <= 6; i++) {
     const u = i / 6
     if (i) {
       const angle = t.side + t.curlSide * u
       const lift = t.lift + t.curlUp * u
-      const reach = 5.2 * Math.cos(lift)
-      point = add(point, V(reach * Math.sin(angle), 5.2 * Math.sin(lift), -reach * Math.cos(angle)))
+      const reach = 5.5 * Math.cos(lift)
+      point = add(point, V(reach * Math.sin(angle), 5.5 * Math.sin(lift), -reach * Math.cos(angle)))
     }
     const bone = root.pt(point)
-    bone.y = Math.max(bone.y, p.root.y + 6 + u * 5.5)
+    bone.y = Math.max(bone.y, p.root.y + 6 + 6.2 * u)
     tail.push(bone)
   }
   return {
@@ -87,6 +97,72 @@ function oval(x, y, rx, ry, angle = 0) {
   const path = new Path2D()
   path.ellipse(x, y, rx, ry, angle, 0, TAU)
   return path
+}
+
+// Reuse the paths while the toy rolls. The game also loads this module in
+// headless pose tests, where there is no canvas until the first draw.
+function ballPaths() {
+  const wave = new Path2D('M-23 0 C-12 -7 -7 6 2 4 S14 -6 23 -2')
+  const lid = new Path2D(wave)
+  lid.lineTo(24, -24)
+  lid.lineTo(-24, -24)
+  lid.closePath()
+  return {
+    rim: oval(0, 0, 20, 20), lid, wave,
+    drop: new Path2D('M0 -5 C1.2 -2.7 5.3 1 5.3 3.6 A5.3 5.3 0 0 1 -5.3 3.6 C-5.3 1 -1.2 -2.7 0 -5Z'),
+    bubbles: [oval(-13, 6, 1.35, 1.35), oval(-10, 9, .8, .8)],
+    glint: oval(-1.88, 2.1, 1.35, .82, -.92),
+    gleam: new Path2D('M-.8 6.4 Q1.6 7.2 3.1 4.9'),
+    reflection: [oval(-8.6, -11.9, 3.9, 1.72, -.56), oval(-13.1, -8, 1.16, 1.16)],
+  }
+}
+
+let ball
+export function drawWaveBall(ctx, center, radius, roll, sticker) {
+  ball ??= ballPaths()
+  const { rim, lid, wave, drop } = ball
+  function stroke(path, color, width) {
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    ctx.stroke(path)
+  }
+  ctx.save()
+  ctx.translate(center.x, center.y)
+  ctx.scale(radius / 20, radius / 20)
+  ctx.lineCap = ctx.lineJoin = 'round'
+  stroke(rim, sticker, 6.8)
+  ctx.fillStyle = '#fffdf5'
+  ctx.fill(rim)
+  ctx.clip(rim)
+
+  // Rotate the enamel shell and clasp together, keeping the light fixed.
+  ctx.save()
+  ctx.rotate(roll)
+  ctx.fillStyle = '#ef4b48'
+  ctx.fill(lid)
+  stroke(wave, '#233148', 4)
+  stroke(wave, '#3d7ab5', 1.25)
+  ctx.fillStyle = '#70d2f1'
+  for (const bubble of ball.bubbles) ctx.fill(bubble)
+  stroke(drop, '#222e46', 4)
+  stroke(drop, '#ffcb5f', 1.8)
+  ctx.fillStyle = gradient(ctx, -3, 8, '#99f1ff', '#148bdb')
+  ctx.fill(drop)
+  ctx.fillStyle = '#fff'
+  ctx.fill(ball.glint)
+  stroke(ball.gleam, '#def7ff', .85)
+  ctx.restore()
+
+  const gloss = ctx.createRadialGradient(-6, -8, 6, -4, -5, 23)
+  gloss.addColorStop(0, '#ffffff17')
+  gloss.addColorStop(.5, '#ffffff00')
+  gloss.addColorStop(1, '#232d5844')
+  ctx.fillStyle = gloss
+  ctx.fill(rim)
+  ctx.fillStyle = '#fff8ecdc'
+  for (const spot of ball.reflection) ctx.fill(spot)
+  stroke(rim, blue, 1.8)
+  ctx.restore()
 }
 
 // Project an ellipsoid and its surface markings with the same three axes.
@@ -115,27 +191,32 @@ function ellipsoid(H, position, axes, radii) {
   return { ...c, path, surface, width: Math.sqrt(a), height: Math.sqrt(f) }
 }
 
-function tapered(a, bend, b, from, to) {
-  // Looking down the length of a limb can project its knee past the toe.
-  // Keep the projected outline from folding back through its own end cap.
-  const chord = Math.hypot(b.x - a.x, b.y - a.y)
-  if (chord <= to - from) return oval(b.x, b.y, to, to)
-  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
-  const dx = bend.x - mx, dy = bend.y - my
-  const amount = Math.min(1, .2 * chord / (Math.hypot(dx, dy) || 1))
-  const control = { x: mx + dx * amount, y: my + dy * amount }
-  // Match the two end caps to their own tangents, even when the tail curls.
-  const start = Math.atan2(control.y - a.y, control.x - a.x) + Math.PI / 2
-  const end = Math.atan2(b.y - control.y, b.x - control.x) + Math.PI / 2
-  const ax = Math.cos(start) * from, ay = Math.sin(start) * from
-  const bx = Math.cos(end) * to, by = Math.sin(end) * to
-  const c1x = (a.x + 2 * control.x) / 3, c1y = (a.y + 2 * control.y) / 3
-  const c2x = (b.x + 2 * control.x) / 3, c2y = (b.y + 2 * control.y) / 3
+// Connect two round caps by their common tangents. When seen end-on the
+// smaller cap disappears inside the larger one, leaving a single round tip.
+function limb(a, b, from, to, taper = 0, mid) {
+  const dx = b.x - a.x, dy = b.y - a.y
+  const length = Math.hypot(dx, dy)
+  if (length <= to - from) return oval(b.x, b.y, to, to)
+  const angle = Math.atan2(dy, dx)
+  const spread = Math.acos((from - to) / length)
+  const ease = Math.min(1, (length - (to - from)) / 16)
+  const bend = mid ? ((mid.y - a.y) * dx - (mid.x - a.x) * dy) / length : 0
+  const tilt = Math.atan2(2.7 * Math.max(-5, Math.min(5, bend)) * ease, length)
+  const pinch = Math.atan2(2 * taper * ease, length)
+  const start = angle + tilt, end = angle - tilt
   const path = new Path2D()
-  path.arc(a.x, a.y, from, start, start + Math.PI)
-  path.bezierCurveTo(c1x - ax, c1y - ay, c2x - bx, c2y - by, b.x - bx, b.y - by)
-  path.arc(b.x, b.y, to, end - Math.PI, end)
-  path.bezierCurveTo(c2x + bx, c2y + by, c1x + ax, c1y + ay, a.x + ax, a.y + ay)
+  // The handles are tangent to the round caps even when the spine curves.
+  function edge(p, q, r, s, u, v) {
+    const ax = p.x + Math.cos(u) * r, ay = p.y + Math.sin(u) * r
+    const bx = q.x + Math.cos(v) * s, by = q.y + Math.sin(v) * s
+    const handle = Math.hypot(bx - ax, by - ay) / 3
+    path.bezierCurveTo(ax - handle * Math.sin(u), ay + handle * Math.cos(u),
+      bx + handle * Math.sin(v), by - handle * Math.cos(v), bx, by)
+  }
+  path.arc(a.x, a.y, from, start + spread + pinch, start - spread - pinch + TAU)
+  edge(a, b, from, to, start - spread - pinch, end - spread + pinch)
+  path.arc(b.x, b.y, to, end - spread + pinch, end + spread - pinch)
+  edge(b, a, to, from, end + spread - pinch, start + spread + pinch)
   path.closePath()
   return path
 }
@@ -145,6 +226,15 @@ function gradient(ctx, top, bottom, light, dark) {
   fill.addColorStop(0, light)
   fill.addColorStop(1, dark)
   return fill
+}
+
+// Keep a continuous outer contour. The line where a foot or tail meets
+// the body fades towards its joint, so a change of depth cannot pop a cap.
+function jointLine(ctx, origin, end, crease) {
+  const line = ctx.createLinearGradient(origin.x, origin.y, end.x, end.y)
+  line.addColorStop(.12, `rgba(53,64,87,${crease})`)
+  line.addColorStop(.96, blue)
+  return line
 }
 
 function curve(ctx, samples, color, width) {
@@ -168,9 +258,9 @@ function paintBelly(ctx, body) {
     const band = []
     for (let j = -10; j <= 10; j++) {
       const u = j / 10
-      band.push(body.surface(u * (.43 + .085 * i), .34 - .294 * i + .082 * u * u))
+      band.push(body.surface(u * (.44 + .095 * i), .35 - .285 * i + .045 * u * u))
     }
-    curve(ctx, band, '#2c527e', 2.65)
+    curve(ctx, band, '#334573', 2.35 + .18 * i)
   }
 }
 
@@ -178,17 +268,17 @@ function paintFace(ctx, head, pose, H) {
   const { open, happy, dizzy, phase, lookX, lookY } = pose.eyes
   const mouth = H.clamp(pose.mouth.open, 0, 1)
   for (const side of [-1, 1]) {
-    const az = side * .675 + lookX * .045
-    const el = .16 + lookY * .055
+    const az = side * .577 + lookX * .045
+    const el = .236 + lookY * .055
     const eye = head.surface(az, el)
-    if (eye.facing < .015) continue
+    if (eye.facing <= .1) continue
     const horiz = head.surface(az + .01, el)
     const angle = Math.atan2(horiz.y - eye.y, horiz.x - eye.x)
-    const width = H.smooth(eye.facing, .01, .52)
+    const width = H.smooth(eye.facing, .1, .55)
     ctx.save()
     ctx.translate(eye.x, eye.y)
     ctx.rotate(angle)
-    ctx.scale(.28 + .72 * width, 1)
+    ctx.scale(.24 + .76 * width, .67 + .33 * width)
     ctx.fillStyle = ctx.strokeStyle = ink
     if (dizzy > .5) {
       ctx.beginPath()
@@ -205,47 +295,45 @@ function paintFace(ctx, head, pose, H) {
       ctx.lineWidth = 1.85
       ctx.stroke()
     } else {
-      ctx.fill(oval(0, 0, 2.5, 2.6 * open))
-      if (open > .7) {
+      ctx.fill(oval(0, 0, 2.4, 2.5 * open))
+      if (open > .65) {
         ctx.fillStyle = '#fff'
-        ctx.fill(oval(-.78, -1, .72, .72))
+        ctx.fill(oval(-.77, -.95, .53, .53))
       }
     }
     ctx.restore()
-    const cheek = head.surface(az * 1.035, el - .25)
-    if (cheek.facing > .08) {
-      ctx.fillStyle = happy > .45 ? '#ef9bb0' : '#f1b4c3'
-      ctx.fill(oval(cheek.x, cheek.y, 3.4 * width, 1.35, angle))
-    }
   }
 
-  const smile = [], lip = []
-  for (let i = -14; i <= 14; i++) {
-    const u = i / 14
+  const smile = [], lip = [], tongue = []
+  for (let i = -18; i <= 18; i++) {
+    const u = i / 18
     const edge = 1 - u * u
-    const az = u * (.412 + .05 * mouth)
-    const top = -.046 - (.134 - .11 * mouth) * edge
+    const az = u * (.438 + .036 * mouth)
+    const top = -.009 - (.125 - .086 * mouth) * edge
+    const depth = .53 * mouth * Math.pow(edge, .65)
     smile.push(head.surface(az, top))
-    lip.push(head.surface(az, top - .55 * mouth * Math.pow(edge, .7)))
+    lip.push(head.surface(az, top - depth))
+    tongue.push(head.surface(az, top - depth * (.38 + .7 * u * u)))
   }
-  if (mouth > .02) {
-    const visible = [...smile, ...lip.reverse()].filter(pt => pt.facing > 0)
-    ctx.beginPath()
-    for (const pt of visible) ctx.lineTo(pt.x, pt.y)
-    ctx.closePath()
-    ctx.fillStyle = '#903f5b'
-    ctx.fill()
-    ctx.lineWidth = 1.35
-    ctx.strokeStyle = ink
-    ctx.stroke()
+  if (mouth > .06) {
+    const region = points => {
+      ctx.beginPath()
+      for (const pt of points) if (pt.facing > 0) ctx.lineTo(pt.x, pt.y)
+      ctx.closePath()
+    }
     ctx.save()
+    lip.reverse()
+    region(smile.concat(lip))
+    ctx.fillStyle = '#874057'
+    ctx.fill()
     ctx.clip()
-    const tongue = head.surface(0, -.55)
-    ctx.fillStyle = '#f88e9a'
-    ctx.fill(oval(tongue.x, tongue.y, 8, 5))
+    region(tongue.concat(lip))
+    ctx.fillStyle = '#ef8b98'
+    ctx.fill()
     ctx.restore()
+    curve(ctx, lip, ink, 1.35)
   }
-  curve(ctx, smile, ink, 1.85)
+  curve(ctx, smile, ink, 1.42)
 }
 
 function shadow(ctx, x, y, width, height, opacity) {
@@ -267,6 +355,10 @@ export function draw(ctx, rig, pose, H, options) {
   const tail = rig.tail.map(project)
   const tip = tail.at(-1)
   const parts = []
+  const shoulder = project(rig.chest)
+  const hipCenter = project(H.lerpV(rig.pelvis, rig.chest, .26))
+  const torsoFill = gradient(ctx, body.y - 5, body.y + 9, shade, skin)
+  const crease = .4 * (1 - Math.cos(pose.root.pitch))
   ctx.lineCap = ctx.lineJoin = 'round'
 
   if (options.shadow !== false) {
@@ -276,53 +368,57 @@ export function draw(ctx, rig, pose, H, options) {
     shadow(ctx, tip.x, rig.tail.at(-1).z * H.SE, 17, 6, .14 * alpha)
   }
 
-  // Use the middle joint as a point *on* the curve, not its control handle.
-  const bend = {
-    x: 2 * tail[3].x - (tail[0].x + tip.x) / 2,
-    y: 2 * tail[3].y - (tail[0].y + tip.y) / 2,
-  }
+  // The paddle widens behind the hips. Keep its root under the torso in
+  // front views and let the tip overlap the rump when seen from behind.
   parts.push({
     depth: tail[3].depth - 3,
-    path: tapered(tail[0], bend, tip, 6, 11.7),
-    fill: gradient(ctx, tip.y - 10, tip.y + 10, '#88cee6', '#59a7cc'),
-    line: blue,
+    path: limb(tail[0], tip, 7.1, 12.2, -1.7, tail[3]),
+    fill: gradient(ctx, tip.y, tip.y + 17, skin, shade),
+    line: jointLine(ctx, tail[0], tip, .19 + crease),
   })
   for (const leg of [rig.legFL, rig.legFR]) {
-    const hip = project(leg.hip), knee = project(leg.knee), toe = project(leg.toe)
+    const hip = project(leg.hip), toe = project(leg.toe)
+    if (options.shadow !== false && leg.floor.y < 6) {
+      shadow(ctx, toe.x, leg.toe.z * H.SE, 10, 4, .28 * (1 - leg.floor.y / 6))
+    }
+    const depth = (hip.depth + toe.depth) / 2 - 3
     parts.push({
-      depth: (hip.depth + toe.depth) / 2 - 5,
-      path: tapered(hip, knee, toe, 5.25, 5.6),
-      fill: gradient(ctx, hip.y, toe.y + 5, '#61adcf', '#8bcfe5'),
-      line: blue,
+      depth,
+      path: limb(hip, toe, 5, 5.5),
+      fill: torsoFill,
+      line: jointLine(ctx, hip, toe, crease),
     })
   }
   parts.push({
-    ...body,
-    fill: gradient(ctx, body.y - 4, body.y + body.height, '#6fb9da', '#a4dff0'),
-    line: blue,
+    depth: body.depth,
+    path: limb(shoulder, hipCenter, 10.6, 14.5, -1.5),
+    fill: torsoFill,
+    line: 'rgba(53,64,87,.6)',
     paint: () => paintBelly(ctx, body),
   })
+  const limbs = parts.slice()
+
+  const overlap = .42 * (rig.head.y - rig.spine.y)
   for (const ear of [rig.earL, rig.earR]) {
     const end = project(ear.tip), start = project(ear.base)
-    const path = new Path2D()
-    for (const [a, b] of [[start, end], ...ear.branches.map(pair => pair.map(project))]) {
-      path.moveTo(a.x, a.y)
-      path.lineTo(b.x, b.y)
+    const pieces = [limb(end, start, 1.3, 2.4)]
+    for (const [i, branch] of ear.branches.entries()) {
+      const split = H.lerpV(ear.base, ear.tip, i ? .65 : .29)
+      for (const point of branch) pieces.push(limb(project(point), project(split), 1.38, 2.1))
     }
-    parts.push({ depth: start.depth, path, strokeWidth: 4.15, fill: '#dc95bc', line: plum })
+    // Outline the whole gill, then fill its branches together to hide seams.
+    parts.push({ depth: start.depth + overlap, pieces, fill: '#d193ba', line: plum })
   }
   parts.push({
-    ...head,
-    fill: gradient(ctx, head.y - head.height, head.y + head.height, '#a2dff0', '#77c2e3'),
+    depth: head.depth + overlap, path: head.path,
+    fill: skin,
     line: blue,
     paint() {
-      ctx.fillStyle = '#529bc053'
+      ctx.fillStyle = shade
       ctx.beginPath()
-      ctx.ellipse(head.x, head.y - 4, head.width + 1, head.height, 0, 0, TAU)
-      ctx.rect(head.x - 34, head.y - 34, 68, 68)
+      ctx.ellipse(head.x - 2, head.y - 3.6, head.width + 2.2, head.height, 0, 0, TAU)
+      ctx.rect(head.x - 38, head.y - 38, 76, 76)
       ctx.fill('evenodd')
-      ctx.fillStyle = '#ffffff8c'
-      ctx.fill(oval(head.x - head.width * .43, head.y - head.height * .7, 4.5, 1.6, -.38))
       paintFace(ctx, head, pose, H)
     },
   })
@@ -332,23 +428,18 @@ export function draw(ctx, rig, pose, H, options) {
   parts.sort((a, b) => a.depth - b.depth)
   if (options.outline !== false) {
     ctx.strokeStyle = H.COL.sticker
-    for (const part of parts) {
-      ctx.lineWidth = (part.strokeWidth || 0) + 6.6
-      ctx.stroke(part.path)
-    }
+    ctx.lineWidth = 6.6
+    for (const part of parts) for (const path of part.pieces || [part.path]) ctx.stroke(path)
   }
+  ctx.strokeStyle = blue
+  ctx.lineWidth = 2.1
+  for (const part of limbs) ctx.stroke(part.path)
   for (const part of parts) {
-    ctx.lineWidth = (part.strokeWidth || 0) + 1.9
+    const paths = part.pieces || [part.path]
     ctx.strokeStyle = part.line
-    ctx.stroke(part.path)
-    if (part.strokeWidth) {
-      ctx.lineWidth = part.strokeWidth
-      ctx.strokeStyle = part.fill
-      ctx.stroke(part.path)
-    } else {
-      ctx.fillStyle = part.fill
-      ctx.fill(part.path)
-    }
+    for (const path of paths) ctx.stroke(path)
+    ctx.fillStyle = part.fill
+    for (const path of paths) ctx.fill(path)
     if (part.paint) {
       ctx.save()
       ctx.clip(part.path)
