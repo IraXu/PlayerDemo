@@ -79,10 +79,10 @@
     </main>
     <footer class="site-footer"><span>十七的逗猫室</span><span>GOOD COMPANY, EVERY DAY.</span><span>慢一点，也没关系。</span></footer>
 
-    <DailyFortune v-if="fortuneMounted" ref="fortuneRef" />
-    <WeatherNote v-if="weatherMounted" ref="weatherRef" />
+    <DailyFortune ref="fortuneRef" />
+    <WeatherNote ref="weatherRef" />
 
-    <TreeHollow v-if="treeMounted" ref="treeRef" @toast="showToast" />
+    <TreeHollow ref="treeRef" @toast="showToast" />
 
     <transition name="fade">
       <div v-if="toast" class="toast" role="status" aria-live="polite">{{ toast }}</div>
@@ -101,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   PlayIcon,
   PawPrintIcon,
@@ -119,31 +119,23 @@ import {
 import eggPhoto from './assets/easter-egg.webp'
 import { loadPlayerSdk, bridgeManagedMse, failManagedMseBridge, isManagedMseBridged } from './playerSdk'
 import { copy, isBear } from './theme'
+import CatKeepsake from './components/CatKeepsake.vue'
+import PlayerControls from './components/PlayerControls.vue'
 import BreakMenu from './components/BreakMenu.vue'
 import CatPlayOverlay from './components/CatPlayOverlay.vue'
 import QuietWindow from './components/QuietWindow.vue'
 import TeaseEffects from './components/TeaseEffects.vue'
 import AnimalArtwork from './components/AnimalArtwork.vue'
+import CompanionCat from './components/CompanionCat.vue'
+import SnowScene from './components/SnowScene.vue'
 import CompanionSettings from './components/CompanionSettings.vue'
+import DogIntruder from './components/DogIntruder.vue'
 import { theaterEnabled } from './companion/settings'
 import { snowEnabled } from './companion/holiday'
-
-// 非首屏/条件渲染的组件按需加载，避免把整站交互逻辑和样式一次性塞进首屏包。
-const CatKeepsake = defineAsyncComponent(() => import('./components/CatKeepsake.vue'))
-const PlayerControls = defineAsyncComponent(() => import('./components/PlayerControls.vue'))
-const CompanionCat = defineAsyncComponent(() => import('./components/CompanionCat.vue'))
-const SnowScene = defineAsyncComponent(() => import('./components/SnowScene.vue'))
-const DogIntruder = defineAsyncComponent(() => import('./components/DogIntruder.vue'))
-const DailyFortune = defineAsyncComponent(() => import('./components/DailyFortune.vue'))
-const TreeHollow = defineAsyncComponent(() => import('./components/TreeHollow.vue'))
-const WeatherNote = defineAsyncComponent(() => import('./components/WeatherNote.vue'))
-
-type CompanionHandle = {
-  visitSnowman: (target: HTMLElement) => void
-  dispatch: () => DOMRect | undefined
-  returnHome: () => void
-}
-const companionRef = ref<CompanionHandle | null>(null)
+const companionRef = ref<InstanceType<typeof CompanionCat> | null>(null)
+import DailyFortune from './components/DailyFortune.vue'
+import TreeHollow from './components/TreeHollow.vue'
+import WeatherNote from './components/WeatherNote.vue'
 
 const did = '1200010180ee9bea'
 
@@ -193,10 +185,6 @@ const catPlayOpen = ref(false)
 const fortuneRef = ref<{ openNote: () => void } | null>(null)
 const weatherRef = ref<{ openNote: () => void } | null>(null)
 const treeRef = ref<{ openHollow: () => void } | null>(null)
-// 菜单弹层第一次打开时才挂载（并按需下载对应 chunk）
-const fortuneMounted = ref(false)
-const weatherMounted = ref(false)
-const treeMounted = ref(false)
 // 触屏设备不展示悬浮提示，避免提示浮层干扰点击
 const touchMode = ref(false)
 // 彩蛋
@@ -1333,28 +1321,15 @@ function onBreakAction(action: 'fortune' | 'weather' | 'tree' | 'play') {
   else if (action === 'play') catPlayOpen.value = true
   else openTreeFromMenu()
 }
-/** 异步组件首次挂载要等 chunk 下载完，等模板 ref 就绪后再调用它的打开方法 */
-async function waitForRef<T>(source: { value: T | null }, tries = 240) {
-  for (let i = 0; i < tries && !source.value; i++) {
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-  }
-}
-
-async function openFortuneFromMenu() {
-  fortuneMounted.value = true
-  await waitForRef(fortuneRef)
+function openFortuneFromMenu() {
   fortuneRef.value?.openNote()
 }
 
-async function openWeatherFromMenu() {
-  weatherMounted.value = true
-  await waitForRef(weatherRef)
+function openWeatherFromMenu() {
   weatherRef.value?.openNote()
 }
 
-async function openTreeFromMenu() {
-  treeMounted.value = true
-  await waitForRef(treeRef)
+function openTreeFromMenu() {
   treeRef.value?.openHollow()
 }
 

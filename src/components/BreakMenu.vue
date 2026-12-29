@@ -2,7 +2,8 @@
   <aside id="breaks" class="break-menu" :hidden="immersive" aria-label="猫咖">
     <button ref="trigger" class="break-trigger" type="button" title="猫咖 · 来坐一会儿"
             aria-label="猫咖 · 来坐一会儿" aria-haspopup="dialog" :aria-expanded="opened"
-            aria-controls="break-sheet" popovertarget="break-sheet">
+            aria-controls="break-sheet" popovertarget="break-sheet"
+            @pointerenter="preloadKuroCat" @focus="preloadKuroCat" @pointerdown.passive="preloadKuroCat">
       <svg class="shopfront" viewBox="0 0 104 94" aria-hidden="true">
         <defs>
           <clipPath id="cafe-window"><path d="M10 83V49a42 42 0 0 1 84 0v34Z"/></clipPath>
@@ -48,7 +49,7 @@
              aria-labelledby="break-title" @toggle="onToggle">
       <div class="cafe-content">
         <div class="scene">
-          <CafeRoom v-if="opened" :opened="opened" />
+          <CafeRoom :opened="opened" />
           <button class="sheet-close" type="button" aria-label="关闭猫咖" autofocus @click="closeMenu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
               <path d="m7 7 10 10M17 7 7 17"/>
@@ -57,7 +58,8 @@
         </div>
         <div class="hotspots" role="group" aria-label="猫咖功能">
           <button v-for="item in activities" :key="item.action" type="button" class="hotspot"
-                  :title="item.title" @click="choose(item.action)">
+                  :title="item.title" @click="choose(item.action)"
+                  @pointerenter="warmPlay(item)" @focus="warmPlay(item)" @pointerdown.passive="warmPlay(item)">
             <img class="hs-art" :src="item.art" alt="" draggable="false" />
             <span>{{ item.label }}</span>
           </button>
@@ -68,11 +70,9 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import CafeKeeperArtwork from './CafeKeeperArtwork.vue'
-
-// 猫咖只在第一次打开时下载场景和互动逻辑，首屏只留一个入口按钮。
-const CafeRoom = defineAsyncComponent(() => import('./CafeRoom.vue'))
+import CafeRoom from './CafeRoom.vue'
 import fortuneArt from '../assets/cafe/fortune.svg'
 import weatherArt from '../assets/cafe/weather.svg'
 import treeArt from '../assets/cafe/tree.svg'
@@ -103,6 +103,31 @@ function choose(action: BreakAction) {
   closeMenu()
   emit('action', action)
 }
+
+// 用户靠近猫咖入口时提前加载互动渲染器，进店时不用再等大块脚本下载和求值。
+let kuroCatWarmed = false
+function preloadKuroCat() {
+  if (kuroCatWarmed) return
+  kuroCatWarmed = true
+  void import('../lib/kurocat').catch(() => { kuroCatWarmed = false })
+}
+// 只把和猫玩页面所需的静态文件放进缓存，不解析也不执行；真正打开时 iframe 直接命中缓存。
+let catPlayWarmed = false
+function preloadCatPlay() {
+  if (catPlayWarmed) return
+  catPlayWarmed = true
+  const base = import.meta.env.BASE_URL
+  const files = ['cat-play/index.html', 'cat-play/style.css', 'cat-play/app.js', 'cat-play/wooper.js', 'cat-play/wooper-art.js']
+  for (const file of files) {
+    void fetch(`${base}${file}`)
+      .then(response => response.arrayBuffer())
+      .catch(() => { catPlayWarmed = false })
+  }
+}
+function warmPlay(item: (typeof activities)[number]) {
+  if (item.action === 'play') preloadCatPlay()
+}
+watch(opened, open => { if (open) preloadCatPlay() })
 watch(() => props.immersive, immersive => { if (immersive) closeMenu() })
 onBeforeUnmount(closeMenu)
 </script>
