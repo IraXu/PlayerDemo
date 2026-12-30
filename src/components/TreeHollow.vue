@@ -2,7 +2,7 @@
   <Modal
     v-model:open="open"
     :variant="legacy ? 'winter' : 'room'"
-    :title="legacy ? (treeSent ? '树洞收到了' : '暖冬树洞') : '悄悄树洞'"
+    :title="legacy ? (treeSent ? '留言已提交' : '暖冬树洞') : '悄悄树洞'"
     :width="520"
     :show-footer="false"
   >
@@ -45,7 +45,7 @@
                 <path d="M16.4 3.6C10 3.6 5.2 6.8 4.5 12.2c-.2 1.4.2 2.7 1.1 3.6 3.8.2 7.4-1.3 9.4-4.4 1.1-1.7 1.5-4.7 1.4-7.8Z" />
                 <path d="M4.4 16.2c2.7-3.8 5.8-6.3 9.7-8.1" />
               </svg>
-              投递至企业微信
+              可附一张图片
             </li>
             <li>
               <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -55,12 +55,15 @@
               文字草稿自动存好
             </li>
           </ul>
-          <p v-else class="delivery-note">文字草稿保存在本机。投递后，留言、所选图片和设备、网络信息会发送到企业微信，请勿填写敏感信息。</p>
+          <div v-else class="letter-intro">
+            <label for="office-letter">慢慢说，{{ isBear ? '小熊' : '猫猫' }}在听。</label>
+            <HollowCat />
+          </div>
 
-          <div class="hollow-label">
+          <div v-if="legacy" class="hollow-label">
             <label for="office-letter">想对树洞说的话</label>
             <span class="draft-state" aria-live="polite">
-              <svg viewBox="0 0 16 16" aria-hidden="true">
+              <svg v-if="draftNotice !== '无法暂存草稿'" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="m3.2 8.4 3 3 6.4-7" />
               </svg>
               {{ draftNotice }}
@@ -75,9 +78,9 @@
               :disabled="treeSending"
               :maxlength="MAX_LENGTH"
               rows="5"
-              placeholder="树洞，我想说…"
+              :placeholder="legacy ? '树洞，我想说…' : '今天，有什么想说的？'"
               aria-label="树洞留言"
-              :aria-describedby="helperId"
+              :aria-describedby="`${helperId} ${helperId}-note`"
             ></textarea>
 
             <div class="paper-tools">
@@ -99,13 +102,14 @@
                 <SpinnerIcon v-if="treeImageLoading" class="spin" :size="16" />
                 <ImageIcon v-else :size="16" />
                 <span>{{ treeImageLoading ? '图片处理中…' : '添加图片' }}</span>
-                <em v-if="!treeImageLoading">可选</em>
+                <em v-if="legacy && !treeImageLoading">可选</em>
               </button>
               <span v-else class="image-ready">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.2 8.4 3 3 6.4-7" /></svg>
                 已添加 1 张图片
               </span>
 
+              <span v-if="!legacy" class="draft-status" role="status">{{ draftNotice }}</span>
               <span class="char-count" :class="{ 'near-limit': treeMessage.length >= 450 }">
                 {{ treeMessage.length }}<i>/{{ MAX_LENGTH }}</i>
               </span>
@@ -125,7 +129,7 @@
               </svg>
               <span>{{ helperError }}</span>
             </template>
-            <template v-else-if="treeMessage.trim()">
+            <template v-else-if="legacy && treeMessage.trim()">
               <span class="helper-calm">
                 <svg viewBox="0 0 20 20" aria-hidden="true">
                   <path d="M10 17c0-5.5 2.4-9.2 7-11-.2 6-2.6 9.8-7 11Zm0 0c0-3.6-1.6-6-5-7.2.1 4 1.8 6.4 5 7.2Z" />
@@ -153,11 +157,12 @@
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg>
             </button>
           </div>
+          <p :id="`${helperId}-note`" class="delivery-note">投递时会发送留言、所选图片及设备和网络信息（含 IP 地址）。请勿填写敏感信息。</p>
         </div>
 
         <footer class="hollow-footer">
           <button class="hollow-btn ghost" type="button" :disabled="treeSending" @click="open = false">
-            {{ treeMessage.trim() ? '暂存草稿' : '先合上' }}
+            {{ legacy && treeMessage.trim() ? '暂存草稿' : '先合上' }}
           </button>
           <button
             class="hollow-btn primary"
@@ -167,11 +172,11 @@
             @click="submitTreeHole"
           >
             <SpinnerIcon v-if="treeSending" class="spin" :size="16" />
-            <svg v-else class="send-leaf" viewBox="0 0 20 20" aria-hidden="true">
+            <svg v-else-if="legacy" class="send-leaf" viewBox="0 0 20 20" aria-hidden="true">
               <path d="M16.4 3.6C10 3.6 5.2 6.8 4.5 12.2c-.2 1.4.2 2.7 1.1 3.6 3.8.2 7.4-1.3 9.4-4.4 1.1-1.7 1.5-4.7 1.4-7.8Z" />
               <path d="M4.4 16.2c2.7-3.8 5.8-6.3 9.7-8.1" />
             </svg>
-            <span>{{ treeSending ? '正在投递…' : '悄悄放进树洞' }}</span>
+            <span>{{ treeSending ? '正在投递…' : legacy ? '悄悄放进树洞' : '悄悄投递' }}</span>
             <svg v-if="!treeSending" class="send-arrow" viewBox="0 0 20 20" aria-hidden="true">
               <path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" />
             </svg>
@@ -180,17 +185,17 @@
       </template>
 
       <section v-else ref="successRef" class="hollow-success" tabindex="-1" aria-live="polite">
-        <div class="success-badge" aria-hidden="true">
+        <HollowCat v-if="!legacy" class="sent-cat" />
+        <div v-else class="success-badge" aria-hidden="true">
           <svg viewBox="0 0 32 32">
             <rect x="6" y="9" width="20" height="15" rx="3" />
             <path d="m7.5 11 8.5 7 8.5-7" />
             <path class="badge-heart" d="M16 21.6c-3.4-2.2-4.7-4.3-3.1-5.7 1.1-.8 2.4-.3 3.1.8.8-1.1 2-1.6 3.1-.8 1.6 1.4.3 3.5-3.1 5.7Z" />
           </svg>
         </div>
-        <span class="success-kicker">A LITTLE HOLLOW FOR YOUR THOUGHTS</span>
-        <h3>{{ legacy ? '这段话，树洞收好了。' : '已提交投递请求。' }}</h3>
-        <p v-if="legacy">它已经悄悄落进树洞里，不必再反复惦记。谢谢你愿意把心事留在这里。</p>
-        <p v-else>浏览器无法确认企业微信是否收到，请勿重复提交。</p>
+        <span v-if="legacy" class="success-kicker">A LITTLE HOLLOW FOR YOUR THOUGHTS</span>
+        <h3>留言已提交</h3>
+        <p>谢谢你愿意说出来。<br />暂时无法确认是否送达，请勿重复投递。</p>
         <div v-if="legacy" class="success-wish">
           <i></i>
           <span>树洞会替你收好。今晚，好好休息。</span>
@@ -208,6 +213,7 @@
 </template>
 
 <script setup lang="ts">
+import HollowCat from '../room/HollowCat.vue'
 import { legacy } from '../room/layout'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { Modal } from '../ui'
@@ -238,7 +244,7 @@ const treeImageLoading = ref(false)
 const treeImageError = ref('')
 const treeFileRef = ref<HTMLInputElement | null>(null)
 const treeError = ref('')
-const draftNotice = ref('文字草稿自动留在这台设备')
+const draftNotice = ref('')
 const successRef = ref<HTMLElement | null>(null)
 let loadingDraft = false
 
@@ -271,9 +277,9 @@ watch(
     if (!treeSent.value) treeError.value = ''
     if (loadingDraft) return
     if (persistDraft(value)) {
-      draftNotice.value = value ? '草稿已自动存好' : '文字草稿自动留在这台设备'
+      draftNotice.value = value ? '文字已存本机' : '文字暂存本机'
     } else {
-      draftNotice.value = '这次无法自动存草稿，关掉前留意一下'
+      draftNotice.value = '无法暂存草稿'
     }
   },
   { flush: 'sync' },
@@ -293,8 +299,8 @@ function openHollow() {
   }
   loadingDraft = false
   draftNotice.value = !storageOk
-    ? '这次无法自动存草稿，关掉前留意一下'
-    : treeMessage.value ? '上次的草稿已为你放好' : '文字草稿自动留在这台设备'
+    ? '无法暂存草稿'
+    : treeMessage.value ? '已恢复本机草稿' : '文字暂存本机'
   open.value = true
   if (legacy.value) void loadNetworkInfo()
 }
@@ -393,7 +399,7 @@ async function submitTreeHole() {
       clearDraft()
       removeTreeImage()
       open.value = false
-      emit('toast', '留言已经送达，但图片没发出去，可以再单独发一次')
+      emit('toast', '文字已提交，图片未能发出。')
     } else {
       treeError.value = '树洞暂时堵住了，稍后再试试吧，文字草稿还在。'
     }
@@ -424,6 +430,12 @@ defineExpose({ openHollow })
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
+.delivery-note {
+  color: var(--h-muted);
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 6px 0 0;
+}
 .hollow-hero {
   position: relative;
   height: 172px;
@@ -1133,5 +1145,119 @@ defineExpose({ openHollow })
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* 海边版的树洞用同一张信纸承载正文、附件工具和草稿状态。 */
+.ui-modal-room .hollow-shell {
+  --h-paper: var(--paper);
+  --h-ink: var(--ink);
+  --h-muted: #536b82;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  border-radius: 0;
+}
+.ui-modal-room .hollow-body { padding: 0 }
+.letter-intro {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  align-items: center;
+  margin: -12px 8px -3px 1px;
+  color: var(--blue);
+  font-size: clamp(15px,4vw,18px);
+  font-weight: 650;
+}
+.letter-intro svg { width: clamp(92px,28vw,122px); flex: none }
+.ui-modal-room .letter-paper {
+  background: white;
+  border: 1px solid #c6ddea;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px #12355606;
+}
+.ui-modal-room .letter-paper:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #0071b913;
+}
+.ui-modal-room .hollow-input {
+  color: var(--ink) !important;
+  font-size: 16px !important;
+  background-image: repeating-linear-gradient(transparent 0 30px, #dfedf6 30px 31px) !important;
+  background-clip: content-box !important;
+  background-attachment: local !important;
+  caret-color: var(--blue);
+  resize: none;
+}
+.ui-modal-room .hollow-input::placeholder { color: #748ca1 }
+.ui-modal-room .paper-tools {
+  border: 0;
+  gap: 5px;
+  background: white;
+  min-height: 52px;
+  padding: 2px 12px 4px 8px;
+}
+.ui-modal-room .image-add, .ui-modal-room .image-ready {
+  color: var(--blue);
+  min-height: 44px;
+  font-size: 13px;
+  padding: 6px 8px;
+}
+.ui-modal-room .image-ready svg { stroke: currentColor }
+.ui-modal-room .image-add:hover:not(:disabled) { background: #eef7fe }
+.draft-status { margin-left: auto; color: var(--h-muted); font-size: 11px }
+.ui-modal-room .char-count {
+  color: var(--h-muted);
+  font-size: 12px;
+  padding: 0 0 0 10px;
+  border-left: 1px solid #cadae5;
+  margin-left: 5px;
+}
+.ui-modal-room .char-count i { color: inherit; font-size: inherit }
+.ui-modal-room .char-count.near-limit { color: #b54b28 }
+.ui-modal-room .hollow-helper:not(.is-error) { display: none }
+.ui-modal-room .hollow-helper.is-error { font-size: 13px; color: #ac3b23 }
+.ui-modal-room .image-card { background: #edf6fc; border: 0; gap: 8px; margin-top: 10px }
+.ui-modal-room .image-info strong { color: var(--ink) }
+.ui-modal-room .image-info span { color: var(--h-muted) }
+.ui-modal-room .image-card button {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font-size: 13px;
+}
+.ui-modal-room .image-remove { width: 40px }
+.ui-modal-room .delivery-note {
+  color: var(--h-muted);
+  line-height: 1.65;
+  font-size: 12px;
+  margin: 14px 2px 18px;
+}
+.ui-modal-room .hollow-footer { position: static; padding: 0; background: none; gap: 12px }
+.ui-modal-room .hollow-btn {
+  border: none;
+  border-radius: 28px;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.ui-modal-room .hollow-btn.ghost { color: var(--blue); background: #e4f1fa; min-width: 33% }
+.ui-modal-room .hollow-btn.primary { background: var(--blue); color: white; box-shadow: none }
+.ui-modal-room .hollow-btn.primary:disabled { background: #dce9f2; color: #56728a; opacity: 1 }
+.ui-modal-room .hollow-btn.primary:hover:not(:disabled) { background: #005c99; box-shadow: none }
+.ui-modal-room .hollow-btn.ghost:hover:not(:disabled) { background: #d9eaf6 }
+.ui-modal-room .hollow-success { padding: 0 0 4px; outline: none }
+.sent-cat { width: 135px; border-bottom: 2px solid var(--blue) }
+.ui-modal-room .hollow-success h3 { color: var(--ink); font: inherit; font-size: 23px; font-weight: 700; line-height: 1.5 }
+.ui-modal-room .hollow-success p { color: var(--h-muted); font-size: 14px; margin-bottom: 22px }
+@media (max-width: 360px) {
+  .ui-modal-room .paper-tools { padding-inline: 5px 10px }
+  .ui-modal-room .image-add, .ui-modal-room .image-ready { padding-inline: 4px; font-size: 12px }
+  .ui-modal-room .image-info span { display: none }
+  .ui-modal-room .image-card { gap: 4px }
+}
+@media (max-height: 590px) {
+  .letter-intro { display: none }
+  .ui-modal-room .hollow-input { height: 110px; min-height: 100px }
 }
 </style>

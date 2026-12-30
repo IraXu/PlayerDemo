@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { createLayoutSwitch } from '../room/layout'
+import { holidayPreview, setHolidayThemeEnabled, setSnowEnabled, toggleHolidayPreview } from './holiday'
 import {
   loadDogChoice,
   loadDogInterval,
@@ -33,4 +34,31 @@ export function setDogChoice(choice: DogChoice) {
 export function setDogInterval(interval: DogInterval) {
   dogInterval.value = interval
   saveDogInterval(interval)
+}
+
+export function resetPreferences() {
+  setHomeTheaterEnabled(null)
+  setSceneChoice('random')
+  setDogEnabled(null)
+  setDogChoice('random')
+  setDogInterval(0)
+  setSnowEnabled(null)
+  setHolidayThemeEnabled(true)
+  if (holidayPreview.value) toggleHolidayPreview(holidayPreview.value)
+}
+
+// 只在第一次进入新版时覆盖旧版偏好。以后刷新、切换风格都保留手动选择。
+export function initializeSeasidePreferences() {
+  const key = 'shiqi-seaside-preferences-initialized'
+  try {
+    if (localStorage.getItem(key) === '1') return
+  } catch {
+    // 无法访问存储时，由当前页面的一次性监听保证只初始化一次。
+  }
+  resetPreferences()
+  try {
+    localStorage.setItem(key, '1')
+  } catch {
+    // 本次页面内仍可正常修改设置。
+  }
 }

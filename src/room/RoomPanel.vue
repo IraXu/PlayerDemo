@@ -17,7 +17,6 @@
       <AboutHeader v-if="nested" @back="$emit('update:open', false)" />
       <header v-else>
         <h2 tabindex="-1" ref="heading">{{ title }}</h2>
-        <button aria-label="返回看猫" @click="$emit('update:open', false)">×</button>
       </header>
       <slot />
       <footer v-if="$slots.footer"><slot name="footer" /></footer>
@@ -46,11 +45,12 @@ watchPostEffect(() => heading.value?.focus({ preventScroll: true }))
   color: var(--ink);
   font-size: 16px;
 }
-header,
 footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin-top: 24px;
+  gap: 12px;
 }
 header:not(.nested) {
   margin-bottom: 16px;
@@ -68,19 +68,6 @@ h2 {
   margin: 0;
   outline: none !important;
   letter-spacing: 0.03em;
-}
-header button {
-  border: 0;
-  border-radius: 50%;
-  width: 42px;
-  height: 42px;
-  background: #e6f1f9;
-  color: var(--blue);
-  font-size: 26px;
-}
-footer {
-  margin-top: 24px;
-  gap: 12px;
 }
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
   .room-tab:has(.theater-inner) {

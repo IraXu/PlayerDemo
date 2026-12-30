@@ -201,7 +201,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, shallowRef, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, shallowRef, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { PlayIcon, RefreshIcon, SmartphoneIcon, SpinnerIcon } from './ui/icons'
 import eggPhoto from './assets/easter-egg.webp'
 import { copy, isBear } from './theme'
@@ -216,7 +216,7 @@ import CompanionCat from './components/CompanionCat.vue'
 import SnowScene from './components/SnowScene.vue'
 import CompanionSettings from './components/CompanionSettings.vue'
 import DogIntruder from './components/DogIntruder.vue'
-import { homeTheaterEnabled } from './companion/settings'
+import { homeTheaterEnabled, initializeSeasidePreferences } from './companion/settings'
 import { showSnow } from './companion/holiday'
 import DailyFortune from './components/DailyFortune.vue'
 import TreeHollow from './components/TreeHollow.vue'
@@ -233,6 +233,9 @@ import RoomOptions from './room/RoomOptions.vue'
 import RoomControls from './room/RoomControls.vue'
 import { layout, legacy, tabbed, toggleLayout, useBackLayer } from './room/layout'
 import { usePlayback } from './usePlayback'
+
+// 首屏直接打开新版，或从旧版的任一入口切换时，在渲染前初始化。
+watch(legacy, initializeSeasidePreferences, { immediate: !legacy.value, once: true, flush: 'sync' })
 
 const stageTarget = shallowRef<HTMLElement | null>(null)
 const companionRef = ref<InstanceType<typeof CompanionCat> | null>(null)

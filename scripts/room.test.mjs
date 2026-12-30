@@ -169,6 +169,7 @@ test('手机主导航、返回键、信件翻页和设置', async (t) => {
   await page.waitForSelector('.surprise-scene', { state: 'detached' })
   await nav('小剧场')
   await page.waitForSelector('.show-grid')
+  assert.equal(await page.locator('.room-tab > header button').count(), 0)
   assert.equal(await page.locator('.playhouse .notice').textContent(), '每次表演猫猫都能感知到喔～')
   await snap('theater')
   await page.setViewportSize({ width: 844, height: 390 })
@@ -182,13 +183,15 @@ test('手机主导航、返回键、信件翻页和设置', async (t) => {
   await page.locator('.show-grid button').nth(4).click()
   await page.waitForSelector('.actors [data-scene=grape]')
   await snap('grape')
-  assert.equal(await page.evaluate(() => localStorage.getItem('cat-theater-choice')), null)
+  assert.equal(await page.evaluate(() => localStorage.getItem('cat-theater-choice')), 'random')
   await nav('信箱')
   await page.getByText('测试来信1').waitFor()
+  assert.equal(await page.locator('.room-tab > header button').count(), 0)
   await click('[aria-label="上一个有信的日期"]')
   await page.getByText('测试来信0').waitFor()
   await snap('mail')
   await nav('设置')
+  assert.equal(await page.locator('.room-tab > header button').count(), 0)
   await snap('settings')
   assert.ok(
     (await page.locator('.open-about').boundingBox()).y + 46 < (await page.locator('.room-nav').boundingBox()).y,
@@ -275,6 +278,7 @@ test('手机主导航、返回键、信件翻页和设置', async (t) => {
   await page.waitForSelector('.room-tab .preferences')
   await page.setViewportSize({ width: 960, height: 720 })
   await page.waitForSelector('.ui-modal .preferences')
+  assert.ok(await page.locator('.ui-modal-header [aria-label="关闭"]').isVisible())
   await dogs.click()
   await choice.first().click()
   await page.keyboard.press('Escape')
@@ -364,11 +368,24 @@ test('活动入口、签文打卡、天气切换、树洞草稿、小游戏', as
   await snap('forecast')
   await close()
   await activity(2)
+  const hollow = page.locator('.hollow-shell')
+  assert.doesNotMatch(await hollow.innerText(), /企业微信|企微/)
+  assert.match(await hollow.innerText(), /设备和网络信息/)
   await page.fill('textarea', '仅用于本地测试')
+  assert.equal(await hollow.locator('.draft-status').innerText(), '文字已存本机')
   await snap('tree')
   await close()
   await activity(2)
   assert.equal(await page.inputValue('textarea'), '仅用于本地测试')
+  await click('.hollow-btn.primary')
+  await page.waitForSelector('.hollow-helper.is-error')
+  assert.equal(await page.inputValue('textarea'), '仅用于本地测试')
+  await page.evaluate(() => (navigator.sendBeacon = () => true))
+  await click('.hollow-btn.primary')
+  await page.waitForSelector('.hollow-success')
+  assert.doesNotMatch(await hollow.innerText(), /企业微信|企微/)
+  assert.match(await hollow.innerText(), /无法确认是否送达/)
+  assert.equal(await page.evaluate(() => localStorage.getItem('office-tree-draft')), null)
   await close()
   await activity(3)
   await page.waitForSelector('.cat-play-overlay')
@@ -487,6 +504,26 @@ test('手机滑页、拖动底栏、逗猫棒动画完成才取流', async (t) =
   await active('看猫')
   assert.equal(await page.locator('.room-tab').count(), 0)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  // 扫过边界后松手时回移几像素，或斜着滑出底栏，均应停在已选中的页。
+  async function dragBar(points) {
+    for (const [i, [x, y]] of points.entries()) {
+      await client.send('Input.dispatchTouchEvent', {
+        type: i === 0 ? 'touchStart' : 'touchMove',
+        touchPoints: [{ x, y }],
+      })
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  }
+  await dragBar([[66, 795], [85, 796], [112, 795], [119, 795], [107, 795]])
+  await active('小剧场')
+  await dragBar([[149, 795], [163, 808], [191, 817], [222, 824], [236, 834]])
+  await active('信箱')
+  await dragBar([[236, 795], [280, 795], [322, 795], [237, 795]])
+  await active('信箱')
+  await swipe(236, 66, 795)
+  await active('看猫')
+  await page.waitForTimeout(520)
+  await active('看猫')
   await click('.cover-wand')
   await page.waitForSelector('.waking')
   await nav('设置')
@@ -573,12 +610,65 @@ test('首次切换新版显示开场，首页伸懒腰时仍能直接逗猫', as
   assert.equal(await page.evaluate(() => window.teases), 0)
 })
 
-test('直接打开新版可跳过开场，同一标签页刷新不重播', async (t) => {
-  const { page } = await room(t, false, false, 'no-preference')
+test('新版每次刷新都播放开场，分栏和风格切换不重播', async (t) => {
+  const { page, nav, click } = await room(t, true, false, 'no-preference')
+  for (let i = 0; i < 2; i++) {
+    assert.equal(await page.locator('.opening').count(), 1)
+    await page.mouse.click(200, 200)
+    assert.equal(await page.locator('.opening').count(), 0)
+    await nav('信箱')
+    await nav('看猫')
+    assert.equal(await page.locator('.opening').count(), 0)
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.room-cover')
+  }
   assert.equal(await page.locator('.opening').count(), 1)
-  await page.mouse.click(200, 200)
-  assert.equal(await page.locator('.opening').count(), 0)
-  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.keyboard.press('ArrowRight')
+  await nav('设置')
+  await click('.appearance')
+  await click('.beta-entry')
   await page.waitForSelector('.room-cover')
   assert.equal(await page.locator('.opening').count(), 0)
+})
+
+test('旧版已保存的陪伴和装扮选项只在第一次进入新版时重置', async (t) => {
+  const { page, nav, click } = await room(t, false, true)
+  await page.evaluate(() => {
+    const saved = {
+      'cat-theater-enabled': '1',
+      'dog-visits-enabled': '1',
+      'winter-snow-enabled': '1',
+      'holiday-theme-enabled': '0',
+      'cat-theater-choice': 'grape',
+      'dog-choice': 'cream',
+      'dog-respawn-interval': '30000',
+    }
+    for (const [key, value] of Object.entries(saved)) localStorage.setItem(key, value)
+  })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await click('.settings-btn')
+  assert.ok(await page.getByRole('switch', { name: '首页小剧场开关' }).isChecked())
+  assert.equal(await page.evaluate(() => localStorage.getItem('cat-theater-choice')), 'grape')
+  await click('.to-seaside')
+  await nav('设置')
+  const values = () =>
+    page
+      .locator('.preferences [role=switch]')
+      .evaluateAll((items) => items.map((el) => el.getAttribute('aria-checked')))
+  assert.deepEqual(await values(), ['false', 'false', 'false', 'true'])
+  assert.deepEqual(
+    await page.evaluate(() =>
+      ['cat-theater-choice', 'dog-choice', 'dog-respawn-interval'].map((k) => localStorage.getItem(k)),
+    ),
+    ['random', 'random', '0'],
+  )
+  await click('[role=switch][aria-label="狗狗来访"]')
+  await click('[role=switch][aria-label="节日限定"]')
+  await click('.appearance')
+  await click('.beta-entry')
+  await nav('设置')
+  assert.deepEqual(await values(), ['false', 'true', 'false', 'false'])
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await nav('设置')
+  assert.deepEqual(await values(), ['false', 'true', 'false', 'false'])
 })

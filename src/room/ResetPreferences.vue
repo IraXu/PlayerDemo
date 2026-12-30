@@ -20,28 +20,14 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { legacy } from './layout'
 import SettingsSheet from './SettingsSheet.vue'
-import {
-  setHomeTheaterEnabled,
-  setSceneChoice,
-  setDogEnabled,
-  setDogChoice,
-  setDogInterval,
-} from '../companion/settings'
-import { setSnowEnabled, setHolidayThemeEnabled, holidayPreview, toggleHolidayPreview } from '../companion/holiday'
+import { resetPreferences } from '../companion/settings'
 const open = ref(false)
 const done = ref(false)
 let timer: number
 onBeforeUnmount(() => clearTimeout(timer))
 function reset() {
   open.value = false
-  setHomeTheaterEnabled(null)
-  setSceneChoice('random')
-  setDogEnabled(null)
-  setDogChoice('random')
-  setDogInterval(0)
-  setSnowEnabled(null)
-  setHolidayThemeEnabled(true)
-  if (holidayPreview.value) toggleHolidayPreview(holidayPreview.value)
+  resetPreferences()
   done.value = true
   clearTimeout(timer)
   timer = window.setTimeout(() => (done.value = false), 1800)

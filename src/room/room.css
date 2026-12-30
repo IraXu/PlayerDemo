@@ -37,7 +37,7 @@ html .page.seaside {
 }
 .room-nav { gap:32px }
 .room-nav button { font-size:15px; letter-spacing:.045em }
-.room-nav button.nav-home,.room-nav svg { display:none }
+.room-nav button.nav-home,.room-nav svg,.tab-slider { display:none }
 .room-nav button { position:relative }
 .unread-dot { position:absolute; right:-10px; top:7px; width:7px; height:7px; border-radius:50%; background:#fee31b }
 @media(hover:hover) { .room-header button:not(.brand-cat):hover { opacity:.78 } }
@@ -188,25 +188,25 @@ html[data-layout=seaside] .inbox-date-trigger span { color:inherit }
     -webkit-backdrop-filter:blur(22px) saturate(165%);
   }
   .room-tab { overflow-x:clip }
-  .room-nav, .room-cover, .activities, .room-tab, .stage.live:not(.pseudo,.mini) { touch-action:pan-y pinch-zoom }
-  .room-nav { user-select:none; -webkit-user-select:none; --wash:#d5e7f0; --stamp:#56758a }
-  .room-nav::before {
-    content:''; position:absolute; inset:6px auto 6px 6px; width:calc((100% - 12px)/4);
+  .room-cover, .activities, .room-tab, .stage.live:not(.pseudo,.mini) { touch-action:pan-y pinch-zoom }
+  .room-nav { touch-action:none; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; --wash:#d5e7f0; --stamp:#56758a }
+  .room-nav .tab-slider {
+    display:block; position:absolute; inset:6px auto 6px 6px; width:calc((100% - 12px)/4);
     background:#dff2ff; border-radius:30px; pointer-events:none;
-    transform:translateX(calc(var(--position)*100%)); transition:transform .44s cubic-bezier(.22,1.38,.36,1);
+    transform:translateX(calc(var(--position)*100%));
   }
-  .room-nav.dragging::before { transition:none; scale:1 1.03 }
+  .room-nav.dragging .tab-slider { transform:translateX(calc(var(--position)*100%)) scale(1.08,.94) }
   .room-nav button.nav-home,.room-nav svg { display:flex }
   .room-nav button.jump-cafe { display:none }
   .room-nav button {
     flex:1; flex-direction:column; height:56px; gap:3px; border-radius:28px;
     font-size:11px; line-height:1.2; color:#415570; letter-spacing:.035em;
   }
-  .room-nav button[aria-current] { --wash:#7cc6ed; --stamp:#f16d46; color:#0065a9; font-weight:750 }
+  .room-nav button.highlighted { --wash:#7cc6ed; --stamp:#f16d46; color:#0065a9; font-weight:750 }
   .room-nav svg { width:29px; height:26px; pointer-events:none }
-  .room-nav button[aria-current] svg { animation:tab-hop .42s ease-out }
+  .room-nav button[aria-current] svg { animation:tab-hop .48s ease-out }
   .unread-dot { top:5px; right:calc(50% - 20px); background:#ec6133; box-shadow:0 0 0 2px white }
-  @keyframes tab-hop { 30% { transform:translateY(-3px) rotate(-7deg) } 62% { transform:translateY(1px) rotate(4deg) } }
+  @keyframes tab-hop { 32% { transform:translateY(-5px) rotate(-9deg) scale(1.12) } 60% { transform:translateY(2px) rotate(5deg) scale(.96) } 80% { transform:translateY(-1px) } }
   .page.seaside .stage:not(.live,.pseudo,.mini,:fullscreen) {
     height:clamp(428px,min(137vw,100svh - 390px - env(safe-area-inset-bottom)),620px);
   }
@@ -263,7 +263,7 @@ html[data-layout=seaside] .inbox-date-trigger span { color:inherit }
   .activity strong { font-size:14px }
 }
 @media(prefers-reduced-motion:reduce) {
-  .room-nav::before,.room-nav button[aria-current] svg { transition:none; animation:none }
+  .room-nav button[aria-current] svg { transition:none; animation:none }
   html[data-layout=seaside] :is(.ui-modal,.room-header button,.activity,.activity > svg,.room-action) { animation:none; transition:none }
 }
 body:has(.room-tab) { overflow:hidden }
@@ -280,30 +280,6 @@ html[data-layout=seaside] .inbox-letter-head :is(span,time) { font-size:12px; co
 
 .page.seaside .player { border-radius:0 }
 html[data-layout=seaside] .ui-modal-room .ui-modal-body { padding:18px 21px 26px }
-.ui-modal-room .hollow-shell {
-  --h-paper:var(--paper);
-  --h-ink:var(--ink);
-  --h-muted:#5b7288;
-  --h-pine:var(--blue);
-  --h-pine-deep:#005992;
-  --h-line:#cadae5;
-  max-height:none;
-  overflow:visible;
-}
-html[data-layout=seaside] .hollow-body,html[data-layout=seaside] .hollow-footer { padding:0; background:none; border:0 }
-html[data-layout=seaside] .hollow-shell .delivery-note { color:#506784; line-height:1.65; font-size:13px; margin:0 0 20px }
-html[data-layout=seaside] .hollow-shell .letter-paper { background:white; border:1px solid #c6dae9; box-shadow:none }
-html[data-layout=seaside] .hollow-input { color:var(--ink)!important; font-size:16px!important; background:none!important; caret-color:var(--blue) }
-html[data-layout=seaside] .letter-paper:focus-within { outline:2px solid var(--blue) }
-html[data-layout=seaside] .paper-tools { background:#f1f7fb; border-color:#d5e6f1 }
-html[data-layout=seaside] .hollow-shell :is(.draft-state,.helper-calm,.hollow-label label,.char-count,.image-add em,.hollow-input::placeholder) { color:#526781 }
-html[data-layout=seaside] .image-add em { background:none }
-html[data-layout=seaside] .hollow-shell .hollow-btn { border:none }
-html[data-layout=seaside] .hollow-shell :is(.image-add,.image-change,.image-remove,.hollow-btn.ghost) { color:var(--blue); background:#e4f1fa; border:0 }
-html[data-layout=seaside] .hollow-shell .hollow-btn.primary { background:var(--blue); color:white; box-shadow:none }
-html[data-layout=seaside] .hollow-btn { border-radius:28px; min-height:48px }
-html[data-layout=seaside] .hollow-footer { margin-top:14px }
-html[data-layout=seaside] .hollow-btn:disabled { opacity:.5 }
 .ui-modal-room .wx .sky { background:var(--blue); color:white; box-shadow:none }
 .ui-modal-room .wx .sky-glow { display:none }
 .ui-modal-room .wx .sky-temp { font:600 46px/1.15 Arial, sans-serif }
