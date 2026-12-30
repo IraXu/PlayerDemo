@@ -248,7 +248,7 @@ html[data-layout=seaside] .inbox-date-trigger span { color:inherit }
     animation:room-sheet .26s cubic-bezier(.2,.75,.25,1);
   }
   html[data-layout=seaside] .ui-modal-header { padding:16px 18px 0 }
-  html[data-layout=seaside] .ui-modal:not(:has(.fortune-shell,.hollow-shell,.wx)) .ui-modal-body { padding:12px 18px 18px }
+  html[data-layout=seaside] .ui-modal:not(:has(.fortune-shell,.hollow-shell,.weather-sheet)) .ui-modal-body { padding:12px 18px 18px }
   @keyframes room-sheet { from { transform:translateY(36px); opacity:.6 } }
 }
 @media(min-width:510px) and (max-width:760px) {
@@ -280,16 +280,10 @@ html[data-layout=seaside] .inbox-letter-head :is(span,time) { font-size:12px; co
 
 .page.seaside .player { border-radius:0 }
 html[data-layout=seaside] .ui-modal-room .ui-modal-body { padding:18px 21px 26px }
-.ui-modal-room .wx .sky { background:var(--blue); color:white; box-shadow:none }
-.ui-modal-room .wx .sky-glow { display:none }
-.ui-modal-room .wx .sky-temp { font:600 46px/1.15 Arial, sans-serif }
-.forecast-picker { display:flex; margin:14px 0; gap:6px; padding:4px; border-radius:26px; background:#e4eef5 }
-.forecast-picker button { flex:1; border:0; background:transparent; font-weight:600; font-size:13px; color:#45607a; border-radius:23px; min-height:42px; padding:2px }
-.forecast-picker [aria-pressed=true] { color:var(--blue); background:white }
-.ui-modal-room .wx .day-card { color:var(--ink); border-color:#d5e6f1; background:white; box-shadow:none }
-.ui-modal-room .wx :is(.day-head h3,.outfit-title,.temps b,.day-weather,.outfit-note,.geo-hint) { color:var(--ink) }
-.ui-modal-room .wx :is(.piece,.rain-slots span) { background:#edf6fd; color:var(--ink); border-color:#d5e6f1 }
-.ui-modal-room .wx .geo-btn { min-height:44px; color:var(--blue) }
+html[data-layout=seaside] .ui-modal-room-weather { --sky:#dcf2fb; --edge:clamp(18px,5vw,32px); scrollbar-width:thin; scrollbar-color:#a0bfd4 transparent }
+html[data-layout=seaside] .ui-modal-room-weather .ui-modal-header { position:relative; z-index:1; background:var(--sky); padding:16px var(--edge) 0 }
+html[data-layout=seaside] .ui-modal-room-weather .ui-modal-header button { background:#ffffffbf }
+html[data-layout=seaside] .ui-modal-room-weather .ui-modal-body { padding:0 }
 
 .seaside .room-friends .dog-hideout :is(.dog-peeker,.dog-body) { animation:none }
 .seaside .room-friends .dog-intruder:not(.busy):hover .dog-hideout { transform:translateY(-3px) }

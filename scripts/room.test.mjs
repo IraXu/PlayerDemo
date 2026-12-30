@@ -37,15 +37,25 @@ const api = `
   }
 `
 const weather = `
-  export const gpsAvailable = () => false
-  export const locateWithGps = () => {}
-  export const loadWeather = async () => ({
-    place:'上海', source:'ip', current:{temp:18,feels:17,humidity:50,wind:9,icon:'sun',text:'晴'},
-    days:['今天','明天'].map((label,i) => ({
-      label, dateLabel:'12/30', text:'晴', icon:'sun', min:10, max:19+i, feelsMin:9, feelsMax:18,
-      rain:0, rainTimes:[], wind:10, trend:null, outfit:{title:'薄外套',items:['长袖','外套'],note:'早晚加衣'}
-    }))
-  })
+  export const gpsAvailable = () => true
+  export const locateWithGps = () => { window.located = true }
+  export const loadWeather = async () => {
+    if (window.failWeather) throw Error('模拟断网')
+    return {
+      validUntil: Date.now()+60000, place:window.located ? '上海市 · 浦东新区' : '上海',
+      source:window.located ? 'gps' : 'ip',
+      current:{temp:18,feels:17,humidity:50,wind:9,icon:'sun',text:'晴'},
+      days:['今天','明天'].map((label,i) => ({
+        label, dateLabel:i?'12/31 周四':'12/30 周三', text:i?'阵雨':'晴间多云', icon:i?'rain':'partly',
+        min:i?8:10, max:i?16:19, feelsMin:9, feelsMax:18,
+        rain:i?40:0, rainTimes:i?['07:00–09:00','14:00–16:00']:['今天余下时间预计无雨'],
+        wind:10, trend:{diff:i?-3:2,vs:i?'今天':'昨天'},
+        outfit:window.located && i
+          ? {title:'毛衣配外套，暖和刚好',items:['外套','毛衣','长裤','运动鞋'],note:'早晚加衣'}
+          : {title:'衬衫配薄外套，早晚不冷',items:['薄外套','衬衫','长裤','运动鞋'],note:'早晚加衣'}
+      }))
+    }
+  }
 `
 const letters = ['2026-01-01', '2026-01-02'].map((date, i) => ({
   id: String(i + 1),
@@ -347,7 +357,37 @@ test('只开启狗狗时能保存选择、点击来访并在关闭首页小猫�
   assert.equal(await page.locator('.companion').isVisible(), false)
 })
 
-test('活动入口、签文打卡、天气切换、树洞草稿、小游戏', async (t) => {
+test('桌面气象请求失败可重试，重新定位后两天的穿搭分别更新', async (t) => {
+  const { page, click, snap } = await room(t, false)
+  await page.evaluate(() => { window.failWeather = true })
+  await page.locator('.activity').nth(1).click()
+  const dialog = page.getByRole('dialog', { name: '猫爪气象' })
+  const retry = dialog.getByRole('button', { name: '再试一次' })
+  await retry.waitFor()
+  await page.evaluate(() => { window.failWeather = false })
+  await retry.click()
+  await dialog.getByRole('button', { name: '用 GPS 精确定位' }).click()
+  await dialog.getByText('已用 GPS 精确定位').waitFor()
+  assert.equal(await dialog.locator('.place').innerText(), '上海市 · 浦东新区')
+  assert.deepEqual(await dialog.locator('th').allInnerTexts(), ['今天 12/30 周三', '明天 12/31 周四'])
+  assert.deepEqual(await dialog.locator('.wardrobe strong').allInnerTexts(), [
+    '衬衫配薄外套，早晚不冷',
+    '毛衣配外套，暖和刚好',
+  ])
+  await snap('forecast-desktop')
+  await click('.ui-modal-header button')
+})
+
+test('旧版气象保留原有两日卡片', async (t) => {
+  const { page, click } = await room(t, true, true)
+  await click('.break-trigger')
+  await page.getByRole('button', { name: '猫爪气象', exact: true }).click()
+  await page.waitForSelector('.wx .day-card')
+  assert.deepEqual(await page.locator('.wx .day-card:visible h3').allInnerTexts(), ['今天', '明天'])
+  assert.equal(await page.locator('.weather-sheet').count(), 0)
+})
+
+test('活动入口、签文打卡、今明天气对照、树洞草稿、小游戏', async (t) => {
   const { page, click, snap } = await room(t)
   const activity = (i) => page.locator('.activity').nth(i).click()
   const close = async () => {
@@ -363,8 +403,25 @@ test('活动入口、签文打卡、天气切换、树洞草稿、小游戏', as
   await page.waitForSelector('.daily-task[aria-pressed=true]')
   await close()
   await activity(1)
-  await click('.forecast-picker button:last-child')
-  assert.equal(await page.locator('.day-card:visible h3').innerText(), '明天')
+  const forecast = page.getByRole('table', { name: '今明天气与穿搭' })
+  await forecast.waitFor()
+  assert.equal(await forecast.getByRole('columnheader').count(), 2)
+  assert.equal(await page.locator('.weather-sheet [role=tab],.forecast-picker').count(), 0)
+  assert.deepEqual(await forecast.locator('.range:visible').allInnerTexts(), ['10°–19°', '8°–16°'])
+  assert.match(await forecast.innerText(), /今天余下时间预计无雨/)
+  assert.match(await forecast.innerText(), /07:00–09:00/)
+  assert.equal(await forecast.locator('ul').count(), 1)
+  assert.match(await forecast.locator('.advice').last().innerText(), /明天.*备把伞/)
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 })
+    const [today, tomorrow] = await forecast.locator('.rain').evaluateAll((cells) =>
+      cells.map((cell) => cell.getBoundingClientRect().toJSON()),
+    )
+    assert.equal(today.y, tomorrow.y)
+    assert.ok(today.x >= 0 && tomorrow.right <= width && tomorrow.bottom <= 700)
+    assert.ok(await page.locator('.ui-modal').evaluate((el) => el.scrollWidth <= el.clientWidth))
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
   await snap('forecast')
   await close()
   await activity(2)

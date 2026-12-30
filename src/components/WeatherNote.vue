@@ -1,6 +1,22 @@
 <template>
-  <Modal v-model:open="open" :variant="legacy ? 'winter' : 'room'" title="猫爪气象" :width="480" :show-footer="state === 'error'">
-    <div class="wx">
+  <Modal
+    v-model:open="open"
+    :variant="legacy ? 'winter' : 'room-weather'"
+    title="猫爪气象"
+    :width="legacy ? 480 : 640"
+    :show-footer="legacy && state === 'error'"
+  >
+    <RoomWeather
+      v-if="!legacy"
+      :report="forecast"
+      :failed="state === 'error'"
+      :geo-hint="geoHint"
+      :gps-ready="gpsReady"
+      :locating="geoState === 'locating'"
+      @locate="useGps"
+      @retry="load(true)"
+    />
+    <div v-else class="wx">
       <div v-if="state === 'loading'" class="wx-state" role="status" aria-live="polite">
         <span class="state-sun" aria-hidden="true"></span>
         <p>猫猫正趴在窗边看天色…</p>
@@ -51,11 +67,8 @@
           </div>
         </section>
 
-        <div v-if="!legacy" class="forecast-picker" role="group" aria-label="选择预报日期">
-          <button v-for="(day,index) in report.days" :key="day.label" :aria-pressed="forecastDay === index" @click="forecastDay = index">{{ day.label }} · {{ day.min }}° – {{ day.max }}°</button>
-        </div>
         <div class="days">
-          <section v-for="(day, index) in report.days" :key="day.label" v-show="legacy || forecastDay === index" class="day-card">
+          <section v-for="(day, index) in report.days" :key="day.label" class="day-card">
             <header class="day-head">
               <h3 :title="day.dateLabel">{{ day.label }}</h3>
               <span class="day-weather">
@@ -163,6 +176,7 @@
 </template>
 
 <script setup lang="ts">
+import RoomWeather from '../room/RoomWeather.vue'
 import { legacy } from '../room/layout'
 import { computed, ref } from 'vue'
 import { Button, Modal } from '../ui'
@@ -178,7 +192,6 @@ import {
 } from '../weather'
 
 const open = ref(false)
-const forecastDay = ref(0)
 const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 const report = ref<WeatherReport | null>(null)
 let requestId = 0
@@ -228,10 +241,10 @@ function trendText(trend: WeatherDay['trend']) {
   return `比${trend.vs}${trend.diff > 0 ? '热' : '冷'} ${Math.abs(trend.diff)}°`
 }
 
-function trendShort(trend: WeatherDay['trend']) {
+function trendShort(trend: WeatherDay['trend'], high = '热', low = '冷') {
   if (!trend) return ''
   if (trend.diff === 0) return `和${trend.vs}持平`
-  return `比${trend.vs}${trend.diff > 0 ? '热' : '冷'} ${Math.abs(trend.diff)}°`
+  return `比${trend.vs}${trend.diff > 0 ? high : low} ${Math.abs(trend.diff)}°`
 }
 
 // 密集的整点雨段用小时表示，保留正在下雨等实时提示。
@@ -307,10 +320,27 @@ function cautions(day: WeatherDay) {
 /** 两天穿法完全一致时，第二天只留合并提示，不重复列一遍衣签。 */
 function sameOutfit(day: WeatherDay, index: number) {
   const today = report.value?.days[0]
-  if (!legacy.value || index === 0 || !today) return false
+  if (index === 0 || !today) return false
   return today.outfit.title === day.outfit.title
     && today.outfit.items.join('|') === day.outfit.items.join('|')
 }
+
+const forecast = computed(() => {
+  if (state.value !== 'ready' || !report.value) return null
+  const { current, place, source, days } = report.value
+  return {
+    current,
+    place,
+    source,
+    days: days.map((day, index) => ({
+      ...day,
+      comparison: trendShort(day.trend, '高', '低'),
+      rainSlots: day.rainTimes.map(slot => rainSlot(slot, day.rainTimes.length)),
+      advice: cautions(day).map(tip => tip.label).join('，') || day.outfit.note,
+      sameOutfit: sameOutfit(day, index),
+    })),
+  }
+})
 
 async function load(force = false) {
   const id = ++requestId
@@ -346,7 +376,6 @@ async function useGps() {
 }
 
 function openNote() {
-  forecastDay.value = 0
   open.value = true
   if (state.value !== 'loading' && (!report.value || report.value.validUntil <= Date.now() || state.value === 'error')) {
     void load(state.value === 'error')
