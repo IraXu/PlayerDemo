@@ -1,3 +1,4 @@
+import { createLayoutSwitch } from '../room/layout'
 import { computed, ref } from 'vue'
 
 /**
@@ -40,28 +41,7 @@ export const holidayOutfits: readonly HolidayOutfit[] = [
   },
 ]
 
-const SNOW_SCENE_KEY = 'winter-snow-enabled'
-
-/** 雪景开关默认开启；只有明确存过 '0' 才算关闭。 */
-function loadSnowEnabled() {
-  try {
-    return localStorage.getItem(SNOW_SCENE_KEY) !== '0'
-  } catch {
-    return true
-  }
-}
-
-/** 冬日雪景：和节日装扮互不影响，单独控制画面上的下雪与堆雪人效果。 */
-export const snowEnabled = ref(loadSnowEnabled())
-
-export function setSnowEnabled(enabled: boolean) {
-  snowEnabled.value = enabled
-  try {
-    localStorage.setItem(SNOW_SCENE_KEY, enabled ? '1' : '0')
-  } catch {
-    /* 隐私模式下忽略 */
-  }
-}
+export const { enabled: showSnow, set: setSnowEnabled } = createLayoutSwitch('winter-snow-enabled')
 
 const HOLIDAY_THEME_KEY = 'holiday-theme-enabled'
 

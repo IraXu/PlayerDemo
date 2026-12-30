@@ -1,0 +1,584 @@
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { createServer } from 'vite'
+import { chromium } from 'playwright-core'
+
+let server, browser, origin
+before(async () => {
+  const executablePath =
+    process.env.CHROMIUM_PATH ||
+    [
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Helium.app/Contents/MacOS/Helium',
+      '/usr/bin/chromium',
+      '/usr/bin/google-chrome',
+    ].find((path) => existsSync(path))
+  browser = await chromium.launch({ executablePath })
+  server = await createServer({ server: { port: 0, hmr: false, open: false } })
+  await server.listen()
+  origin = new URL(server.resolvedUrls.local[0]).origin
+})
+after(async () => {
+  await browser?.close()
+  await server?.close()
+})
+
+// Exercise the real UI without requests to the camera, geolocation, reports or messaging services.
+const api = `
+  export const LIGHT_DURATION_MS = 6000
+  export function clearStreamCache() {}
+  export async function interact() { window.teases++ }
+  export async function queryStream() {
+    window.queries++
+    if (window.failStream) throw Error('模拟断网')
+    if (window.holdStream) await new Promise(resolve => window.release = resolve)
+    return {}
+  }
+`
+const weather = `
+  export const gpsAvailable = () => false
+  export const locateWithGps = () => {}
+  export const loadWeather = async () => ({
+    place:'上海', source:'ip', current:{temp:18,feels:17,humidity:50,wind:9,icon:'sun',text:'晴'},
+    days:['今天','明天'].map((label,i) => ({
+      label, dateLabel:'12/30', text:'晴', icon:'sun', min:10, max:19+i, feelsMin:9, feelsMax:18,
+      rain:0, rainTimes:[], wind:10, trend:null, outfit:{title:'薄外套',items:['长袖','外套'],note:'早晚加衣'}
+    }))
+  })
+`
+const letters = ['2026-01-01', '2026-01-02'].map((date, i) => ({
+  id: String(i + 1),
+  text: '测试来信' + i,
+  time: date + ' 12:00',
+}))
+
+async function room(t, mobile = true, firstVisit = false, reducedMotion = 'reduce') {
+  const page = await browser.newPage({
+    viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+    isMobile: mobile,
+    hasTouch: mobile,
+    reducedMotion,
+    serviceWorkers: 'block',
+  })
+  page.setDefaultTimeout(10000)
+  page.setDefaultNavigationTimeout(45000)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  await page.addInitScript(() => {
+    window.queries = window.starts = window.teases = 0
+    navigator.sendBeacon = () => false
+    window.HMWebPlayer = class {
+      constructor({ container }) {
+        container.append(document.createElement('canvas'))
+      }
+      on(event, callback) {
+        this[event] = callback
+      }
+      startHMLiveStream() {
+        window.starts++
+        setTimeout(() => this.stats({ vFramerate: 25 }), 15)
+      }
+      destroy() {}
+      resizeView() {}
+      screenshot() {
+        return true
+      }
+      mute() {}
+      unMute() {}
+      setVolume() {}
+    }
+  })
+  await page.route('**/*', (r) => {
+    const { pathname, origin: host } = new URL(r.request().url())
+    if (host !== origin || r.request().method() !== 'GET') return r.abort()
+    if (pathname === '/src/api.ts') return r.fulfill({ contentType: 'text/javascript', body: api })
+    if (pathname === '/src/weather.ts') return r.fulfill({ contentType: 'text/javascript', body: weather })
+    if (pathname === '/messages.json') return r.fulfill({ json: { messages: letters } })
+    return r.continue()
+  })
+  if (!firstVisit) {
+    await page.addInitScript(() => {
+      if (localStorage.getItem('shiqi-room-layout') === null) localStorage.setItem('shiqi-room-layout', 'seaside')
+    })
+  }
+  await page.goto(origin, { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector(firstVisit ? '.site-header' : '.room-cover')
+  const click = (selector) => page.locator(selector).click()
+  const nav = (name) => click('.room-nav button[aria-label="' + name + '"]')
+  const snap = async (name) => {
+    if (process.env.ROOM_SHOTS) await page.screenshot({ path: process.env.ROOM_SHOTS + '/' + name + '.png' })
+  }
+  return { page, click, nav, snap }
+}
+
+for (const mobile of [true, false])
+  test((mobile ? '手机' : '桌面') + '首次访问默认旧版，页头可切换到新版并记住选择', async (t) => {
+    const { page, click, nav, snap } = await room(t, mobile, true)
+    const entry = page.getByRole('button', { name: 'v2.0_UI_β', exact: true })
+    assert.equal(await page.evaluate(() => localStorage.getItem('shiqi-room-layout')), null)
+    for (const width of mobile ? [320, 390, 430] : [768, 1440]) {
+      await page.setViewportSize({ width, height: mobile ? 844 : 900 })
+      const beta = await entry.boundingBox()
+      const cat = await page.locator('.page-cat').boundingBox()
+      const settings = await page.locator('.settings-btn').boundingBox()
+      assert.ok(beta.x >= settings.x + settings.width && beta.x + beta.width <= cat.x)
+      assert.ok(beta.height >= 44 && beta.y < 50)
+      await snap('entry-' + width)
+    }
+    const cafe = page.locator('.break-sheet')
+    assert.equal(await cafe.isVisible(), false)
+    await click('.break-trigger')
+    await cafe.waitFor()
+    await click('.sheet-close')
+    await cafe.waitFor({ state: 'hidden' })
+    await entry.click()
+    await page.waitForSelector('.room-cover')
+    assert.equal(await entry.count(), 0)
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.room-cover')
+    await nav('设置')
+    await click('.appearance')
+    await entry.waitFor()
+    assert.equal(await page.evaluate(() => localStorage.getItem('shiqi-room-layout')), 'classic')
+  })
+
+test('手机主导航、返回键、信件翻页和设置', async (t) => {
+  const { page, click, nav, snap } = await room(t)
+  for (const [width, height] of [
+    [320, 650],
+    [540, 920],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.waitForSelector('.room-nav [aria-label="看猫"]')
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await snap('phone' + width)
+  }
+  assert.equal(await page.locator('.opening').count(), 0)
+  assert.equal(await page.locator('.room-title').textContent(), '有猫在，一切都好。')
+  assert.equal(await page.locator('.cover-wand').innerText(), '逗猫')
+  await click('.brand-cat')
+  await page.waitForSelector('.surprise-scene')
+  await page.goBack()
+  await page.waitForSelector('.surprise-scene', { state: 'detached' })
+  await nav('小剧场')
+  await page.waitForSelector('.show-grid')
+  assert.equal(await page.locator('.playhouse .notice').textContent(), '每次表演猫猫都能感知到喔～')
+  await snap('theater')
+  await page.setViewportSize({ width: 844, height: 390 })
+  await snap('theater-wide')
+  const barTop = (await page.locator('.room-nav').boundingBox()).y
+  for (const selector of ['.playhouse', '.show-grid']) {
+    const box = await page.locator(selector).boundingBox()
+    assert.ok(box.y + box.height < barTop, '手机横屏时舞台和选项要避开底栏')
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('.show-grid button').nth(4).click()
+  await page.waitForSelector('.actors [data-scene=grape]')
+  await snap('grape')
+  assert.equal(await page.evaluate(() => localStorage.getItem('cat-theater-choice')), null)
+  await nav('信箱')
+  await page.getByText('测试来信1').waitFor()
+  await click('[aria-label="上一个有信的日期"]')
+  await page.getByText('测试来信0').waitFor()
+  await snap('mail')
+  await nav('设置')
+  await snap('settings')
+  assert.ok(
+    (await page.locator('.open-about').boundingBox()).y + 46 < (await page.locator('.room-nav').boundingBox()).y,
+  )
+  const choice = page.locator('.preferences .choice')
+  const home = page.getByRole('switch', { name: '首页小剧场' })
+  const dogs = page.getByRole('switch', { name: '狗狗来访' })
+  const snow = page.getByRole('switch', { name: '冬日雪景' })
+  const checkDefaults = async () => {
+    for (const toggle of [home, dogs, snow]) assert.equal(await toggle.isChecked(), false)
+    assert.equal(await choice.count(), 0)
+    assert.equal(await page.locator('.companion').isVisible(), false)
+    assert.equal(await page.locator('.dog-intruder').isVisible(), false)
+  }
+  await checkDefaults()
+  await click('.outfit button')
+  await page.waitForSelector('.outfit-preview')
+  assert.equal(await home.isChecked(), false)
+  await click('.outfit button')
+  await dogs.click()
+  assert.equal(await choice.count(), 2)
+  assert.equal(await home.isChecked(), false)
+  await home.click()
+  await snap('settings-expanded')
+  await choice.first().click()
+  await snap('choices')
+  await page.getByRole('button', { name: '葡萄味', exact: true }).click()
+  assert.equal(await page.evaluate(() => localStorage.getItem('cat-theater-choice')), 'grape')
+  await choice.nth(1).click()
+  await page.getByRole('button', { name: '奶油垂耳狗', exact: true }).click()
+  assert.equal(await page.evaluate(() => localStorage.getItem('dog-choice')), 'cream')
+  await choice.last().click()
+  await page.getByRole('button', { name: '30 秒' }).click()
+  await click('[role=switch][aria-label="狗狗来访"]')
+  assert.equal(await choice.count(), 1)
+  await home.click()
+  assert.equal(await choice.count(), 0)
+  await home.click()
+  await click('[role=switch][aria-label="狗狗来访"]')
+  assert.match(await choice.last().innerText(), /30 秒/)
+  await home.click()
+  assert.equal(await dogs.isChecked(), true)
+  assert.equal(await choice.count(), 2)
+  assert.equal(await page.locator('.dog-intruder').isVisible(), true)
+  await home.click()
+  await snow.click()
+  await click('.reset-room')
+  await snap('confirm')
+  await page.goBack()
+  await page.waitForSelector('.settings-sheet', { state: 'detached' })
+  assert.match(await choice.last().innerText(), /30 秒/)
+  await click('.reset-room')
+  await click('.confirm-reset')
+  await checkDefaults()
+  assert.equal(await page.evaluate(() => localStorage.getItem('dog-respawn-interval')), '0')
+  assert.equal(await page.evaluate(() => localStorage.getItem('cat-theater-choice')), 'random')
+  await click('.open-about')
+  await page.getByText('更新日志').waitFor()
+  await snap('about')
+  assert.equal(await page.locator('header.nested h2').innerText(), '关于')
+  assert.equal(
+    await page.locator('.about-project li p').first().innerText(),
+    '超万行代码变更，逗猫室步入 2.0 时代～UI/UX和交互体验全面焕新！电脑端和手机端完全独立的布局。希望十七能喜欢，希望十七能多来逗猫！',
+  )
+  assert.equal(
+    await page.locator('.letter p').textContent(),
+    '从一段直播开始，隔着屏幕，十七也能陪猫猫一起晒太阳，等他喝水、睡觉、伸懒腰；希望十七能在陪猫、逗猫时忘却一切其他烦恼；祝愿十七一直开心～',
+  )
+  const back = await page.locator('header.nested button').boundingBox()
+  const icon = await page.locator('header.nested button svg').boundingBox()
+  for (const [axis, size] of [
+    ['x', 'width'],
+    ['y', 'height'],
+  ]) {
+    assert.ok(Math.abs(back[axis] + back[size] / 2 - icon[axis] - icon[size] / 2) < 1)
+  }
+  await page.setViewportSize({ width: 320, height: 650 })
+  await snap('about320')
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.equal(await page.locator('.about-project li strong').first().innerText(), '风格焕新')
+  await page.locator('.about-project li').last().scrollIntoViewIfNeeded()
+  assert.ok((await page.locator('header.nested button').boundingBox()).y >= 0)
+  await page.goBack()
+  await page.waitForSelector('.room-tab .preferences')
+  await page.setViewportSize({ width: 960, height: 720 })
+  await page.waitForSelector('.ui-modal .preferences')
+  await dogs.click()
+  await choice.first().click()
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.settings-sheet', { state: 'detached' })
+  await click('.open-about')
+  await page.waitForSelector('.about-project')
+  await snap('desktop-about')
+  const history = page.locator('.about-project .history ol')
+  const story = page.locator('.about-project .story')
+  const storyBox = await story.boundingBox()
+  assert.ok(storyBox.x + storyBox.width < (await history.boundingBox()).x)
+  await history.focus()
+  await page.keyboard.press('End')
+  await page.waitForFunction(() => {
+    const log = document.querySelector('.about-project .history ol')
+    return log.scrollTop > 0 && log.scrollTop + log.clientHeight >= log.scrollHeight - 1
+  })
+  assert.deepEqual(await story.boundingBox(), storyBox)
+  assert.equal(await page.locator('.ui-modal').evaluate((el) => el.scrollHeight - el.clientHeight), 0)
+  await click('header.nested button')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForSelector('.room-tab .preferences')
+  await nav('信箱')
+  await page.getByText('测试来信1').waitFor()
+  await page.goBack()
+  await page.waitForSelector('.room-tab', { state: 'detached' })
+  assert.equal(await page.evaluate(() => window.queries), 0)
+  await nav('小剧场')
+  await page.locator('.show-grid button').nth(1).click()
+  await click('.room-tab .room-action')
+  await page.waitForSelector('.playing .actors [data-scene=pet]')
+  await page.waitForSelector('.program .room-action:enabled')
+  await page.locator('.show-grid button').nth(2).click()
+  await click('.room-tab .room-action')
+  await page.waitForSelector('.playing .actors [data-scene=nuzzle]')
+  await nav('看猫')
+  await page.waitForSelector('.companion [data-scene=nuzzle]', { state: 'detached' })
+  assert.equal(await page.locator('.companion').isVisible(), false)
+  assert.equal(await page.evaluate(() => localStorage.getItem('cat-theater-enabled')), null)
+  assert.equal(await page.evaluate(() => localStorage.getItem('cat-theater-choice')), 'nuzzle')
+})
+
+test('只开启狗狗时能保存选择、点击来访并在关闭首页小猫后继续互动', async (t) => {
+  const { page, nav, click, snap } = await room(t)
+  await nav('设置')
+  await click('[role=switch][aria-label="狗狗来访"]')
+  await page.locator('.preferences .choice').first().click()
+  await page.getByRole('button', { name: '奶油垂耳狗', exact: true }).click()
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.dog-intruder[data-dog-style=cream]')
+  assert.equal(await page.locator('.companion').isVisible(), false)
+  await snap('dog-only')
+  await click('.dog-intruder')
+  await page.waitForSelector('.dog-show.walk')
+  assert.ok((await page.locator('.walk-actors > g').first().boundingBox()).width > 0)
+  await page.waitForSelector('.dog-show', { state: 'detached', timeout: 12000 })
+  await nav('设置')
+  await click('[role=switch][aria-label="首页小剧场"]')
+  assert.equal(await page.locator('.companion').isVisible(), true)
+  await page.locator('.preferences .choice').nth(1).click()
+  await page.getByRole('button', { name: '西卡船长' }).click()
+  await click('[role=switch][aria-label="首页小剧场"]')
+  await nav('看猫')
+  await click('.dog-intruder[data-dog-style=collie]')
+  await page.waitForSelector('.collie-show')
+  assert.equal(await page.locator('.companion').isVisible(), false)
+})
+
+test('活动入口、签文打卡、天气切换、树洞草稿、小游戏', async (t) => {
+  const { page, click, snap } = await room(t)
+  const activity = (i) => page.locator('.activity').nth(i).click()
+  const close = async () => {
+    await click('.ui-modal-header button')
+    await page.waitForFunction(() => !history.state?.roomLayer)
+  }
+  await activity(0)
+  await click('.daily-ticket .room-action')
+  await click('.daily-task')
+  await snap('fortune')
+  await close()
+  await activity(0)
+  await page.waitForSelector('.daily-task[aria-pressed=true]')
+  await close()
+  await activity(1)
+  await click('.forecast-picker button:last-child')
+  assert.equal(await page.locator('.day-card:visible h3').innerText(), '明天')
+  await snap('forecast')
+  await close()
+  await activity(2)
+  await page.fill('textarea', '仅用于本地测试')
+  await snap('tree')
+  await close()
+  await activity(2)
+  assert.equal(await page.inputValue('textarea'), '仅用于本地测试')
+  await close()
+  await activity(3)
+  await page.waitForSelector('.cat-play-overlay')
+  await page.goBack()
+  await page.waitForSelector('.cat-play-overlay', { state: 'hidden' })
+})
+
+for (const mobile of [true, false])
+  test((mobile ? '手机' : '桌面') + '连接取消、重试、界面切换、清晰度、逗猫和小窗', async (t) => {
+    const { page, click, nav, snap } = await room(t, mobile)
+    const start = () => click('.start-stream')
+    const live = () => page.waitForSelector('.stage.live')
+    await page.evaluate(() => (window.holdStream = true))
+    await start()
+    await page.waitForFunction(() => !!window.release)
+    await click('.cancel-stream')
+    await page.evaluate(() => {
+      window.release()
+      window.holdStream = false
+      window.failStream = true
+    })
+    await start()
+    await page.getByText('模拟断网').waitFor()
+    assert.equal(await page.evaluate(() => window.starts), 0)
+    await page.evaluate(() => (window.failStream = false))
+    await start()
+    await live()
+    assert.equal(await page.locator('.stream-overlay').getByText(/直播中|播放中/).count(), 0)
+    await snap(mobile ? 'live' : 'desktopLive')
+    await nav('设置')
+    await click('.appearance')
+    await page.waitForSelector('.stage.live canvas')
+    await click('.settings-btn')
+    await click('.to-seaside')
+    await live()
+    assert.equal(await page.evaluate(() => window.starts), 1)
+    await click('.stream-tools button:first-child')
+    await click('[aria-label="截图"]')
+    await page.getByText(/截图已保存/).waitFor()
+    await click('.wand-button')
+    await page.waitForSelector('.live-wand .wand-bell')
+    assert.equal(
+      await page.locator('.live-wand .dance').evaluate((el) => getComputedStyle(el).animationName),
+      'none',
+    )
+    assert.equal(await page.locator('.wand-button').isDisabled(), true)
+    assert.equal(await page.evaluate(() => window.teases), 1)
+    await click('.stream-tools button[title^="切换"]')
+    await live()
+    assert.equal(await page.evaluate(() => window.starts), 2)
+    if (mobile) {
+      await click('[aria-label="全屏"]')
+      await page.waitForSelector('.stage.pseudo')
+      await page.goBack()
+      await page.waitForSelector('.stage.pseudo', { state: 'detached' })
+    } else {
+      await nav('设置')
+      await page.waitForSelector('.ui-modal .preferences')
+      await page.keyboard.press('Escape')
+    }
+    await click('[aria-label="悬浮窗观看"]')
+    await page.waitForSelector('.stage.mini')
+    await snap(mobile ? 'mini' : 'desktopMini')
+    if (mobile) {
+      const mini = await page.locator('.stage.mini').boundingBox()
+      const bar = await page.locator('.room-nav').boundingBox()
+      assert.ok(mini.y + mini.height < bar.y, '页面小窗须避开导航')
+    }
+    await click('.restore-player')
+    await click('.stop-stream')
+    await page.waitForSelector('.room-cover')
+    await nav('设置')
+    await click('.appearance')
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.settings-btn')
+    await page.waitForSelector('.play-btn:enabled')
+    await snap(mobile ? 'classic' : 'desktopClassic')
+    assert.equal(await page.evaluate(() => window.starts), 1)
+    await page.waitForSelector('.companion')
+    await page.waitForSelector('.dog-intruder')
+    await click('.settings-btn')
+    assert.equal(await page.getByRole('switch', { name: '首页小剧场开关' }).isChecked(), true)
+    await click('.reset-room')
+    await click('.dismiss-reset')
+    await click('.open-about')
+    await page.getByText('设计初衷').waitFor()
+    assert.equal(await page.locator('header.nested h2').innerText(), '关于')
+    if (mobile) await page.goBack()
+    else await click('header.nested button')
+    await click('.to-seaside')
+    await page.waitForSelector('.room-cover')
+    assert.equal(await page.locator('.companion').isVisible(), false)
+    assert.equal(await page.locator('.dog-intruder').isVisible(), false)
+  })
+
+test('手机滑页、拖动底栏、逗猫棒动画完成才取流', async (t) => {
+  const { page, nav, click, snap } = await room(t)
+  const client = await page.context().newCDPSession(page)
+  async function swipe(x1, x2, y) {
+    const touch = (type, x) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] })
+    await touch('touchStart', x1)
+    for (let i = 1; i <= 7; i++) await touch('touchMove', x1 + ((x2 - x1) * i) / 7)
+    await touch('touchEnd')
+  }
+  const active = (name) => page.waitForSelector('.room-nav [aria-current][aria-label="' + name + '"]')
+  await swipe(280, 80, 250)
+  await active('小剧场')
+  await swipe(260, 80, 485)
+  await active('信箱')
+  await swipe(65, 86, 485)
+  await active('信箱')
+  await swipe(235, 328, 799)
+  await active('设置')
+  await swipe(320, 62, 799)
+  await active('看猫')
+  assert.equal(await page.locator('.room-tab').count(), 0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await click('.cover-wand')
+  await page.waitForSelector('.waking')
+  await nav('设置')
+  await page.waitForSelector('.waking', { state: 'detached' })
+  await nav('看猫')
+  await page.locator('.cover-wand').dblclick()
+  await page.waitForSelector('.waking')
+  assert.equal(await page.evaluate(() => window.queries), 0)
+  await page.waitForTimeout(350)
+  await snap('awake')
+  await page.waitForSelector('.stage.live')
+  assert.deepEqual(await page.evaluate(() => [window.starts, window.queries, window.teases]), [1, 1, 0])
+})
+
+test('新版逗猫时爪尖拍到羽毛，横竖屏和桌面在同一拍对齐', async (t) => {
+  const { page, snap } = await room(t)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const now = Date.now()
+  await page.clock.install({ time: now })
+  await page.clock.pauseAt(now + 1000)
+  await page.locator('.cover-wand').evaluate((button) => button.click())
+  await page.clock.runFor(1024)
+  for (const [width, height] of [
+    [390, 844],
+    [320, 640],
+    [844, 390],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height })
+    // ResizeObserver uses the rendering loop even when the test clock is paused.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const observer = new ResizeObserver(() => {
+            observer.disconnect()
+            resolve()
+          })
+          observer.observe(document.querySelector('.room-cover'))
+        }),
+    )
+    assert.ok(
+      await page.evaluate(() => {
+        const bell = document.querySelector('.wand-bell').getBoundingClientRect()
+        const toes = document.querySelector('.reach path:last-child').getBoundingClientRect()
+        return (
+          document.querySelector('.tap-ink') &&
+          Math.abs(bell.x - toes.x) < bell.width &&
+          Math.abs(bell.y - toes.y) < bell.height * 1.7
+        )
+      }),
+      '爪尖与铃铛应在同一位置，宽度 ' + width,
+    )
+    await snap('contact-' + width)
+  }
+  assert.equal(await page.evaluate(() => window.queries), 0)
+  await page.clock.runFor(1200)
+  assert.deepEqual(await page.evaluate(() => [window.starts, window.queries, window.teases]), [1, 1, 0])
+})
+
+test('首次切换新版显示开场，首页伸懒腰时仍能直接逗猫', async (t) => {
+  const { page, snap } = await room(t, true, true, 'no-preference')
+  const now = Date.now()
+  await page.clock.install({ time: now })
+  await page.clock.pauseAt(now + 1000)
+  await page.locator('.beta-entry').evaluate((button) => button.click())
+  await page.waitForSelector('.opening')
+  assert.ok(await page.evaluate(() => document.getAnimations().some((a) => a.animationName === 'room-unfold')))
+  const paw = page.locator('.reach path:last-child')
+  const start = await paw.getAttribute('transform')
+  await page.clock.runFor(3000)
+  assert.equal(await page.locator('.opening').count(), 0)
+  await page.clock.runFor(6000)
+  assert.equal(await page.locator('.yawn').count(), 1)
+  assert.notEqual(await paw.getAttribute('transform'), start)
+  await snap('stretch')
+  const queries = await page.evaluate(() => window.queries)
+  await page.locator('.cover-wand').evaluate((button) => button.click())
+  await page.clock.runFor(320)
+  assert.equal(await page.locator('.yawn').count(), 0)
+  assert.equal(await page.locator('.waking').count(), 1)
+  assert.equal(await page.evaluate(() => window.queries), queries)
+  await page.clock.runFor(1800)
+  assert.equal(await page.locator('.stage.live').count(), 1)
+  assert.equal(await page.evaluate(() => window.teases), 0)
+})
+
+test('直接打开新版可跳过开场，同一标签页刷新不重播', async (t) => {
+  const { page } = await room(t, false, false, 'no-preference')
+  assert.equal(await page.locator('.opening').count(), 1)
+  await page.mouse.click(200, 200)
+  assert.equal(await page.locator('.opening').count(), 0)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.room-cover')
+  assert.equal(await page.locator('.opening').count(), 0)
+})

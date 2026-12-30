@@ -52,9 +52,9 @@ import CompanionActor from './CompanionActor.vue'
 import WorkPunchTheater from './WorkPunchTheater.vue'
 import coffeePhoto from '../assets/props/iced-coffee.webp'
 import { actorSpeechAnchor, cues, durations, foxMouth, sampleScene, type BiteTarget, type TheaterScene } from '../companion/motion'
-const props = defineProps<{ scene: TheaterScene; target: BiteTarget; reducedMotion: boolean; grapesVisible: boolean }>()
+const props = defineProps<{ scene: TheaterScene; target: BiteTarget; reducedMotion: boolean; grapesVisible: boolean; stillAt?: number }>()
 const emit = defineEmits<{ cue: [name: string]; finish: []; anchors: [points: { cat: { x: number; y: number }; fox: { x: number; y: number } }] }>()
-const elapsed = ref(0)
+const elapsed = ref(props.stillAt ?? 0)
 const tearStrength = computed(() => {
   if (props.scene !== 'cry') return 0
   const smooth = (value: number) => { const x = Math.max(0, Math.min(1, value)); return x * x * (3 - 2 * x) }
@@ -75,7 +75,7 @@ function tick(now: number) {
 function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0 } }
 function start() { if (raf || ended || document.hidden) return; previous = 0; raf = requestAnimationFrame(tick) }
 function onVisibility() { if (document.hidden) stop(); else start() }
-onMounted(() => { start(); document.addEventListener('visibilitychange', onVisibility) })
+onMounted(() => { if (props.stillAt !== undefined) return; start(); document.addEventListener('visibilitychange', onVisibility) })
 onBeforeUnmount(() => { stop(); document.removeEventListener('visibilitychange', onVisibility) })
 </script>
 <style scoped>

@@ -97,7 +97,7 @@
         </g>
         <path d="M23 40C23 29 36 25 50 26 64 25 77 29 77 40L80 49 77 52 80 55C77 66 64 73 50 73S23 66 20 55L23 52 20 49Z" :fill="coat"/>
         <path d="M24 46C29 42 35 43 40 48 45 50 45 36 48 32Q50 29 52 32C55 36 55 50 60 48 65 43 71 42 76 46L76 54C74 65 63 70 50 70S26 65 24 54Z" fill="#F8F7F0" stroke="none"/>
-        <path v-if="variant !== 'stubborn'" d="M30 38Q34 36 38 38m24 0q4-2 8 0" fill="none" stroke="#E9EDE8" stroke-width="2.5"/>
+        <path d="M30 38Q34 36 38 38m24 0q4-2 8 0" fill="none" stroke="#E9EDE8" stroke-width="2.5"/>
       </template>
       <g v-if="variant !== 'collie' && variant !== 'wolf'">
       <path v-if="variant === 'stubborn'" d="m30 39 10 4m20 0 10-4" fill="none" stroke="#806B58" stroke-width="2.5"/>

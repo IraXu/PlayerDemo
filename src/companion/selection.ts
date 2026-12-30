@@ -60,33 +60,6 @@ export function saveSceneChoice(choice: SceneChoice) {
   }
 }
 
-const THEATER_ENABLED_KEY = 'cat-theater-enabled'
-
-/** 功能开关默认开启；只有明确存过 '0' 才算关闭。 */
-function readEnabled(key: string) {
-  try {
-    return localStorage.getItem(key) !== '0'
-  } catch {
-    return true
-  }
-}
-
-function writeEnabled(key: string, enabled: boolean) {
-  try {
-    localStorage.setItem(key, enabled ? '1' : '0')
-  } catch {
-    /* 隐私模式下忽略 */
-  }
-}
-
-export function loadTheaterEnabled() {
-  return readEnabled(THEATER_ENABLED_KEY)
-}
-
-export function saveTheaterEnabled(enabled: boolean) {
-  writeEnabled(THEATER_ENABLED_KEY, enabled)
-}
-
 /** Draw uniformly without replacement, then start a fresh round. */
 function createRoundPicker<T>(items: readonly T[], random: () => number) {
   let remaining: T[] = []
@@ -133,7 +106,6 @@ export type DogInterval = typeof dogIntervalOptions[number]['value']
 
 const DOG_CHOICE_KEY = 'dog-choice'
 const DOG_INTERVAL_KEY = 'dog-respawn-interval'
-const DOG_ENABLED_KEY = 'dog-visits-enabled'
 
 export function loadDogChoice(): DogChoice {
   try {
@@ -169,14 +141,6 @@ export function saveDogInterval(interval: DogInterval) {
   } catch {
     /* 隐私模式下忽略 */
   }
-}
-
-export function loadDogEnabled() {
-  return readEnabled(DOG_ENABLED_KEY)
-}
-
-export function saveDogEnabled(enabled: boolean) {
-  writeEnabled(DOG_ENABLED_KEY, enabled)
 }
 
 /** 一轮之内每只狗只出现一次；指定某只时也会占掉它在本轮的名额。 */

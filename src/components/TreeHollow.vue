@@ -1,13 +1,13 @@
 <template>
   <Modal
     v-model:open="open"
-    variant="winter"
-    :title="treeSent ? '树洞收到了' : '暖冬树洞'"
+    :variant="legacy ? 'winter' : 'room'"
+    :title="legacy ? (treeSent ? '树洞收到了' : '暖冬树洞') : '悄悄树洞'"
     :width="520"
     :show-footer="false"
   >
     <div class="hollow-shell" :class="{ 'is-delivered': treeSent }">
-      <div class="hollow-hero">
+      <div v-if="legacy" class="hollow-hero">
         <HollowScene :delivered="treeSent" :animal="isBear ? 'bear' : 'cat'" />
         <div class="hollow-hero-copy">
           <span class="hollow-kicker">
@@ -32,7 +32,7 @@
 
       <template v-if="!treeSent">
         <div class="hollow-body">
-          <ul class="hollow-promises" aria-label="树洞约定">
+          <ul v-if="legacy" class="hollow-promises" aria-label="树洞约定">
             <li>
               <svg viewBox="0 0 20 20" aria-hidden="true">
                 <rect x="4.2" y="8.8" width="11.6" height="8" rx="2.2" />
@@ -45,7 +45,7 @@
                 <path d="M16.4 3.6C10 3.6 5.2 6.8 4.5 12.2c-.2 1.4.2 2.7 1.1 3.6 3.8.2 7.4-1.3 9.4-4.4 1.1-1.7 1.5-4.7 1.4-7.8Z" />
                 <path d="M4.4 16.2c2.7-3.8 5.8-6.3 9.7-8.1" />
               </svg>
-              只有树和{{ companion }}知道
+              投递至企业微信
             </li>
             <li>
               <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -55,6 +55,7 @@
               文字草稿自动存好
             </li>
           </ul>
+          <p v-else class="delivery-note">文字草稿保存在本机。投递后，留言、所选图片和设备、网络信息会发送到企业微信，请勿填写敏感信息。</p>
 
           <div class="hollow-label">
             <label for="office-letter">想对树洞说的话</label>
@@ -187,9 +188,10 @@
           </svg>
         </div>
         <span class="success-kicker">A LITTLE HOLLOW FOR YOUR THOUGHTS</span>
-        <h3>这段话，树洞收好了。</h3>
-        <p>它已经悄悄落进树洞里，不必再反复惦记。谢谢你愿意把心事留在这里。</p>
-        <div class="success-wish">
+        <h3>{{ legacy ? '这段话，树洞收好了。' : '已提交投递请求。' }}</h3>
+        <p v-if="legacy">它已经悄悄落进树洞里，不必再反复惦记。谢谢你愿意把心事留在这里。</p>
+        <p v-else>浏览器无法确认企业微信是否收到，请勿重复提交。</p>
+        <div v-if="legacy" class="success-wish">
           <i></i>
           <span>树洞会替你收好。今晚，好好休息。</span>
           <i></i>
@@ -206,6 +208,7 @@
 </template>
 
 <script setup lang="ts">
+import { legacy } from '../room/layout'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { Modal } from '../ui'
 import { ImageIcon, SpinnerIcon } from '../ui/icons'
@@ -239,7 +242,6 @@ const draftNotice = ref('文字草稿自动留在这台设备')
 const successRef = ref<HTMLElement | null>(null)
 let loadingDraft = false
 
-const companion = computed(() => (isBear.value ? '小熊' : '猫猫'))
 const helperError = computed(() => treeImageError.value || treeError.value)
 const canSubmit = computed(
   () => Boolean(treeMessage.value.trim()) && !treeSending.value && !treeImageLoading.value,
@@ -294,8 +296,7 @@ function openHollow() {
     ? '这次无法自动存草稿，关掉前留意一下'
     : treeMessage.value ? '上次的草稿已为你放好' : '文字草稿自动留在这台设备'
   open.value = true
-  // 提前拿 IP，等用户写完时基本已经就绪
-  void loadNetworkInfo()
+  if (legacy.value) void loadNetworkInfo()
 }
 
 function pickImage() {

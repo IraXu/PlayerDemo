@@ -10,8 +10,6 @@
     <meta name="apple-mobile-web-app-title" content="逗猫室" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <!-- 提前建连：取流接口在首屏后立刻调用，省掉 DNS/TLS 握手时间 -->
-    <link rel="preconnect" href="https://gm-cn.smartcloudcon.com" crossorigin />
     <title>十七的逗猫室</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- 播放器 SDK 改成首次播放时按需加载，避免阻塞首屏 -->
@@ -24,7 +22,11 @@
         background: #fafaf6;
         color: #7891a3;
         font: 500 14px/1.6 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-        animation: boot-fade 1.2s ease-in-out infinite alternate;
+        opacity: 0;
+        animation: boot-fade 1.2s ease-in-out .45s infinite alternate;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot { animation: none; opacity: 1; }
       }
       @keyframes boot-fade {
         from { opacity: 0.5; }

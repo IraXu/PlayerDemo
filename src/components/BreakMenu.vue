@@ -2,7 +2,8 @@
   <aside id="breaks" class="break-menu" :hidden="immersive" aria-label="猫咖">
     <button ref="trigger" class="break-trigger" type="button" title="猫咖 · 来坐一会儿"
             aria-label="猫咖 · 来坐一会儿" aria-haspopup="dialog" :aria-expanded="opened"
-            aria-controls="break-sheet" popovertarget="break-sheet"
+            aria-controls="break-sheet" :popovertarget="nativePopover ? 'break-sheet' : undefined"
+            @click="toggleFallback"
             @pointerenter="preloadKuroCat" @focus="preloadKuroCat" @pointerdown.passive="preloadKuroCat">
       <svg class="shopfront" viewBox="0 0 104 94" aria-hidden="true">
         <defs>
@@ -45,7 +46,8 @@
       </svg>
     </button>
 
-    <section id="break-sheet" ref="sheet" popover="auto" role="dialog" class="break-sheet"
+    <section id="break-sheet" ref="sheet" :popover="nativePopover ? 'auto' : undefined"
+             :hidden="!nativePopover && !opened" role="dialog" class="break-sheet"
              aria-labelledby="break-title" @toggle="onToggle">
       <div class="cafe-content">
         <div class="scene">
@@ -70,7 +72,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import CafeKeeperArtwork from './CafeKeeperArtwork.vue'
 import CafeRoom from './CafeRoom.vue'
 import fortuneArt from '../assets/cafe/fortune.svg'
@@ -90,11 +92,37 @@ const emit = defineEmits<{ action: [value: BreakAction] }>()
 const sheet = ref<HTMLElement>()
 const trigger = ref<HTMLButtonElement>()
 const opened = ref(false)
+const nativePopover = typeof HTMLElement.prototype.showPopover === 'function'
+function toggleFallback() {
+  if (nativePopover) return
+  if (opened.value) return closeMenu()
+  opened.value = true
+  void nextTick(() => sheet.value?.querySelector<HTMLButtonElement>('.sheet-close')?.focus({ preventScroll: true }))
+}
 function closeMenu() {
-  if (!sheet.value?.matches(':popover-open')) return
-  sheet.value.hidePopover()
+  if (!opened.value) return
+  if (nativePopover) sheet.value?.hidePopover()
   opened.value = false
   trigger.value?.focus({ preventScroll: true })
+}
+// 不支持原生 popover 的浏览器也能点空白处或按 Escape 收起猫咖。
+if (!nativePopover) {
+  watch(opened, (open, _, cleanup) => {
+    if (!open) return
+    function outside(event: PointerEvent) {
+      const target = event.target as Node
+      if (!sheet.value?.contains(target) && !trigger.value?.contains(target)) opened.value = false
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') closeMenu()
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    cleanup(() => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    })
+  })
 }
 function onToggle(event: Event) {
   opened.value = (event as ToggleEvent).newState === 'open'
@@ -142,7 +170,7 @@ onBeforeUnmount(closeMenu)
   bottom: var(--bottom);
   z-index: 20;
 }
-.break-menu[hidden] { display: none; }
+.break-menu[hidden], .break-sheet[hidden] { display: none; }
 .break-trigger {
   display: block;
   width: 78px;

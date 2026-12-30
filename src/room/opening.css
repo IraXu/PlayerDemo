@@ -1,0 +1,80 @@
+/* A single blue disk grows behind the chair, crossing the stage/header boundary. */
+@media (prefers-reduced-motion: no-preference) {
+  .seaside.opening {
+    isolation: isolate;
+  }
+  .opening .office-layout {
+    position: relative;
+  }
+  .opening .office-layout::before {
+    content: '';
+    position: absolute;
+    inset: calc(-130px - env(safe-area-inset-top)) 0 0;
+    z-index: -1;
+    background: var(--blue);
+    animation: room-unfold 1.62s .52s cubic-bezier(.51,0,.27,1) both;
+  }
+  .opening .room-header,
+  .page.seaside.opening .stage:not(.live,.pseudo,.mini,:fullscreen),
+  .seaside.opening .player {
+    background: transparent;
+  }
+  .opening .room-cover {
+    background: linear-gradient(to top, var(--paper) var(--floor), transparent var(--floor));
+  }
+  .opening .video {
+    visibility: hidden;
+  }
+  .opening .reading-room {
+    animation: chair-arrives .68s cubic-bezier(.21,.68,.31,1) backwards;
+  }
+  .opening .panorama {
+    animation: room-fade 1.06s 1.25s ease-in-out backwards;
+  }
+  .opening .coast {
+    transform-origin: center;
+    animation: room-horizon 1.45s 1.22s ease-out backwards;
+  }
+  .opening .room-caption,
+  .opening .cover-actions {
+    animation: room-fade .6s .96s ease-out backwards;
+  }
+  .opening .room-title span {
+    animation: room-settle .57s 1.73s ease-out backwards;
+  }
+  .opening .room-title span + span {
+    animation-delay: 1.9s;
+  }
+  .opening .room-brand,
+  .opening .room-nav {
+    animation: room-settle .58s 1.99s ease-out backwards;
+  }
+  .opening .activities,
+  .opening .room-friends {
+    animation: room-fade .68s 1.85s ease-out backwards;
+  }
+  @media (max-width: 760px), (pointer: coarse) and (max-height: 540px) {
+    .opening .room-nav {
+      animation-name: nav-arrives;
+    }
+  }
+}
+@keyframes chair-arrives {
+  from { visibility: hidden; opacity: 0; translate: 0 12px }
+}
+@keyframes room-unfold {
+  from { clip-path: circle(0% at 49% 69%) }
+  to { clip-path: circle(106% at 49% 69%) }
+}
+@keyframes room-fade {
+  from { visibility: hidden; opacity: 0 }
+}
+@keyframes room-horizon {
+  from { scale: 1.05 }
+}
+@keyframes room-settle {
+  from { visibility: hidden; opacity: 0; translate: 0 -16px }
+}
+@keyframes nav-arrives {
+  from { visibility: hidden; opacity: 0; translate: 0 16px }
+}

@@ -1,0 +1,337 @@
+body:has(.surprise-scene) { overflow:hidden }
+.seaside .surprise-scene { z-index:1501 }
+html[data-layout=seaside] {
+  --paper:#fafafa;
+  --ink:#122646;
+  --blue:#0071b9;
+  --tab-space:0px;
+  --gutter:max(4vw, calc((100vw - 1440px) / 2));
+  --floor:clamp(98px,8.6vw,146px);
+  background:var(--paper);
+}
+html[data-layout=seaside] body { background:var(--paper); color:var(--ink); font-family:'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif }
+html[data-layout=seaside] :is(button,a,input,select) { -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+html[data-layout=seaside] :focus-visible { outline:3px solid #e9c212; outline-offset:3px }
+html .page.seaside {
+  --ink:#122646;
+  --blue:#0071b9;
+  max-width:none;
+  padding:0 0 52px;
+  min-height:100dvh;
+  background:var(--paper);
+}
+.room-header,.room-brand,.room-nav,.room-header button,.connect-buttons,.room-action,.activities h2,.activity { display:flex; align-items:center }
+.room-header {
+  padding:calc(24px + env(safe-area-inset-top)) var(--gutter) 24px;
+  gap:32px;
+  color:white;
+  background:var(--blue);
+}
+.room-brand { gap:11px; font-size:clamp(20px,1.95vw,32px); font-weight:900; letter-spacing:.035em; margin-right:auto; -webkit-text-stroke:.05em }
+.room-header button,.activity,.cancel-stream { background:none; border:none; color:inherit; padding:0; justify-content:center; font-weight:650; gap:8px }
+.room-header button { min-height:42px; transition:opacity .2s }
+.room-header .brand-cat { width:clamp(44px,1.72em,54px); min-height:44px; margin-inline:-3px; border-radius:50% }
+.brand-cat svg { display:block; width:100%; height:auto; transition:transform .25s ease-out }
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .brand-cat:hover svg { transform:rotate(11deg) }
+}
+.room-nav { gap:32px }
+.room-nav button { font-size:15px; letter-spacing:.045em }
+.room-nav button.nav-home,.room-nav svg { display:none }
+.room-nav button { position:relative }
+.unread-dot { position:absolute; right:-10px; top:7px; width:7px; height:7px; border-radius:50%; background:#fee31b }
+@media(hover:hover) { .room-header button:not(.brand-cat):hover { opacity:.78 } }
+
+/* The blue wall and its white window frames form a single edge-to-edge stage. */
+.page.seaside .stage:not(.live,.pseudo,.mini,:fullscreen) {
+  aspect-ratio:auto;
+  height:clamp(475px,min(52vw,80svh),850px);
+  border-radius:0;
+  background:var(--blue);
+}
+.room-cover {
+  --frame:clamp(6px,.64vw,11px);
+  --gap:clamp(24px,3.25vw,66px);
+  position:absolute;
+  inset:0;
+  z-index:3;
+  overflow:hidden;
+  background:linear-gradient(to top,var(--paper) var(--floor),var(--blue) var(--floor));
+}
+.panorama { position:absolute; inset:7% 0 auto; height:59%; overflow:hidden }
+.window-frame,.window-frame::before,.window-frame::after {
+  position:absolute;
+  top:0;
+  height:100%;
+  border-radius:14px;
+  border:var(--frame) solid var(--paper);
+  box-shadow:0 0 0 var(--gap) var(--blue);
+}
+.window-frame { width:52%; left:24%; background:linear-gradient(to right,transparent calc(50% - var(--frame)/2),var(--paper) 0 calc(50% + var(--frame)/2),transparent 0) }
+.window-frame::before,.window-frame::after { content:''; top:calc(-1 * var(--frame)); height:calc(100% + 2 * var(--frame)); width:65%; box-sizing:border-box }
+.window-frame::before { right:calc(100% + var(--frame) + var(--gap)) }
+.window-frame::after { left:calc(100% + var(--frame) + var(--gap)) }
+.reading-room { position:absolute; width:auto; height:min(68%,36vw); left:49%; bottom:1%; transform:translateX(-50%) }
+.room-title { position:absolute; right:8.8%; top:2%; display:flex; flex-direction:row-reverse; align-items:flex-start; gap:.17em; color:var(--blue); font-size:clamp(36px,3.5vw,64px); font-weight:900; line-height:1.25; letter-spacing:.06em; margin:0; -webkit-text-stroke:.055em }
+.room-title span { position:relative; writing-mode:vertical-rl; background:white; padding:.35em .21em 0; clip-path:polygon(0 0,100% 0,100% 100%,.35em 100%,0 calc(100% - .35em)) }
+.room-title span::after { content:''; position:absolute; bottom:0; left:0; width:.35em; height:.35em; background:#244469 }
+.room-caption,.cover-actions { position:absolute; height:var(--floor); bottom:0; display:flex; justify-content:center; flex-direction:column }
+.room-caption { left:var(--gutter); gap:7px; color:var(--blue); font-size:14px; font-weight:700; letter-spacing:.07em; line-height:1.3 }
+.room-caption strong { font-weight:800 }
+.room-caption b { font-weight:400; padding:0 2px }
+.room-caption time { font-size:12px; white-space:pre }
+.cover-actions { right:var(--gutter) }
+.connect-buttons { gap:18px }
+html[data-layout=seaside] .room-action {
+  min-height:48px;
+  padding:0 24px;
+  background:var(--blue);
+  color:white;
+  font-weight:700;
+  font-size:16px;
+  letter-spacing:.06em;
+  border:0;
+  border-radius:32px;
+  gap:12px;
+  justify-content:center;
+  transition:background .2s,transform .2s;
+}
+html[data-layout=seaside] .pending .start-stream { min-height:58px; padding:0 35px; font-size:17px }
+html[data-layout=seaside] .room-action:hover { background:#005e9d }
+html[data-layout=seaside] .room-action:active { transform:scale(.96) }
+.start-stream .spinner { animation:room-spin .8s linear infinite }
+@keyframes room-spin { to { transform:rotate(360deg) } }
+.pending .cover-actions { inset:0; height:auto; align-items:center; color:white; background:#062648c9; backdrop-filter:blur(8px); padding:20px; text-align:center }
+.connection-info { max-width:420px; overflow-wrap:anywhere }
+.connection-info h2 { margin:0 0 12px; font-size:clamp(22px,2.4vw,34px) }
+.connection-info p { line-height:1.7; margin:0 0 25px }
+html[data-layout=seaside] .pending .start-stream { color:var(--blue); background:white }
+.cancel-stream { min-height:44px; padding:0 12px }
+.activities { margin:clamp(28px,3.4vw,58px) var(--gutter) 0; scroll-margin-top:20px }
+.activities h2 { gap:16px; margin:0; font-size:clamp(24px,2vw,32px); font-weight:800; letter-spacing:.05em; color:var(--blue); line-height:1.25 }
+.activities h2 small { font-size:12px; letter-spacing:.09em; font-weight:800 }
+.activity-grid { display:grid; grid-template-columns:repeat(4,1fr); border-block:1px solid #b9d4e4; padding:22px 0; margin-top:22px }
+.activity { gap:clamp(10px,1.4vw,24px); justify-content:flex-start; padding:6px 1.65vw; border-right:1px solid #c8dae6; text-align:left; transition:color .2s }
+.activity:first-child { padding-left:0 }
+.activity:last-child { border:0; padding-right:0 }
+.activity span { display:grid; gap:7px; white-space:nowrap }
+.activity strong { font-size:clamp(16px,1.32vw,21px); font-weight:750; letter-spacing:.04em }
+.activity small { font-size:13px; color:#526781; font-weight:500 }
+.activity svg:first-child { width:clamp(40px,4.5vw,78px); transition:transform .3s }
+.activity svg:last-child { margin-left:auto; transform:rotate(-45deg); color:var(--blue); transition:transform .2s }
+@media(hover:hover) {
+  .activity:hover { color:var(--blue) }
+  .activity:hover svg:first-child { transform:translateY(-3px) rotate(-6deg) }
+  .activity:hover svg:last-child { transform:translate(3px,-3px) rotate(-45deg) }
+}
+.seaside .room-friends { position:relative; height:0; margin:0 var(--gutter) }
+.seaside .room-friends .companion.scene-none:is(.sit,.sleep,.speak),.seaside .room-friends .dog-intruder {
+  position:absolute;
+  inset:calc(clamp(28px,3.4vw,58px) - 14px) 0 auto auto !important;
+  width:58px; height:58px;
+  transform:none !important;
+  transition:none;
+}
+.seaside .room-friends.has-home-cat .dog-intruder { right:62px !important }
+.seaside .room-friends .dog-hint { display:none }
+.page.seaside.immersive { padding:0 }
+.seaside.immersive :is(.activities,.room-header,.companion) { display:none }
+.page.seaside .stage.live:not(.mini,.pseudo,:fullscreen) { width:min(100%,calc((100dvh - 205px)*16/9)); margin:auto; border-radius:0 }
+.page.seaside .player:has(.live) { background:var(--blue) }
+.seaside .stage .video :is(canvas,video) { object-fit:contain; width:100%!important; height:100%!important }
+.page.seaside .stage.mini { bottom:calc(var(--tab-space) + 10px) }
+.restore-player { background:#eef4f7; color:var(--blue); border:0; min-height:88px; width:100% }
+.page.seaside .toast { bottom:calc(var(--tab-space) + 25px); font-size:14px; padding:12px 22px; border-radius:24px; background:#122646 }
+html[data-layout=seaside] .ui-modal-backdrop { background:#0c234b4d; backdrop-filter:blur(7px); overscroll-behavior:contain }
+html[data-layout=seaside] .ui-modal { background:var(--paper); color:var(--ink); border:none; border-radius:22px; box-shadow:0 20px 70px #05284e30; overscroll-behavior:contain }
+html[data-layout=seaside] .ui-modal-header h2 { font-size:21px; color:var(--ink); font-weight:750 }
+html[data-layout=seaside] .ui-modal-header button { width:40px; height:40px; background:#e8f2f9; color:var(--blue); border:0 }
+html[data-layout=seaside] .ui-modal-footer { padding-bottom:28px }
+html[data-layout=seaside] .inbox-cover :is(p,span) { color:var(--blue) }
+html[data-layout=seaside] .inbox-layout .inbox-letter { background:white; border-color:#d4e6f5; border-radius:14px }
+html[data-layout=seaside] .inbox-letter p { color:var(--ink)!important; font-size:15px!important }
+html[data-layout=seaside] .inbox-date-trigger { min-height:42px; background:#e1eff9; border-color:#d2e6f6; color:var(--blue) }
+html[data-layout=seaside] .inbox-date-trigger span { color:inherit }
+@media(max-width:1000px) {
+  .room-nav,.room-header { gap:22px }
+  .room-nav button { font-size:14px }
+  .activity { padding:4px 12px }
+  .activity small { font-size:12px }
+  .activity svg:last-child { width:15px }
+  .reading-room { height:min(63%,35vw) }
+}
+@media(max-width:760px), (pointer:coarse) and (max-height:540px) {
+  html[data-layout=seaside] {
+    --tab-space:calc(92px + env(safe-area-inset-bottom));
+    --gutter:max(5.3vw,env(safe-area-inset-left),env(safe-area-inset-right));
+    --floor:104px;
+  }
+  html .page.seaside { padding-bottom:calc(28px + var(--tab-space)) }
+  .room-header { padding-block:calc(13px + env(safe-area-inset-top)) 13px; gap:6px }
+  .room-brand { gap:8px; font-size:19px }
+  .room-nav {
+    position:fixed;
+    z-index:40;
+    left:50%;
+    bottom:calc(12px + env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    padding:6px;
+    height:70px;
+    gap:0;
+    width:min(calc(100% - 34px),358px);
+    border-radius:36px;
+    background:#ffffffed;
+    border:1px solid #ffffff;
+    color:var(--ink);
+    box-shadow:0 6px 26px #0b2a511c,0 1px 4px #0b2a5114,inset 0 0 0 1px #fff9;
+    backdrop-filter:blur(22px) saturate(165%);
+    -webkit-backdrop-filter:blur(22px) saturate(165%);
+  }
+  .room-tab { overflow-x:clip }
+  .room-nav, .room-cover, .activities, .room-tab, .stage.live:not(.pseudo,.mini) { touch-action:pan-y pinch-zoom }
+  .room-nav { user-select:none; -webkit-user-select:none; --wash:#d5e7f0; --stamp:#56758a }
+  .room-nav::before {
+    content:''; position:absolute; inset:6px auto 6px 6px; width:calc((100% - 12px)/4);
+    background:#dff2ff; border-radius:30px; pointer-events:none;
+    transform:translateX(calc(var(--position)*100%)); transition:transform .44s cubic-bezier(.22,1.38,.36,1);
+  }
+  .room-nav.dragging::before { transition:none; scale:1 1.03 }
+  .room-nav button.nav-home,.room-nav svg { display:flex }
+  .room-nav button.jump-cafe { display:none }
+  .room-nav button {
+    flex:1; flex-direction:column; height:56px; gap:3px; border-radius:28px;
+    font-size:11px; line-height:1.2; color:#415570; letter-spacing:.035em;
+  }
+  .room-nav button[aria-current] { --wash:#7cc6ed; --stamp:#f16d46; color:#0065a9; font-weight:750 }
+  .room-nav svg { width:29px; height:26px; pointer-events:none }
+  .room-nav button[aria-current] svg { animation:tab-hop .42s ease-out }
+  .unread-dot { top:5px; right:calc(50% - 20px); background:#ec6133; box-shadow:0 0 0 2px white }
+  @keyframes tab-hop { 30% { transform:translateY(-3px) rotate(-7deg) } 62% { transform:translateY(1px) rotate(4deg) } }
+  .page.seaside .stage:not(.live,.pseudo,.mini,:fullscreen) {
+    height:clamp(428px,min(137vw,100svh - 390px - env(safe-area-inset-bottom)),620px);
+  }
+  .room-cover { --frame:6px; --gap:20px }
+  .panorama { top:10%; height:46% }
+  .room-cover .panorama .coast { position:absolute; inset:0 auto 0 0; width:275%; height:100%; transform:translateX(-22%) }
+  html[data-layout=seaside] { scroll-padding-bottom:var(--tab-space) }
+  .window-frame { width:76%; left:12%; background:none }
+  .window-frame, .window-frame::after, .window-frame::before { border-radius:10px }
+  .reading-room { height:auto; width:min(89%,410px); max-height:58%; bottom:calc(var(--floor) - 28px); left:49% }
+  .room-title { right:var(--gutter); top:2%; font-size:clamp(26px,7.4vw,36px) }
+  .room-caption { gap:3px; font-size:12px }
+  .room-caption time { font-size:10px }
+  .room-caption,.cover-actions { height:calc(var(--floor) - 14px) }
+  html[data-layout=seaside] .pending .start-stream { min-height:46px; font-size:15px; padding:0 21px; gap:8px }
+  .activities { margin-top:22px }
+  .activities h2 { font-size:22px; gap:11px }
+  .activities h2 small { font-size:10px }
+  .activity-grid { grid-template-columns:repeat(2,1fr); padding:0; margin-top:16px; border:0 }
+  .activity { padding:17px 0; border-top:1px solid #c9dce8; border-right:0; gap:8px }
+  .activity:last-child { border-top:1px solid #c9dce8 }
+  .activity:nth-child(even) { padding-left:10px }
+  .activity small { font-size:11px }
+  .activity span { gap:4px }
+  .activity strong { font-size:15px }
+  .activity svg:first-child { width:clamp(38px,11.6vw,58px) }
+  .activity svg:last-child { display:none }
+  .seaside .room-friends .companion.scene-none:is(.sit,.sleep,.speak),.seaside .room-friends .dog-intruder { top:10px!important; width:44px; height:44px }
+  .seaside .room-friends.has-home-cat .dog-intruder { right:50px!important }
+  .page.seaside .companion,.page.seaside .snow-scene { bottom:var(--tab-space) }
+  .page.seaside .stage.live:not(.mini,.pseudo,:fullscreen) { width:100% }
+  html[data-layout=seaside] .ui-modal-backdrop { align-items:end; padding:0 }
+  html[data-layout=seaside] .ui-modal {
+    width:100%!important;
+    max-height:calc(100dvh - env(safe-area-inset-top) - 12px);
+    border-radius:26px 26px 0 0;
+    padding-bottom:env(safe-area-inset-bottom);
+    overflow:auto;
+    animation:room-sheet .26s cubic-bezier(.2,.75,.25,1);
+  }
+  html[data-layout=seaside] .ui-modal-header { padding:16px 18px 0 }
+  html[data-layout=seaside] .ui-modal:not(:has(.fortune-shell,.hollow-shell,.wx)) .ui-modal-body { padding:12px 18px 18px }
+  @keyframes room-sheet { from { transform:translateY(36px); opacity:.6 } }
+}
+@media(min-width:510px) and (max-width:760px) {
+  .room-title { right:9% }
+}
+@media(max-width:420px) {
+  .page .site-header .header-date { display:none }
+  .page .site-header .wordmark-group { gap:6px }
+}
+@media(max-width:360px) {
+  .room-brand { font-size:16px }
+  .activity strong { font-size:14px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .room-nav::before,.room-nav button[aria-current] svg { transition:none; animation:none }
+  html[data-layout=seaside] :is(.ui-modal,.room-header button,.activity,.activity > svg,.room-action) { animation:none; transition:none }
+}
+body:has(.room-tab) { overflow:hidden }
+body:has(.room-tab) .room-nav { z-index:1410 }
+body:has(.room-tab) .room-brand { visibility:hidden }
+html[data-layout=seaside] .inbox-datebar { justify-content:space-between; align-items:center; padding:12px 0 }
+.mail-step { width:44px; height:44px; padding:0; background:none; border:0; color:var(--blue); display:grid; place-items:center }
+.mail-step:disabled { opacity:.25 }
+html[data-layout=seaside] .inbox-cover { background:none; padding:8px 0; text-align:left }
+html[data-layout=seaside] .inbox-cover p { margin-top:4px; color:var(--ink)!important; font-size:17px!important }
+html[data-layout=seaside] .inbox-cover span { font-size:10px }
+html[data-layout=seaside] .room-tab .inbox-letters { max-height:none; overflow:visible }
+html[data-layout=seaside] .inbox-letter-head :is(span,time) { font-size:12px; color:#557693 }
+
+.page.seaside .player { border-radius:0 }
+html[data-layout=seaside] .ui-modal-room .ui-modal-body { padding:18px 21px 26px }
+.ui-modal-room .hollow-shell {
+  --h-paper:var(--paper);
+  --h-ink:var(--ink);
+  --h-muted:#5b7288;
+  --h-pine:var(--blue);
+  --h-pine-deep:#005992;
+  --h-line:#cadae5;
+  max-height:none;
+  overflow:visible;
+}
+html[data-layout=seaside] .hollow-body,html[data-layout=seaside] .hollow-footer { padding:0; background:none; border:0 }
+html[data-layout=seaside] .hollow-shell .delivery-note { color:#506784; line-height:1.65; font-size:13px; margin:0 0 20px }
+html[data-layout=seaside] .hollow-shell .letter-paper { background:white; border:1px solid #c6dae9; box-shadow:none }
+html[data-layout=seaside] .hollow-input { color:var(--ink)!important; font-size:16px!important; background:none!important; caret-color:var(--blue) }
+html[data-layout=seaside] .letter-paper:focus-within { outline:2px solid var(--blue) }
+html[data-layout=seaside] .paper-tools { background:#f1f7fb; border-color:#d5e6f1 }
+html[data-layout=seaside] .hollow-shell :is(.draft-state,.helper-calm,.hollow-label label,.char-count,.image-add em,.hollow-input::placeholder) { color:#526781 }
+html[data-layout=seaside] .image-add em { background:none }
+html[data-layout=seaside] .hollow-shell .hollow-btn { border:none }
+html[data-layout=seaside] .hollow-shell :is(.image-add,.image-change,.image-remove,.hollow-btn.ghost) { color:var(--blue); background:#e4f1fa; border:0 }
+html[data-layout=seaside] .hollow-shell .hollow-btn.primary { background:var(--blue); color:white; box-shadow:none }
+html[data-layout=seaside] .hollow-btn { border-radius:28px; min-height:48px }
+html[data-layout=seaside] .hollow-footer { margin-top:14px }
+html[data-layout=seaside] .hollow-btn:disabled { opacity:.5 }
+.ui-modal-room .wx .sky { background:var(--blue); color:white; box-shadow:none }
+.ui-modal-room .wx .sky-glow { display:none }
+.ui-modal-room .wx .sky-temp { font:600 46px/1.15 Arial, sans-serif }
+.forecast-picker { display:flex; margin:14px 0; gap:6px; padding:4px; border-radius:26px; background:#e4eef5 }
+.forecast-picker button { flex:1; border:0; background:transparent; font-weight:600; font-size:13px; color:#45607a; border-radius:23px; min-height:42px; padding:2px }
+.forecast-picker [aria-pressed=true] { color:var(--blue); background:white }
+.ui-modal-room .wx .day-card { color:var(--ink); border-color:#d5e6f1; background:white; box-shadow:none }
+.ui-modal-room .wx :is(.day-head h3,.outfit-title,.temps b,.day-weather,.outfit-note,.geo-hint) { color:var(--ink) }
+.ui-modal-room .wx :is(.piece,.rain-slots span) { background:#edf6fd; color:var(--ink); border-color:#d5e6f1 }
+.ui-modal-room .wx .geo-btn { min-height:44px; color:var(--blue) }
+
+.seaside .room-friends .dog-hideout :is(.dog-peeker,.dog-body) { animation:none }
+.seaside .room-friends .dog-intruder:not(.busy):hover .dog-hideout { transform:translateY(-3px) }
+@media(min-width:761px) and (min-height:541px) {
+  .page.seaside .player:has(.live) { background:linear-gradient(var(--blue) calc(100% - 66px), var(--paper) 0) }
+}
+@media(orientation:landscape) and (max-height:540px) {
+  .seaside .room-header { padding-block:5px }
+  .page.seaside .stage:not(.live,.pseudo,.mini,:fullscreen) { height:clamp(260px,100svh - 54px,440px) }
+  .room-cover { --floor:calc(var(--tab-space) + 62px) }
+  .room-cover .panorama { height:42%; top:5% }
+  .room-cover .room-caption,.room-cover:not(.pending) .cover-actions { bottom:var(--tab-space); height:62px }
+  .room-cover .reading-room { width:clamp(150px,50svh,262px); bottom:calc(var(--tab-space) - 7px); max-height:none }
+  .room-cover .room-title { font-size:clamp(17px,5.8svh,25px) }
+  .room-cover .panorama .coast { width:100%; transform:none }
+  .page.seaside .stage.live:not(.mini,.pseudo,:fullscreen) { width:min(100%,calc((100dvh - var(--tab-space) - 116px)*16/9)) }
+  .page.seaside .stage.mini { width:clamp(275px,calc((100dvh - 125px)*16/9),320px) }
+}
+.page.seaside .toast { pointer-events:none }
+.page.seaside:has(.stage.mini) .toast { top:calc(12px + env(safe-area-inset-top)); bottom:auto }
+body:has(.room-tab .about-project) .room-nav { display:none }

@@ -161,24 +161,24 @@ function shout() {
 }
 
 function start() {
-  if (active.value || !props.companion || !dogRef.value) return
+  if (active.value || !dogEnabled.value || !dogRef.value) return
   unlockSoundEffects()
   reduced.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   actor = props.companion
-  const homeRect = actor.dispatch()
-  if (!homeRect) { actor.returnHome(); actor = null; return }
-  // 收窄成非空类型，闭包里（placeCaption / put / sprintToCat）才能安全读取尺寸。
-  const home = homeRect
+  const dog = dogRef.value.getBoundingClientRect()
+  // 首页不展示小猫时，来访剧情自带的小猫从靠近狗狗的屏幕边缘入场。
+  const dogSize = dogRef.value.offsetWidth
+  const home = actor?.dispatch() ?? new DOMRect(
+    dog.left < window.innerWidth / 2 ? -dogSize : window.innerWidth, dog.top, dogSize, dogSize,
+  )
+  const dogLeft = dog.left, dogTop = dog.top
   if (dogStyle.value === 'collie') {
     collieHome.value = { x: home.left, y: home.top, size: home.width }
-    collieOrigin.value = { x: parseFloat(dogPosition.value.left!), y: parseFloat(dogPosition.value.top!) }
-    collieDog.value = dogRef.value.offsetWidth
+    collieOrigin.value = { x: dogLeft, y: dogTop }
+    collieDog.value = dogSize
     active.value = true; phase.value = 'collie'
     return
   }
-  const dog = dogRef.value.getBoundingClientRect()
-  const dogSize = dogRef.value.offsetWidth
-  const dogLeft = parseFloat(dogPosition.value.left!), dogTop = parseFloat(dogPosition.value.top!)
   dogOnLeft.value = dogLeft + dogSize / 2 < window.innerWidth / 2
   let endX = dogOnLeft.value ? dogLeft + dogSize + 14 : Math.max(8, dogLeft - home.width - 14)
   let endY = dogTop + dogSize - home.height

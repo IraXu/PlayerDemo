@@ -19,7 +19,7 @@
 .day-stamp strong{white-space:nowrap}.day-stamp>span:first-child{white-space:nowrap}
 @media(max-width:360px){.day-stamp{padding-inline:4px}.day-stamp strong{font-size:8px}.day-stamp>span:first-child{font-size:6px}}
 /* Compact chrome: the live view starts immediately after the single header. */
-.site-header{height:76px;margin-bottom:24px}.header-date{font-size:9px;color:#9bafbc;margin-right:26px;letter-spacing:.03em}.header-date>span{margin-left:16px;color:#aab8b0}.office-note{margin-top:24px;padding:18px 0}.office-layout{gap:25px}.player{overflow:visible;background:none}.stage{border-radius:6px 6px 0 0}.desk-status{padding-top:9px}.site-footer{padding-top:20px}.waiting-copy h2{margin-bottom:13px}.waiting-copy p{margin-bottom:0}.letter-header{display:flex;align-items:center;gap:15px;padding:4px 0 20px}.letter-header>svg{width:85px;height:65px;flex:none}.tool-kicker{font-size:8px;letter-spacing:.13em;color:#9aafbd}.letter-header h3{font-size:18px;font-weight:400;margin:10px 0 7px;color:#6a879c}.letter-header p{font-size:10px;margin:0;color:#98aab6}.letter-label{display:flex;justify-content:space-between;font-size:11px;color:#7c97aa;margin:0 0 10px}.letter-label>span{font-size:9px;color:#a8b7bf}.letter-success{text-align:center;padding:3px 0 14px}.letter-success>.tool-kicker{display:block}.letter-success>svg{display:block;width:140px;height:107px;margin:17px auto}.letter-success h3{font-size:19px;font-weight:400;color:#6e8b9f;margin:13px 0}.letter-success p{font-size:12px;line-height:1.9;color:#95a8b4;max-width:320px;margin:0 auto 15px}.letter-success{padding-top:10px}.stage.pseudo{overflow:visible}.stage.pseudo.rotated{overflow:visible}
+.site-header{height:76px;margin-bottom:24px}.header-date{margin-left:auto;font-size:9px;color:#9bafbc;margin-right:26px;letter-spacing:.03em}.header-date>span{margin-left:16px;color:#aab8b0}.office-note{margin-top:24px;padding:18px 0}.office-layout{gap:25px}.player{overflow:visible;background:none}.stage{border-radius:6px 6px 0 0}.desk-status{padding-top:9px}.site-footer{padding-top:20px}.waiting-copy h2{margin-bottom:13px}.waiting-copy p{margin-bottom:0}.letter-header{display:flex;align-items:center;gap:15px;padding:4px 0 20px}.letter-header>svg{width:85px;height:65px;flex:none}.tool-kicker{font-size:8px;letter-spacing:.13em;color:#9aafbd}.letter-header h3{font-size:18px;font-weight:400;margin:10px 0 7px;color:#6a879c}.letter-header p{font-size:10px;margin:0;color:#98aab6}.letter-label{display:flex;justify-content:space-between;font-size:11px;color:#7c97aa;margin:0 0 10px}.letter-label>span{font-size:9px;color:#a8b7bf}.letter-success{text-align:center;padding:3px 0 14px}.letter-success>.tool-kicker{display:block}.letter-success>svg{display:block;width:140px;height:107px;margin:17px auto}.letter-success h3{font-size:19px;font-weight:400;color:#6e8b9f;margin:13px 0}.letter-success p{font-size:12px;line-height:1.9;color:#95a8b4;max-width:320px;margin:0 auto 15px}.letter-success{padding-top:10px}.stage.pseudo{overflow:visible}.stage.pseudo.rotated{overflow:visible}
 @media(max-width:720px){.site-header{height:65px;margin-bottom:23px}.wordmark{font-size:12px}.wordmark small{font-size:6px}.wordmark-icon{width:27px;height:27px}.header-date{margin-right:12px;font-size:8px}.header-date>span{display:none}.office-layout{gap:24px}.desk-status{font-size:7px}.desk-status>span:last-child{font-size:7px}.office-note{margin-top:23px;padding:17px 0}.site-footer{padding:18px 0 24px}.letter-header{gap:9px}.letter-header>svg{width:70px;height:53px}.letter-header h3{font-size:17px}.letter-label>span{font-size:8px}.letter-success p{font-size:12px}.page.immersive .site-header{display:none}.player .stage{overflow:hidden}.stage.pseudo{overflow:hidden}}
 .site-header{height:60px;margin-bottom:20px}.panel-heading{height:30px;margin-bottom:11px}
 
@@ -57,3 +57,34 @@
 .wordmark-group{display:flex;align-items:center;gap:12px;min-width:0}
 @media(max-width:720px){.wordmark-group{gap:9px}}
 .page:has(.snow-scene) .site-footer{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+
+/* 右侧留出彩蛋的点击范围，版本入口保持 44px 高的触控区域。 */
+.beta-entry {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #41647c;
+  font: 500 12px/1.2 ui-monospace, monospace;
+  cursor: pointer;
+}
+.beta-entry span {
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid #c6d8e2;
+  background: #edf4f7;
+}
+.beta-entry:focus-visible { outline: 2px solid #83a8c2; outline-offset: 2px }
+.beta-entry:active span { background: #dae8ef }
+@media (hover:hover) {
+  .beta-entry:hover span { background: #e0edf4; border-color: #93b3c8 }
+}
+@media (max-width:1050px) { .beta-entry { margin-right: 16px } }
+@media (max-width:720px) { .beta-entry { margin-right: 24px; font-size: 11px } }
+@media (max-width:360px) {
+  .beta-entry { margin-right: 27px }
+  .beta-entry span { padding-inline: 6px }
+}

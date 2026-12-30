@@ -1,6 +1,25 @@
 <template>
-  <Modal v-model:open="open" variant="winter" :title="copy.fortuneTitle" :width="444" :show-footer="false">
-    <div class="fortune-shell" :class="{ 'is-opened': revealed }">
+  <Modal v-model:open="open" :variant="legacy ? 'winter' : 'room'" :title="copy.fortuneTitle" :width="444" :show-footer="false">
+    <section v-if="!legacy" class="daily-ticket">
+      <header><time :datetime="isoDate">{{ isoDate }}　{{ weekdayLabel }}</time>第 {{ issueNo }} 签</header>
+      <template v-if="!revealed">
+        <ActivityArt kind="fortune"/>
+        <p>今天，会收到怎样的鼓励？</p>
+        <button class="room-action" @click="reveal">拆开{{ copy.fortuneTitle }}</button>
+      </template>
+      <template v-else>
+        <div ref="openedRef" tabindex="-1" aria-live="polite">
+          <strong>{{ fortune.level }}</strong>
+          <blockquote>{{ fortune.line }}</blockquote>
+        </div>
+        <button class="daily-task" :aria-pressed="todoDone" @click="toggleTodo">
+          <span aria-hidden="true">{{ todoDone ? '✓' : '' }}</span>
+          {{ fortune.todo }}
+        </button>
+        <button class="room-action" @click="open = false">收好今日签</button>
+      </template>
+    </section>
+    <div v-else class="fortune-shell" :class="{ 'is-opened': revealed }">
       <span class="fortune-glow glow-a" aria-hidden="true"></span>
       <span class="fortune-glow glow-b" aria-hidden="true"></span>
 
@@ -144,7 +163,9 @@
 </template>
 
 <script setup lang="ts">
+import { legacy } from '../room/layout'
 import { computed, nextTick, ref } from 'vue'
+import ActivityArt from '../room/ActivityArt.vue'
 import { Modal } from '../ui'
 import FortunePeekArtwork from './FortunePeekArtwork.vue'
 import { fortuneFor } from '../fortune'
@@ -952,4 +973,16 @@ defineExpose({ openNote })
     transition: none !important;
   }
 }
+</style>
+
+<style scoped>
+.daily-ticket { text-align:center }
+.daily-ticket header { display:flex; justify-content:space-between; padding:10px 0 14px; border-block:1px dashed #c6dbea; color:var(--blue); font-size:13px }
+.daily-ticket > svg { width:100px; margin:32px 0 0 }
+.daily-ticket p,.daily-ticket blockquote { color:var(--ink); margin:14px 10px 28px; font-size:19px; line-height:1.7; font-weight:600 }
+.daily-ticket strong { color:var(--blue); display:block; font-size:40px; margin-top:28px }
+.daily-ticket button { width:100% }
+.daily-task { display:flex; gap:10px; align-items:center; text-align:left; padding:16px; font-size:15px; line-height:1.6; background:#e7f3fa; color:var(--ink); border:0; border-radius:12px; margin-bottom:20px }
+.daily-task span { width:24px; height:24px; border:1px solid var(--blue); border-radius:50%; flex-shrink:0; text-align:center }
+.daily-task[aria-pressed=true] span { background:var(--blue); color:white }
 </style>

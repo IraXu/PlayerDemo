@@ -15,8 +15,10 @@
       <span>设置</span>
     </button>
 
-    <Modal v-model:open="open" title="小设置" :width="560">
-      <div class="settings-panel">
+    <Modal :open="open" @update:open="closeSettings" :title="about ? '关于' : '设置'" :show-footer="!about" :width="560">
+      <template v-if="about" #header><AboutHeader @back="about = false" /></template>
+      <ProjectAbout v-if="about" />
+      <div v-else class="settings-panel">
         <section class="settings-card">
           <div class="settings-tabs" role="group" aria-label="设置分类">
             <button class="settings-tab" :class="{ active: activeTab === 'cat' }" type="button" :aria-pressed="activeTab === 'cat'" @click="activeTab = 'cat'">
@@ -24,7 +26,7 @@
                 <path d="M5.5 10.2 5.1 5.3q0-.9.9-.3L9.6 7.5q2.4-.8 4.8 0l3.6-2.5q.9-.6.9.3l-.4 4.9c2.6 6.5-.9 8.9-6.5 8.9s-9.1-2.4-6.5-8.9Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
                 <path d="M9.4 14q-.8-1.1-1.6 0m7.4 0q-.8-1.1-1.6 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
               </svg>
-              <span>小剧场</span>
+              <span>首页小剧场</span>
             </button>
             <button class="settings-tab" :class="{ active: activeTab === 'dog' }" type="button" :aria-pressed="activeTab === 'dog'" @click="activeTab = 'dog'">
               <svg class="tab-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -47,16 +49,16 @@
           <div v-if="activeTab === 'cat'" class="feature-panel">
             <div class="feature-head">
               <div class="feature-title">
-                <strong>小剧场</strong>
-                <small>{{ theaterEnabled ? '点小猫时演一出' : '已关闭，小猫会暂时躲起来' }}</small>
+                <strong>首页小剧场</strong>
+                <small>{{ homeTheaterEnabled ? '点小猫时演一出' : '已关闭，小猫会暂时躲起来' }}</small>
               </div>
               <button
                 class="feature-power"
-                :class="{ on: theaterEnabled }"
+                :class="{ on: homeTheaterEnabled }"
                 type="button"
                 role="switch"
-                :aria-checked="theaterEnabled"
-                :aria-label="'小剧场开关'"
+                :aria-checked="homeTheaterEnabled"
+                :aria-label="'首页小剧场开关'"
                 @click="toggleTheater"
               >
                 <span class="power-track"><span class="power-knob"/></span>
@@ -65,9 +67,9 @@
 
             <div
               class="scene-grid"
-              :class="{ locked: !theaterEnabled }"
+              :class="{ locked: !homeTheaterEnabled }"
               role="group"
-              :aria-label="theaterEnabled ? '选择小剧场' : '选择小剧场，选择后自动开启'"
+              :aria-label="homeTheaterEnabled ? '选择首页小剧场' : '选择首页小剧场，选择后自动开启'"
             >
               <button
                 v-for="scene in sceneCards"
@@ -91,7 +93,7 @@
             <div class="feature-head">
               <div class="feature-title">
                 <strong>狗狗来访</strong>
-                <small>{{ !theaterEnabled ? '小剧场关闭时，小狗暂时不会来' : dogEnabled ? '偶尔来探头，逗它一下' : '已关闭，小狗不会再来' }}</small>
+                <small>{{ dogEnabled ? '偶尔来探头，逗它一下' : '已关闭，小狗不会再来' }}</small>
               </div>
               <button
                 class="feature-power"
@@ -147,14 +149,14 @@
             <div class="feature-head">
               <div class="feature-title">
                 <strong>冬日雪景</strong>
-                <small>{{ snowEnabled ? '窗外飘雪，还能滚雪球堆雪人' : '已关闭，画面不再下雪' }}</small>
+                <small>{{ showSnow ? '窗外飘雪，还能滚雪球堆雪人' : '已关闭，画面不再下雪' }}</small>
               </div>
               <button
                 class="feature-power"
-                :class="{ on: snowEnabled }"
+                :class="{ on: showSnow }"
                 type="button"
                 role="switch"
-                :aria-checked="snowEnabled"
+                :aria-checked="showSnow"
                 aria-label="冬日雪景开关"
                 @click="toggleSnow"
               >
@@ -207,9 +209,13 @@
             <p class="scene-more">节日期间点小猫，就能去看限定页面。</p>
           </div>
         </section>
+        <div class="classic-links">
+          <button class="to-seaside" @click="open = false; emit('switch')">界面风格<span>切换新版 ⇄</span></button>
+          <button class="open-about" @click="about = true">关于<span>→</span></button>
+        </div>
       </div>
       <template #footer>
-        <Button class="settings-reset" @click="resetDefaults">恢复默认</Button>
+        <ResetPreferences />
         <Button class="settings-done" type="primary" @click="open = false">完成</Button>
       </template>
     </Modal>
@@ -217,6 +223,10 @@
 </template>
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useBackLayer } from '../room/layout'
+import ResetPreferences from '../room/ResetPreferences.vue'
+import AboutHeader from '../room/AboutHeader.vue'
+import ProjectAbout from '../room/ProjectAbout.vue'
 import { Button, Modal } from '../ui'
 import DogArtwork from './DogArtwork.vue'
 import {
@@ -235,8 +245,8 @@ import {
   setDogEnabled,
   setDogInterval,
   setSceneChoice,
-  setTheaterEnabled,
-  theaterEnabled,
+  setHomeTheaterEnabled,
+  homeTheaterEnabled,
 } from '../companion/settings'
 import {
   daysUntilHoliday,
@@ -248,25 +258,33 @@ import {
   isHolidayToday,
   setHolidayThemeEnabled,
   setSnowEnabled,
-  snowEnabled,
+  showSnow,
   toggleHolidayPreview,
   type HolidayOutfit,
 } from '../companion/holiday'
 
+const emit = defineEmits<{ switch: [] }>()
 const open = ref(false)
+const about = ref(false)
+function closeSettings() {
+  if (about.value) about.value = false
+  else open.value = false
+}
+useBackLayer(() => open.value, () => { open.value = false }, { includeClassic: true })
+useBackLayer(() => about.value, () => { about.value = false }, { includeClassic: true })
 const activeTab = ref<'cat' | 'dog' | 'holiday'>('cat')
 // 场景的展示信息集中在 selection.ts，新增剧目时这里不用再改。
 const sceneCards = sceneOptions
 
 function toggleTheater() {
-  setTheaterEnabled(!theaterEnabled.value)
+  setHomeTheaterEnabled(!homeTheaterEnabled.value)
 }
 function toggleDogs() {
   setDogEnabled(!dogEnabled.value)
 }
 function chooseScene(id: SceneChoice) {
   // 关闭状态下点任一剧目，顺手把功能打开，少一步操作。
-  if (!theaterEnabled.value) setTheaterEnabled(true)
+  if (!homeTheaterEnabled.value) setHomeTheaterEnabled(true)
   setSceneChoice(id)
 }
 function chooseDog(id: DogChoice) {
@@ -274,7 +292,7 @@ function chooseDog(id: DogChoice) {
   setDogChoice(id)
 }
 function toggleSnow() {
-  setSnowEnabled(!snowEnabled.value)
+  setSnowEnabled(!showSnow.value)
 }
 function toggleHolidayTheme() {
   setHolidayThemeEnabled(!holidayThemeEnabled.value)
@@ -288,16 +306,6 @@ function holidayStateLabel(outfit: HolidayOutfit) {
 function openHolidayPage(outfit: HolidayOutfit) {
   window.open(holidayPageUrl(outfit), '_blank', 'noopener')
 }
-function resetDefaults() {
-  setTheaterEnabled(true)
-  setSceneChoice('random')
-  setDogEnabled(true)
-  setDogChoice('random')
-  setDogInterval(0)
-  setSnowEnabled(true)
-  setHolidayThemeEnabled(true)
-  if (holidayPreview.value) toggleHolidayPreview(holidayPreview.value)
-}
 </script>
 <style scoped>
 /* 入口：沿用页头的排版语言，细分隔线 + 细图标 + 文字，安静但不隐身 */
@@ -309,6 +317,8 @@ function resetDefaults() {
 .settings-btn[aria-expanded='true']{background:#eaf2f7;color:#42677f}
 .settings-btn:focus-visible{outline:2px solid #9fbfd5;outline-offset:2px}
 
+.classic-links button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 6px;min-height:46px;color:inherit;background:none;border:0;border-top:1px solid #15304d20}
+.classic-links span{font-size:13px}
 .settings-panel{display:grid;gap:12px;text-align:left}
 
 .settings-card{padding:12px 13px 14px;border:1px solid #e2ebf0;border-radius:12px;background:#fbfcf9}
@@ -395,12 +405,10 @@ function resetDefaults() {
 @media(hover:hover){.holiday-action.go:hover{background:#fbeee8;border-color:#e5c9c0}}
 .holiday-action:focus-visible{outline:2px solid #9fbfd5;outline-offset:2px}
 
-.settings-reset{flex:0 0 auto!important;min-height:42px;padding-inline:14px;border-color:transparent!important;background:transparent!important;color:#93a9b7!important}
 .settings-done{flex:0 0 132px!important;min-height:42px;margin-left:auto}
-@media(hover:hover){.settings-reset:hover{background:#eef4f6!important}}
 @media(max-width:520px){
   .settings-card{padding:11px 10px 12px}
-  .settings-tab{min-height:33px;font-size:10.5px}
+  .settings-tab{min-height:33px;font-size:10.5px;gap:4px;padding-inline:4px;min-width:84px}
   .feature-head{padding:0 1px}
   .scene-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:220px}
   .scene-card{min-height:48px}

@@ -1,5 +1,5 @@
 <template>
-  <Modal v-model:open="open" variant="winter" title="猫爪气象" :width="480" :show-footer="state === 'error'">
+  <Modal v-model:open="open" :variant="legacy ? 'winter' : 'room'" title="猫爪气象" :width="480" :show-footer="state === 'error'">
     <div class="wx">
       <div v-if="state === 'loading'" class="wx-state" role="status" aria-live="polite">
         <span class="state-sun" aria-hidden="true"></span>
@@ -51,8 +51,11 @@
           </div>
         </section>
 
+        <div v-if="!legacy" class="forecast-picker" role="group" aria-label="选择预报日期">
+          <button v-for="(day,index) in report.days" :key="day.label" :aria-pressed="forecastDay === index" @click="forecastDay = index">{{ day.label }} · {{ day.min }}° – {{ day.max }}°</button>
+        </div>
         <div class="days">
-          <section v-for="(day, index) in report.days" :key="day.label" class="day-card">
+          <section v-for="(day, index) in report.days" :key="day.label" v-show="legacy || forecastDay === index" class="day-card">
             <header class="day-head">
               <h3 :title="day.dateLabel">{{ day.label }}</h3>
               <span class="day-weather">
@@ -160,6 +163,7 @@
 </template>
 
 <script setup lang="ts">
+import { legacy } from '../room/layout'
 import { computed, ref } from 'vue'
 import { Button, Modal } from '../ui'
 import WeatherGlyph from './WeatherGlyph.vue'
@@ -174,6 +178,7 @@ import {
 } from '../weather'
 
 const open = ref(false)
+const forecastDay = ref(0)
 const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 const report = ref<WeatherReport | null>(null)
 let requestId = 0
@@ -302,7 +307,7 @@ function cautions(day: WeatherDay) {
 /** 两天穿法完全一致时，第二天只留合并提示，不重复列一遍衣签。 */
 function sameOutfit(day: WeatherDay, index: number) {
   const today = report.value?.days[0]
-  if (index === 0 || !today) return false
+  if (!legacy.value || index === 0 || !today) return false
   return today.outfit.title === day.outfit.title
     && today.outfit.items.join('|') === day.outfit.items.join('|')
 }
@@ -341,6 +346,7 @@ async function useGps() {
 }
 
 function openNote() {
+  forecastDay.value = 0
   open.value = true
   if (state.value !== 'loading' && (!report.value || report.value.validUntil <= Date.now() || state.value === 'error')) {
     void load(state.value === 'error')

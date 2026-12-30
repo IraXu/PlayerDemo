@@ -8,7 +8,8 @@
     "build": "vite build && node scripts/minify-player.mjs",
     "preview": "vite preview",
     "test:cat-play": "node --test scripts/cat-play.test.mjs",
-    "test:companion": "node --experimental-strip-types --test scripts/companion-motion.test.ts scripts/snowballs.test.ts scripts/check-companion-report.cjs"
+    "test:companion": "node --experimental-strip-types --test scripts/companion-motion.test.ts scripts/snowballs.test.ts scripts/check-companion-report.cjs",
+    "test:room": "node --test scripts/room.test.mjs"
   },
   "dependencies": {
     "vue": "^3.5.46"
@@ -17,6 +18,7 @@
     "@types/node": "^26.6.6",
     "@vitejs/plugin-vue": "^6.0.11",
     "binaryen": "^134.0.0",
+    "playwright-core": "^1.66.1",
     "rolldown": "1.2.19",
     "typescript": "^7.0.2",
     "vite": "^8.3.8"

@@ -323,7 +323,7 @@ onMounted(() => {
     const oldWidth = width
     width = document.documentElement.clientWidth
     if (oldWidth) for (const hat of fallenHats) hat.x *= width / oldWidth
-    height = window.innerHeight
+    height = scene.clientHeight
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     for (const [ctx, canvas, h] of [
       [flakeCtx, flakeEl, height],

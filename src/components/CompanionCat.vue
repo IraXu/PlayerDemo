@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootRef" class="companion" :class="[mode, `scene-${scene}`, `phase-${scenePhase}`, { leftward: facing < 0, invite: showInvite, dispatching }]" :style="style">
+  <div v-show="homeTheaterEnabled" ref="rootRef" class="companion" :class="[mode, `scene-${scene}`, `phase-${scenePhase}`, { leftward: facing < 0, invite: showInvite, dispatching }]" :style="style">
     <button class="companion-btn" type="button" :aria-label="companionLabel" :title="holiday ? '点我去看星愿圣诞树' : '长按查看留言'" @pointerenter="preloadCommonSounds" @pointerdown="onCatPointerDown" @pointermove="onCatPointerMove" @pointerup="onCatPointerUp" @pointerleave="cancelLongPress" @pointercancel="cancelLongPress" @contextmenu.prevent @click="onCatClick">
       <span
         v-if="bubbleHint"
@@ -17,8 +17,10 @@
         <AnimalArtwork v-else :animal="isBear ? 'bear' : 'cat'" :speaking="mode === 'speak'" blue-scarf />
       </svg>
     </button>
+    <Teleport :to="stage || 'body'" :disabled="!stage">
     <CompanionTheater v-if="scene !== 'none'" :key="scene" :scene="scene" :target="biteTarget"
       :reduced-motion="reducedMotion" :grapes-visible="grapesVisible" @cue="onSceneCue" @finish="finishScene" @anchors="onTheaterAnchors" />
+    </Teleport>
 
     <span v-if="mode === 'sleep'" class="companion-zzz" aria-hidden="true">z</span>
 
@@ -32,22 +34,21 @@
     >
   </div>
 
-  <Modal
+  <RoomPanel
     v-model:open="messageOpen"
-    variant="default"
-    title="娇娇的留言"
+    :title="modern ? '信箱' : '娇娇的留言'"
     :width="420"
-    :typewriter="false"
-    :show-footer="false"
   >
     <div class="inbox-layout">
       <div class="inbox-cover"><span>LETTERS FROM JIAOJIAO</span><p>有些话，猫猫替我带给你。</p></div>
       <div class="inbox-datebar">
+        <button v-if="modern" class="mail-step" aria-label="上一个有信的日期" :disabled="!older" @click="older && selectDay(older)"><ChevronLeftIcon/></button>
         <button class="inbox-date-trigger" :class="{ open: calendarOpen }" type="button" :aria-expanded="calendarOpen" @click="toggleCalendar">
           <span class="inbox-date-text">{{ selectedDateLabel }}</span>
           <span class="inbox-date-count">{{ dayMessages.length }} 封</span>
           <ChevronDownIcon :size="12" class="inbox-date-caret"/>
         </button>
+        <button v-if="modern" class="mail-step" aria-label="下一个有信的日期" :disabled="!newer" @click="newer && selectDay(newer)"><ChevronRightIcon/></button>
       </div>
       <div v-if="calendarOpen" class="inbox-calendar">
         <div class="inbox-calendar-head">
@@ -86,16 +87,17 @@
           <img v-if="item.image" class="letter-photo" :src="messagePhoto(item)" alt="留言附图" loading="lazy" />
           <p v-if="item.wish" class="letter-wish">{{ item.wish }}</p>
         </article>
-        <p v-if="!dayMessages.length" class="inbox-empty">这一天还没有留言，点上面的日期可以翻看以前写的信。</p>
+        <p v-if="!messages.length" class="inbox-empty">暂时没有收到信件</p>
+        <p v-else-if="!dayMessages.length" class="inbox-empty">这一天还没有留言，点上面的日期可以翻看以前写的信。</p>
       </div>
       <span class="inbox-end">写给你的每一句，都留在这里。</span>
     </div>
-  </Modal>
+  </RoomPanel>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { Modal } from '../ui'
+import RoomPanel from '../room/RoomPanel.vue'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '../ui/icons'
 import { preloadSoundEffects, unlockSoundEffects, playBearCall, playChirp, playMeow, playPurr, playReveal, playSniff, playYip, playYowl } from '../sfx'
 import { reportCompanionScene } from '../catReport'
@@ -104,7 +106,7 @@ import ChristmasCatArtwork from './ChristmasCatArtwork.vue'
 import CompanionTheater from './CompanionTheater.vue'
 import type { TheaterScene } from '../companion/motion'
 import { createScenePicker } from '../companion/selection'
-import { sceneChoice, theaterEnabled } from '../companion/settings'
+import { sceneChoice, homeTheaterEnabled } from '../companion/settings'
 import { holidayOutfit, holidayPageUrl } from '../companion/holiday'
 import { copy, isBear } from '../theme'
 
@@ -168,6 +170,7 @@ const bubbleStyle = computed<Record<string, string>>(() => ({
 }))
 const walkDuration = ref(3.6)
 const hearts = ref<Heart[]>([])
+const props = defineProps<{ modern?: boolean; stage?: HTMLElement | null }>()
 const showInvite = ref(false)
 const hasPetted = ref(false)
 // 小狐狸来访：蹭蹭、扑咬、葡萄味和冰咖啡小剧场
@@ -212,7 +215,7 @@ function openHolidayPage() {
 
 // Dialogue explicitly names its speaker; placement never infers ownership from a shared button.
 const dialogue = computed<{ speaker: 'cat' | 'fox'; text: string }>(() => {
-  if (hasNews.value) return { speaker: 'cat', text: '有话对你说' }
+  if (hasNews.value && (!props.modern || scene.value === 'none')) return { speaker: 'cat', text: '有话对你说' }
   if (scene.value === 'nuzzle' && scenePhase.value === 'contact') return { speaker: 'cat', text: '蹭蹭～再贴一会儿～' }
   if (scene.value === 'bite' && scenePhase.value === 'reveal') return { speaker: 'fox', text: `嗷呜！轻轻咬到${biteTarget.value.label}了` }
   if (scene.value === 'cry' && scenePhase.value === 'contact') return { speaker: 'cat', text: '呜呜呜…抱紧一点…' }
@@ -292,6 +295,8 @@ const messageDates = computed(() => {
   return [...days].sort((a, b) => b.localeCompare(a))
 })
 
+const older = computed(() => messageDates.value.find(date => date < selectedDate.value))
+const newer = computed(() => messageDates.value.filter(date => date > selectedDate.value).at(-1))
 const messageDateSet = computed(() => new Set(messageDates.value))
 
 const messageMonths = computed(() => {
@@ -583,7 +588,7 @@ function prepareInteraction() {
 
 function schedule(delay = rand(7000, 15000)) {
   clearTimer()
-  if (reducedMotion.value) return
+  if (!homeTheaterEnabled.value || reducedMotion.value) return
   timer = setTimeout(next, delay)
 }
 
@@ -593,13 +598,13 @@ function next() {
     schedule()
     return
   }
-  if (Math.random() < 0.66) walk()
+  if (!props.modern && Math.random() < 0.66) walk()
   else rest()
 }
 
 let approachingSnowman = false
 function visitSnowman(target: HTMLElement) {
-  if (dispatching.value || messageOpen.value || scene.value !== 'none' || approachingSnowman || mode.value === 'snow-visit') return
+  if (!homeTheaterEnabled.value || dispatching.value || messageOpen.value || scene.value !== 'none' || approachingSnowman || mode.value === 'snow-visit') return
   showInvite.value = false
   settleWalk()
   walk(target)
@@ -730,11 +735,26 @@ function finishScene() {
   schedule(rand(5000, 9000))
 }
 
+// 独立舞台可在首页小猫隐藏时演出；没有可见舞台时一并结束演出。
+watch([homeTheaterEnabled, () => props.stage], ([home, stage], [wasHome]) => {
+  if (!home && !stage && scene.value !== 'none') finishScene()
+  if (home === wasHome) return
+  if (home) {
+    schedule()
+    scheduleInvite()
+  } else {
+    clearTimer()
+    if (inviteTimer) clearTimeout(inviteTimer)
+    showInvite.value = false
+  }
+})
+
 function scheduleInvite(delay = 4000) {
-  if (hasPetted.value || hasNews.value) return
+  if (!homeTheaterEnabled.value) return
+  if ((props.modern && !holiday.value) || hasPetted.value || hasNews.value) return
   if (inviteTimer) clearTimeout(inviteTimer)
   inviteTimer = setTimeout(() => {
-    if (hasPetted.value || hasNews.value) return
+    if ((props.modern && !holiday.value) || hasPetted.value || hasNews.value) return
     // 走动途中先不冒气泡，等站定了再提示，免得气泡跟着猫滑出屏幕
     if (mode.value === 'walk' || mode.value === 'snow-visit') {
       scheduleInvite(1200)
@@ -816,10 +836,14 @@ function onCatClick() {
     openHolidayPage()
     return
   }
+  perform()
+}
+
+function perform() {
+  if (dispatching.value) return
   // 小剧场播放中不打断
   if (scene.value !== 'none') return
-  // 关闭小剧场后不再演出；未读留言和长按信箱不受影响。
-  if (!theaterEnabled.value) return
+  if (!props.stage && !homeTheaterEnabled.value) return
   // 小熊日还是原来的摸摸
   if (isBear.value) {
     reportInteraction('摸摸')
@@ -862,13 +886,13 @@ async function scrollChatToTop() {
 
 function openMessageDialog() {
   const message = latestMessage.value
-  if (!message) return
+  if (!message && !props.modern) return
 
   settleWalk()
   resetScene()
   ownerMessage.value = message
-  // 打开就先停在今天，往日的留言再用日历回看
-  selectedDate.value = todayKey()
+  // 新版优先显示最近一封信，经典版从今天开始。
+  selectedDate.value = (props.modern && message?.time?.slice(0, 10)) || todayKey()
   selectedMonth.value = selectedDate.value.slice(0, 7)
   calendarOpen.value = false
   hasNews.value = false
@@ -880,7 +904,7 @@ function openMessageDialog() {
     clearTimeout(inviteTimer)
     inviteTimer = null
   }
-  markMessageRead(message)
+  if (message) markMessageRead(message)
   playReveal()
 }
 
@@ -910,6 +934,7 @@ async function loadOwnerMessage() {
     const valid = list.filter(
       (item) => item?.id && typeof item.text === 'string' && item.text.trim(),
     )
+    const firstLoad = !messages.value.length
     messages.value = valid
     const latest = latestMessage.value
     if (!latest) {
@@ -923,6 +948,7 @@ async function loadOwnerMessage() {
     }
 
     ownerMessage.value = latest
+    if (props.modern && firstLoad && messageOpen.value && latest.time) selectDay(latest.time.slice(0, 10))
 
     // 只有“今天的 + 还没看过的”留言才提醒；往日留言收在信箱里回看
     syncReadState()
@@ -1020,8 +1046,14 @@ function preloadCommonSounds() {
   else preloadSoundEffects('bear')
 }
 
+const showState = computed(() => ({
+  scene: scene.value,
+  line: scene.value === 'none' ? '' : bubbleHint.value,
+  bearActive: isBear.value && mode.value === 'happy',
+  busy: dispatching.value,
+}))
 defineExpose({
-  visitSnowman,
+  showState, hasNews, messageOpen, openMessageDialog, closeMessageDialog: () => { messageOpen.value = false }, perform, visitSnowman,
   dispatch() {
     prepareInteraction()
     resetScene()
