@@ -5,7 +5,6 @@
     fill="none"
     stroke-linejoin="round"
     stroke-linecap="round"
-    aria-hidden="true"
   >
     <defs>
       <pattern
@@ -44,7 +43,18 @@
       stroke="white"
       stroke-width="3"
     />
-    <g stroke="#122646" stroke-width="2.8">
+    <g
+      class="chair-cat"
+      :class="{ petting }"
+      :role="canPet ? 'button' : undefined"
+      :tabindex="canPet ? 0 : undefined"
+      :aria-label="canPet ? (isBear ? '摸摸小熊' : '摸摸小猫') : undefined"
+      stroke="#122646"
+      stroke-width="2.8"
+      @click.stop="pet"
+      @keydown.enter.prevent="pet"
+      @keydown.space.prevent="pet"
+    >
       <!-- The cat stretches from one armrest to the other. -->
       <g :transform="`rotate(${pose.tail + stretch.tail} 473 184)`">
         <path
@@ -114,6 +124,10 @@
           </g>
           <path d="M222 190q-3 9-10 6m10-6q7 7 12 2" />
           <path d="m217 187 8-2-3 5Z" fill="#122646" />
+          <g v-if="petting" fill="#ffac98" stroke="none">
+            <ellipse cx="199" cy="193" rx="8" ry="4" />
+            <ellipse cx="246" cy="187" rx="8" ry="4" />
+          </g>
           <path
             :d="`M194 193Q172 188 155 ${191 - fan}M196 200Q170 201 162 ${207 + fan}M250 186Q262 177 285 ${175 - fan}M252 192Q269 188 286 ${191 + fan}`"
             stroke-width="1.8"
@@ -121,6 +135,16 @@
         </g>
       </g>
     </g>
+    <path
+      v-if="petting"
+      :key="petting"
+      class="pet-heart"
+      d="M299 105C293 98 278 94 279 82C280 71 293 69 299 79C304 68 318 70 319 81C320 91 306 101 299 105Z"
+      fill="#f26c43"
+      stroke="white"
+      stroke-width="3"
+      pointer-events="none"
+    />
     <g
       v-if="pose.streak && elapsed < CONTACT + 130"
       :opacity="1 - Math.max(0, elapsed - CONTACT) / 130"
@@ -172,12 +196,28 @@
   </svg>
 </template>
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { isBear } from '../theme'
 import { bell, catPose, CONTACT, foreleg, track } from './teaseMotion'
 import { useCatStretch } from './useCatStretch'
 
-const props = defineProps<{ elapsed: number; active: boolean }>()
+const props = defineProps<{ elapsed: number; active: boolean; waking: boolean }>()
+const canPet = computed(() => props.active && !props.waking)
+const petting = ref(0)
+let petTimer = 0
+function endPet() {
+  clearTimeout(petTimer)
+  petting.value = 0
+}
+function pet(event: MouseEvent | KeyboardEvent) {
+  if (!canPet.value || ('repeat' in event && event.repeat)) return
+  clearTimeout(petTimer)
+  petting.value++
+  petTimer = window.setTimeout(endPet, 900)
+}
+watch(canPet, endPet)
+onBeforeUnmount(endPet)
+
 const stretch = useCatStretch(
   () => props.active,
   () => props.elapsed,
@@ -193,6 +233,13 @@ const paw = computed(() => foreleg(pose.value.reach, pose.value.curl, stretch.va
 const gaze = computed(() => track(props.elapsed, [300, 4], [525, 0], [720, 4], [990, 1], [1220, 5]))
 </script>
 <style scoped>
+.chair-cat {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.chair-cat[role="button"] { cursor: pointer }
+.reading-room .chair-cat:focus { outline: none }
+.chair-cat:focus-visible { filter: drop-shadow(0 0 4px #ffdf57) }
 @media (prefers-reduced-motion: no-preference) {
   .nap {
     transform-origin: 224px 216px;
@@ -202,6 +249,26 @@ const gaze = computed(() => track(props.elapsed, [300, 4], [525, 0], [720, 4], [
     transform-origin: 473px 184px;
     animation: sweep 7s ease-in-out infinite;
   }
+  .petting .nap { animation: nuzzle .8s ease-in-out }
+  .petting .ink-tail { animation: flick .85s ease-in-out }
+  .pet-heart {
+    transform-origin: 299px 105px;
+    animation: heart-rise .9s ease-out both;
+  }
+}
+@keyframes nuzzle {
+  32% { transform: translate(-3px, -9px) rotate(-6deg) }
+  64% { transform: translate(2px, -3px) rotate(3deg) }
+}
+@keyframes flick {
+  28% { transform: rotate(-10deg) }
+  60% { transform: rotate(3deg) }
+}
+@keyframes heart-rise {
+  from { transform: scale(.3); opacity: 0 }
+  24% { transform: translateY(-5px) scale(1.1); opacity: 1 }
+  62% { opacity: 1 }
+  to { transform: translateY(-36px) scale(.85); opacity: 0 }
 }
 @keyframes nap {
   50% {

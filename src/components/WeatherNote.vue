@@ -184,6 +184,7 @@ import WeatherGlyph from './WeatherGlyph.vue'
 import OutfitIcon, { type OutfitIconKind } from './OutfitIcon.vue'
 import {
   gpsAvailable,
+  readCachedWeather,
   loadWeather,
   locateWithGps,
   type WeatherDay,
@@ -193,7 +194,7 @@ import {
 
 const open = ref(false)
 const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
-const report = ref<WeatherReport | null>(null)
+const report = ref<WeatherReport | null>(readCachedWeather())
 let requestId = 0
 
 const gpsReady = gpsAvailable()
@@ -377,12 +378,12 @@ async function useGps() {
 
 function openNote() {
   open.value = true
-  if (state.value !== 'loading' && (!report.value || report.value.validUntil <= Date.now() || state.value === 'error')) {
+  if (state.value !== 'loading' && (state.value !== 'ready' || !report.value || report.value.validUntil <= Date.now())) {
     void load(state.value === 'error')
   }
 }
 
-defineExpose({ openNote })
+defineExpose({ open, openNote, report })
 </script>
 
 <style scoped>

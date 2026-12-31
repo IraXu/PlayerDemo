@@ -1,9 +1,18 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import './styles.css'
-import './winter-cafe.css'
+import { layout } from './room/layout'
+import { loadView } from './room/views'
 
-createApp(App).mount('#app')
+void loadView(layout.value).then(
+  initialView => createApp(App, { initialView }).mount('#app'),
+  () => {
+    const retry = document.createElement('button')
+    retry.textContent = '界面加载失败，点此刷新重试'
+    retry.onclick = () => location.reload()
+    document.querySelector('.boot')?.replaceChildren(retry)
+  },
+)
 
 // 只在生产环境注册，开发时避免缓存干扰热更新
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

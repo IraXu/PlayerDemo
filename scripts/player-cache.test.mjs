@@ -292,3 +292,44 @@ test('生产版设置显示真实组件数量和大小，补齐后可重新下�
   assert.ok(box.y + box.height < (await page.locator('.room-nav').boundingBox()).y)
   if (process.env.ROOM_SHOTS) await page.screenshot({ path: process.env.ROOM_SHOTS + '/cache-phone.png' })
 })
+
+test('两种界面只加载所选风格的脚本和样式，切换时不刷新播放器容器', async t => {
+  for (const layout of ['seaside', 'classic']) {
+    const page = await browser.newPage({ serviceWorkers: 'block', reducedMotion: 'reduce' })
+    t.after(() => page.close())
+    const loaded = new Set()
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url())
+      if (url.origin !== new URL(base).origin || route.request().method() !== 'GET') return route.abort()
+      if (url.pathname.includes('/assets/')) loaded.add(url.pathname.split('/').pop())
+      return route.continue()
+    })
+    await page.addInitScript(layout => {
+      localStorage.setItem('shiqi-room-layout', layout)
+      navigator.sendBeacon = () => false
+    }, layout)
+    await page.goto(base)
+    await page.waitForSelector(layout === 'classic' ? '.settings-btn' : '.cover-wand')
+    const other = layout === 'classic' ? 'seaside' : 'classic'
+    const has = (name, ext) => [...loaded].some(f => f.startsWith(name + '-') && f.endsWith('.' + ext))
+    for (const ext of ['js', 'css']) {
+      assert.ok(has(layout, ext))
+      assert.equal(has(other, ext), false)
+    }
+    if (layout === 'seaside') {
+      for (const name of ['DogIntruder', 'SnowScene', 'CatKeepsake']) assert.equal(has(name, 'js'), false)
+    }
+    const video = await page.locator('.video').elementHandle()
+    if (layout === 'seaside') {
+      await page.locator('.room-nav button[aria-label="设置"]').click()
+      await page.locator('.appearance').click()
+      await page.waitForSelector('.settings-btn')
+    } else {
+      await page.locator('.beta-entry').click()
+      await page.waitForSelector('.cover-wand')
+    }
+    assert.ok(has(other, 'css') && has(other, 'js'))
+    assert.ok(await video.evaluate(el => el === document.querySelector('.video')))
+    await page.close()
+  }
+})

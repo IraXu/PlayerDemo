@@ -1,10 +1,10 @@
 <template>
   <section ref="cover" class="room-cover" :class="{ waking, pending: status !== 'idle' }">
     <div class="panorama" aria-hidden="true">
-      <CoastView />
+      <CoastView :hour="now.getHours()" />
       <div class="window-frame"></div>
     </div>
-    <ReadingRoom :elapsed="elapsed" :active="active && status === 'idle'" />
+    <ReadingRoom :elapsed="elapsed" :waking="waking" :active="active && status === 'idle'" />
     <h1 v-if="status === 'idle'" class="room-title">
       <span>有{{ isBear ? '熊' : '猫' }}在，</span><span>一切都好。</span>
     </h1>
@@ -62,7 +62,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import PlayerProgress from '../components/PlayerProgress.vue'
-import { loadPlayerSdk } from '../playerSdk'
 import { isBear } from '../theme'
 import { RefreshIcon, SpinnerIcon } from '../ui/icons'
 import CoastView from './CoastView.vue'
@@ -70,6 +69,7 @@ import FeatherWand from './FeatherWand.vue'
 import { WAKE_DURATION, wandPose } from './teaseMotion'
 import ReadingRoom from './ReadingRoom.vue'
 const props = defineProps<{
+  now: Date
   active: boolean
   status: string
   loading: boolean
@@ -77,7 +77,7 @@ const props = defineProps<{
   title: string
   description: string
 }>()
-const emit = defineEmits<{ start: []; close: [] }>()
+const emit = defineEmits<{ start: []; wake: []; reveal: []; close: [] }>()
 const cover = ref<HTMLElement>()
 const toy = ref<SVGSVGElement>()
 const elapsed = ref(0)
@@ -104,6 +104,11 @@ const wand = computed(() => {
   return { ...pose, transform }
 })
 function cancelWake() {
+  if (!waking.value) return
+  resetWake()
+  emit('close')
+}
+function resetWake() {
   cancelAnimationFrame(frame)
   resize?.disconnect()
   resize = undefined
@@ -118,8 +123,7 @@ function wake() {
     emit('start')
     return
   }
-  // 只预取脚本。动画完成才请求直播地址，预取失败时由正式连接重试。
-  void loadPlayerSdk().catch(() => undefined)
+  emit('wake')
   document.addEventListener('visibilitychange', cancelWake)
   resize = new ResizeObserver(measure)
   if (cover.value) resize.observe(cover.value)
@@ -131,8 +135,9 @@ function wake() {
       frame = requestAnimationFrame(tick)
       return
     }
-    cancelWake()
-    if (props.active && !document.hidden && !document.querySelector('.ui-modal-backdrop')) emit('start')
+    if (!props.active || document.hidden || document.querySelector('.ui-modal-backdrop')) return cancelWake()
+    resetWake()
+    emit('reveal')
   }
   frame = requestAnimationFrame(tick)
 }
@@ -144,19 +149,14 @@ watch(
 )
 onBeforeUnmount(cancelWake)
 
-const formatDate = () => {
-  const d = new Date()
+const date = computed(() => {
+  const d = props.now
   return (
     [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('.') +
     '  ' +
     ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()]
   )
-}
-const date = ref(formatDate())
-const timer = window.setInterval(() => {
-  date.value = formatDate()
-}, 60000)
-onBeforeUnmount(() => clearInterval(timer))
+})
 </script>
 
 <style scoped>

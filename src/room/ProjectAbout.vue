@@ -14,7 +14,7 @@
     <section class="history">
       <h3>更新日志</h3>
       <ol tabindex="0" aria-label="更新日志">
-        <li v-for="entry in changes" :key="entry.date">
+        <li v-for="entry in changes" :key="entry.date + entry.title">
           <time :datetime="entry.date">{{ entry.date.replaceAll('-', '.') }}</time>
           <strong>{{ entry.title }}</strong>
           <p v-for="paragraph in Array.isArray(entry.detail) ? entry.detail : [entry.detail]" :key="paragraph">
@@ -35,6 +35,16 @@ const intent = [
 ]
 // 按 main 的提交日期归纳面向访客的变化，同一轮改动用完成当天的日期。
 const changes = [
+  {
+    date: '2026-12-31',
+    title: 'v2.0.2 · 摸摸小猫，看看海',
+    detail: [
+      '轻点新版首页椅子上的小猫，它会蹭蹭头、摆摆尾巴，送你一颗小爱心。点按时也不会再出现方框了。',
+      '窗外的海景跟着本地时间变换，从清晨、白天到黄昏、星夜。猫咖小憩里可以一眼看到猫签打卡进度、最近查过的天气和树洞草稿提醒，还能接着玩刚才的游戏。',
+      '点下逗猫棒，猫猫伸爪的同时就开始连接直播，少等一会儿就能见到它。新旧界面也会按需加载，首次打开更轻快。',
+      '全屏看猫时，3 秒没有操作，控制栏就会自动收起。轻点画面或移动鼠标就能唤回，手机上轻点画面也不会再退出全屏。',
+    ],
+  },
   {
     date: '2026-12-31',
     title: 'v2.0.1 · 优化播放体验',

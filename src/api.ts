@@ -115,7 +115,7 @@ async function sign(data: string, path: string, nonce: string, timestamp: string
     .join('')
 }
 
-async function call(path: string, body: unknown, auth?: string): Promise<HemisphereResp> {
+async function call(path: string, body: unknown, auth?: string, signal?: AbortSignal): Promise<HemisphereResp> {
   const data = await encrypt(JSON.stringify(body))
   const timestamp = String(Math.floor(Date.now() / 1000))
   const nonce = randomHex(12)
@@ -124,6 +124,7 @@ async function call(path: string, body: unknown, auth?: string): Promise<Hemisph
 
   const res = await fetch(BASE_URL + path, {
     method: 'POST',
+    signal,
     headers,
     body: JSON.stringify({
       AccessKey: ACCESS_KEY,
@@ -147,9 +148,9 @@ async function call(path: string, body: unknown, auth?: string): Promise<Hemisph
 let token = ''
 let tokenExpireAt = 0
 
-async function platformToken(): Promise<string> {
+async function platformToken(signal?: AbortSignal): Promise<string> {
   if (token && Date.now() < tokenExpireAt) return token
-  const resp = await call('/GMModule/GenPlatformAccessToken', {})
+  const resp = await call('/GMModule/GenPlatformAccessToken', {}, undefined, signal)
   if (resp.Code !== '0' || !resp.Data?.AccessToken) {
     throw new Error(resp.Code === '10043' ? '平台鉴权失败，请检查 AccessKey' : resp.Message || '平台鉴权失败')
   }
@@ -208,15 +209,17 @@ export function clearStreamCache() {
   streamCache = null
 }
 
-export async function queryStream(): Promise<StreamInfo> {
+export async function queryStream(signal?: AbortSignal): Promise<StreamInfo> {
   if (streamCache && Date.now() < streamCache.expireAt) return streamCache.info
 
-  const auth = await platformToken()
+  const auth = await platformToken(signal)
   const resp = await call(
     '/GMModule/V3/Media/GetMultiMediaAddr',
     { DID, Proto: '9', CamID: '0', StreamID: '0', ChannelNum: '0' },
     auth,
+    signal,
   )
+  signal?.throwIfAborted()
   if (resp.Code !== '0') throw new Error(resp.Message || `取流失败(${resp.Code})`)
   const info = resp.Data || {}
   if (!info.WSUrl) throw new Error('设备离线或未返回播放地址')

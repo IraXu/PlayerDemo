@@ -164,7 +164,7 @@
 
 <script setup lang="ts">
 import { legacy } from '../room/layout'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch, onBeforeUnmount } from 'vue'
 import ActivityArt from '../room/ActivityArt.vue'
 import { Modal } from '../ui'
 import FortunePeekArtwork from './FortunePeekArtwork.vue'
@@ -172,6 +172,7 @@ import { fortuneFor } from '../fortune'
 import { playBearCall, playChirp, playReveal } from '../sfx'
 import { copy, isBear, theme } from '../theme'
 
+const props = defineProps<{ today: Date }>()
 const open = ref(false)
 const today = ref(new Date())
 const revealed = ref(false)
@@ -210,25 +211,35 @@ const levelTone = computed(() => {
   return 'tone-lucky'
 })
 
-function noteKey() {
-  const date = today.value
-  return `office-fortune:${theme.value}:${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
+function noteKeys(date: Date) {
+  const id = `${theme.value}:${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
+  return { note: `office-fortune:${id}`, todo: `office-fortune-todo:${id}` }
 }
 
-function todoKey() {
-  const date = today.value
-  return `office-fortune-todo:${theme.value}:${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
+function readProgress(date: Date) {
+  const keys = noteKeys(date)
+  try {
+    if (localStorage.getItem(keys.note) === 'read') {
+      return localStorage.getItem(keys.todo) === 'done' ? 'done' : 'read'
+    }
+  } catch {
+    /* 本机存储不可用时，保留当前页面的打卡状态。 */
+  }
+  return 'new'
 }
+
+const progress = ref<'new' | 'read' | 'done'>('new')
+function refreshProgress() {
+  progress.value = readProgress(props.today)
+}
+watch(() => noteKeys(props.today).note, refreshProgress, { immediate: true })
+window.addEventListener('storage', refreshProgress)
+onBeforeUnmount(() => window.removeEventListener('storage', refreshProgress))
 
 function openNote() {
   today.value = new Date()
-  try {
-    revealed.value = localStorage.getItem(noteKey()) === 'read'
-    todoDone.value = localStorage.getItem(todoKey()) === 'done'
-  } catch {
-    revealed.value = false
-    todoDone.value = false
-  }
+  revealed.value = progress.value !== 'new'
+  todoDone.value = progress.value === 'done'
   open.value = true
 }
 
@@ -237,11 +248,12 @@ function reveal() {
   revealed.value = true
   todoDone.value = false
   try {
-    localStorage.setItem(noteKey(), 'read')
-    localStorage.removeItem(todoKey())
+    localStorage.setItem(noteKeys(today.value).note, 'read')
+    localStorage.removeItem(noteKeys(today.value).todo)
   } catch {
     /* Keep the note available in memory when storage is blocked. */
   }
+  if (noteKeys(today.value).note === noteKeys(props.today).note) progress.value = 'read'
   playReveal()
   if (isBear.value) playBearCall(0.16)
   else playChirp(0.16)
@@ -250,15 +262,16 @@ function reveal() {
 
 function toggleTodo() {
   todoDone.value = !todoDone.value
+  if (noteKeys(today.value).note === noteKeys(props.today).note) progress.value = todoDone.value ? 'done' : 'read'
   try {
-    if (todoDone.value) localStorage.setItem(todoKey(), 'done')
-    else localStorage.removeItem(todoKey())
+    if (todoDone.value) localStorage.setItem(noteKeys(today.value).todo, 'done')
+    else localStorage.removeItem(noteKeys(today.value).todo)
   } catch {
     /* The check mark still works for this visit. */
   }
 }
 
-defineExpose({ openNote })
+defineExpose({ open, openNote, progress })
 </script>
 
 <style scoped>

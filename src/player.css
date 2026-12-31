@@ -97,3 +97,11 @@
   .waiting-copy.feedback .waiting-eyebrow { display:none }
   .waiting-copy.feedback h2 { font-size:clamp(13px,4vw,17px) }
 }
+
+/* 全屏收起时整层让出点击区域，键盘聚焦仍可唤回控制栏。 */
+@media (prefers-reduced-motion: no-preference) {
+  .playback-controls { transition: opacity .2s ease }
+}
+.stage.controls-hidden { cursor: none }
+.controls-hidden .playback-controls { opacity: 0 }
+.controls-hidden .playback-controls :deep(*) { pointer-events: none !important }

@@ -29,17 +29,20 @@ const api = `
   export const LIGHT_DURATION_MS = 6000
   export function clearStreamCache() {}
   export async function interact() { window.teases++ }
-  export async function queryStream() {
+  export async function queryStream(signal) {
     window.queries++
+    window.streamSignal = signal
     if (window.failStream) throw Error('模拟断网')
     if (window.holdStream) await new Promise(resolve => window.release = resolve)
     return {}
   }
 `
 const weather = `
+  export const readCachedWeather = () => null
   export const gpsAvailable = () => true
   export const locateWithGps = () => { window.located = true }
   export const loadWeather = async () => {
+    window.weatherLoads = (window.weatherLoads || 0) + 1
     if (window.failWeather) throw Error('模拟断网')
     return {
       validUntil: Date.now()+60000, place:window.located ? '上海市 · 浦东新区' : '上海',
@@ -80,7 +83,7 @@ async function room(t, mobile = true, firstVisit = false, reducedMotion = 'reduc
     assert.deepEqual(errors, [])
   })
   await page.addInitScript(() => {
-    window.queries = window.starts = window.teases = 0
+    window.framesReady = window.destroyed = window.queries = window.starts = window.teases = 0
     navigator.sendBeacon = () => false
     window.HMWebPlayer = class {
       constructor({ container }) {
@@ -92,11 +95,11 @@ async function room(t, mobile = true, firstVisit = false, reducedMotion = 'reduc
       startHMLiveStream() {
         window.starts++
         this.updateOptions({ renderMode: 'mse' })
-        const firstFrame = () => this.stats({ vFramerate: 25 })
+        const firstFrame = () => { window.framesReady++; this.stats({ vFramerate: 25 }) }
         if (window.holdFrame) window.releaseFrame = firstFrame
         else setTimeout(firstFrame, 15)
       }
-      destroy() {}
+      destroy() { window.destroyed++ }
       resizeView() {}
       screenshot() {
         return true
@@ -355,11 +358,15 @@ test('手机主导航、返回键、信件翻页和设置', async (t) => {
   await page.getByText('更新日志').waitFor()
   await snap('about')
   assert.equal(await page.locator('header.nested h2').innerText(), '关于')
-  const latest = page.locator('.about-project li').first()
-  assert.equal(await latest.locator('strong').innerText(), 'v2.0.1 · 优化播放体验')
-  assert.match(await latest.innerText(), /iPhone.*兼容模式.*重连.*播放器组件.*重新下载/s)
+  const entries = page.locator('.about-project li')
+  const latest = entries.first()
+  assert.equal(await latest.locator('strong').innerText(), 'v2.0.2 · 摸摸小猫，看看海')
+  assert.match(await latest.innerText(), /小爱心.*方框.*海景.*猫咖小憩.*连接直播.*按需加载.*全屏.*3 秒.*唤回/s)
+  assert.equal(await entries.nth(1).locator('strong').innerText(), 'v2.0.1 · 优化播放体验')
+  assert.match(await entries.nth(1).innerText(), /兼容模式.*重连.*播放器组件.*重新下载/s)
+  const redesign = entries.filter({ hasText: '风格焕新' })
   assert.equal(
-    await page.locator('.about-project li').nth(1).locator('p').innerText(),
+    await redesign.locator('p').innerText(),
     '超万行代码变更，逗猫室步入 2.0 时代～UI/UX和交互体验全面焕新！电脑端和手机端完全独立的布局。希望十七能喜欢，希望十七能多来逗猫！',
   )
   assert.equal(
@@ -377,7 +384,7 @@ test('手机主导航、返回键、信件翻页和设置', async (t) => {
   await page.setViewportSize({ width: 320, height: 650 })
   await snap('about320')
   await page.setViewportSize({ width: 390, height: 844 })
-  assert.equal(await page.locator('.about-project li strong').nth(1).innerText(), '风格焕新')
+  assert.equal(await redesign.locator('strong').innerText(), '风格焕新')
   await page.locator('.about-project li').last().scrollIntoViewIfNeeded()
   assert.ok((await page.locator('header.nested button').boundingBox()).y >= 0)
   await page.goBack()
@@ -490,9 +497,13 @@ test('活动入口、签文打卡、今明天气对照、树洞草稿、小游�
     await click('.ui-modal-header button')
     await page.waitForFunction(() => !history.state?.roomLayer)
   }
+  const captions = () => page.locator('.activity small').allTextContents()
+  assert.deepEqual(await captions(), ['抽一支今日签', '天气与穿搭建议', '写下你的心事', '和小猫玩一会儿'])
   await activity(0)
   await click('.daily-ticket .room-action')
+  assert.equal((await captions())[0], '已抽签 · 待打卡')
   await click('.daily-task')
+  assert.equal((await captions())[0], '今日已打卡')
   await snap('fortune')
   await close()
   await activity(0)
@@ -520,6 +531,7 @@ test('活动入口、签文打卡、今明天气对照、树洞草稿、小游�
   await page.setViewportSize({ width: 390, height: 844 })
   await snap('forecast')
   await close()
+  assert.equal((await captions())[1], '18°C · 晴')
   await activity(2)
   const hollow = page.locator('.hollow-shell')
   assert.doesNotMatch(await hollow.innerText(), /企业微信|企微/)
@@ -528,6 +540,7 @@ test('活动入口、签文打卡、今明天气对照、树洞草稿、小游�
   assert.equal(await hollow.locator('.draft-status').innerText(), '文字已存本机')
   await snap('tree')
   await close()
+  assert.equal((await captions())[2], '有一份草稿')
   await activity(2)
   assert.equal(await page.inputValue('textarea'), '仅用于本地测试')
   await click('.hollow-btn.primary')
@@ -540,13 +553,16 @@ test('活动入口、签文打卡、今明天气对照、树洞草稿、小游�
   assert.match(await hollow.innerText(), /无法确认是否送达/)
   assert.equal(await page.evaluate(() => localStorage.getItem('office-tree-draft')), null)
   await close()
+  assert.equal((await captions())[2], '写下你的心事')
   await activity(3)
   await page.waitForSelector('.cat-play-overlay')
   await page.goBack()
   await page.waitForSelector('.cat-play-overlay', { state: 'hidden' })
+  assert.equal((await captions())[3], '继续上次的游戏')
+  await snap('captions')
 })
 
-test('动画预加载组件，慢下载、连接和首帧各有提示，缓存命中不闪提示', async (t) => {
+test('动画并行取流，慢下载、连接和首帧各有提示，缓存命中不闪提示', async (t) => {
   const { page, click, snap } = await room(t)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.evaluate(() => {
@@ -565,7 +581,7 @@ test('动画预加载组件，慢下载、连接和首帧各有提示，缓存�
   await click('.cover-wand')
   await download
   assert.ok(await page.locator('.waking').isVisible())
-  assert.equal(await page.evaluate(() => window.queries), 0)
+  assert.equal(await page.evaluate(() => window.queries), 1)
   await page.waitForFunction(() => !!window.release)
   const progress = page.locator('.player-progress')
   assert.equal(await progress.count(), 0)
@@ -709,6 +725,7 @@ for (const mobile of [true, false])
     await page.waitForSelector('.room-cover')
     await nav('设置')
     await click('.appearance')
+    await page.waitForSelector('.settings-btn')
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.waitForSelector('.settings-btn')
     await page.waitForSelector('.play-btn:enabled')
@@ -731,7 +748,7 @@ for (const mobile of [true, false])
     assert.equal(await page.locator('.dog-intruder').isVisible(), false)
   })
 
-test('手机滑页、拖动底栏、逗猫棒动画完成才取流', async (t) => {
+test('手机滑页、拖动底栏、切页取消取流，双击只启动一次', async (t) => {
   const { page, nav, click, snap } = await room(t)
   const client = await page.context().newCDPSession(page)
   async function swipe(x1, x2, y) {
@@ -774,18 +791,23 @@ test('手机滑页、拖动底栏、逗猫棒动画完成才取流', async (t) =
   await active('看猫')
   await page.waitForTimeout(520)
   await active('看猫')
+  await page.evaluate(() => { window.holdStream = true })
   await click('.cover-wand')
-  await page.waitForSelector('.waking')
+  await page.waitForFunction(() => !!window.release)
   await nav('设置')
   await page.waitForSelector('.waking', { state: 'detached' })
+  assert.equal(await page.evaluate(() => window.streamSignal.aborted), true)
+  await page.evaluate(() => { window.release(); window.holdStream = false })
   await nav('看猫')
   await page.locator('.cover-wand').dblclick()
   await page.waitForSelector('.waking')
-  assert.equal(await page.evaluate(() => window.queries), 0)
+  await page.waitForFunction(() => window.starts === 1)
+  assert.equal(await page.evaluate(() => window.queries), 2)
+  assert.equal(await page.locator('.stage.live').count(), 0)
   await page.waitForTimeout(350)
   await snap('awake')
   await page.waitForSelector('.stage.live')
-  assert.deepEqual(await page.evaluate(() => [window.starts, window.queries, window.teases]), [1, 1, 0])
+  assert.deepEqual(await page.evaluate(() => [window.starts, window.queries, window.teases]), [1, 2, 0])
 })
 
 test('新版逗猫时爪尖拍到羽毛，横竖屏和桌面在同一拍对齐', async (t) => {
@@ -828,7 +850,8 @@ test('新版逗猫时爪尖拍到羽毛，横竖屏和桌面在同一拍对齐',
     )
     await snap('contact-' + width)
   }
-  assert.equal(await page.evaluate(() => window.queries), 0)
+  assert.deepEqual(await page.evaluate(() => [window.starts, window.queries, window.teases]), [1, 1, 0])
+  assert.equal(await page.locator('.stage.live').count(), 0)
   await page.clock.runFor(1200)
   assert.deepEqual(await page.evaluate(() => [window.starts, window.queries, window.teases]), [1, 1, 0])
 })
@@ -854,7 +877,7 @@ test('首次切换新版显示开场，首页伸懒腰时仍能直接逗猫', as
   await page.clock.runFor(320)
   assert.equal(await page.locator('.yawn').count(), 0)
   assert.equal(await page.locator('.waking').count(), 1)
-  assert.equal(await page.evaluate(() => window.queries), queries)
+  assert.equal(await page.evaluate(() => window.queries), queries + 1)
   await page.clock.runFor(1800)
   assert.equal(await page.locator('.stage.live').count(), 1)
   assert.equal(await page.evaluate(() => window.teases), 0)
@@ -921,4 +944,153 @@ test('旧版已保存的陪伴和装扮选项只在第一次进入新版时重�
   await page.reload({ waitUntil: 'domcontentloaded' })
   await nav('设置')
   assert.deepEqual(await values(), ['false', 'true', 'false', 'false'])
+})
+
+test('本地时间切换四种窗景，跨日更新猫签，缓存到期不主动定位', async (t) => {
+  const { page, click, snap } = await room(t)
+  const setHour = async (hour, day = 8) => {
+    const time = await page.evaluate(([hour, day]) => new Date(2026, 8, day, hour).getTime(), [hour, day])
+    await page.clock.setFixedTime(time)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  }
+  for (const [hour, period] of [[5, 'dawn'], [8, 'day'], [17, 'dusk'], [19, 'night']]) {
+    await setHour(hour)
+    await page.waitForSelector('.coast[data-period="' + period + '"]')
+    await snap('coast-' + period)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await snap('coast-wide-' + period)
+    await page.setViewportSize({ width: 390, height: 844 })
+  }
+  assert.equal(await page.evaluate(() => window.weatherLoads || 0), 0)
+  await click('.activity:nth-child(1)')
+  await click('.daily-ticket .room-action')
+  await click('.daily-task')
+  await click('.ui-modal-header button')
+  await page.waitForFunction(() => !history.state?.roomLayer)
+  await click('.activity:nth-child(2)')
+  await page.waitForSelector('.weather-sheet table.forecast')
+  await click('.ui-modal-header button')
+  await page.waitForFunction(() => !history.state?.roomLayer)
+  await setHour(0, 9)
+  assert.deepEqual((await page.locator('.activity small').allTextContents()).slice(0, 2), ['抽一支今日签', '天气与穿搭建议'])
+  assert.equal(await page.evaluate(() => window.weatherLoads), 1)
+  assert.equal(await page.locator('.room-caption time').innerText(), '2026.09.09  WED')
+})
+
+test('动画期间首帧就绪仍可取消，返回首页不残留播放器', async t => {
+  const { page, click, nav } = await room(t)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await click('.cover-wand')
+  await page.waitForFunction(() => window.framesReady === 1)
+  assert.equal(await page.locator('.waking').count(), 1)
+  await nav('信箱')
+  await page.waitForFunction(() => window.destroyed === 1)
+  await nav('看猫')
+  await page.waitForSelector('.cover-wand')
+  assert.equal(await page.locator('.video canvas').count(), 0)
+  assert.equal(await page.evaluate(() => window.teases), 0)
+})
+
+test('旧版预热取流尚未返回时，切到新版可立刻重新连接', async t => {
+  const { page, click } = await room(t, true, true)
+  await page.evaluate(() => { window.holdStream = true })
+  await page.waitForFunction(() => !!window.release)
+  await page.evaluate(() => {
+    window.oldSignal = window.streamSignal
+    window.holdStream = false
+  })
+  await click('.beta-entry')
+  await click('.cover-wand')
+  await page.waitForSelector('.stage.live')
+  assert.equal(await page.evaluate(() => window.oldSignal.aborted), true)
+  await page.evaluate(() => window.release())
+  assert.deepEqual(await page.evaluate(() => [window.queries, window.starts, window.teases]), [2, 1, 0])
+})
+
+test('首页摸猫只在本地回应，连点后能直接开始观看', async t => {
+  const { page, click, snap } = await room(t, true, false, 'no-preference')
+  await page.mouse.click(15, 15)
+  const cat = page.getByRole('button', { name: /摸摸小[猫熊]/ })
+  const heart = page.locator('.pet-heart')
+  const head = await cat.locator('.nap').boundingBox()
+  await page.touchscreen.tap(head.x + head.width / 2, head.y + head.height / 2)
+  await heart.waitFor()
+  assert.equal(await cat.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
+  assert.equal(await cat.locator('.nap').evaluate(el => getComputedStyle(el).webkitTapHighlightColor), 'rgba(0, 0, 0, 0)')
+  await page.waitForTimeout(260)
+  await snap('pet')
+  assert.match(await page.locator('.nap').evaluate(el => getComputedStyle(el).animationName), /nuzzle/)
+  await heart.waitFor({ state: 'detached' })
+  await page.mouse.click(head.x + head.width / 2, head.y + head.height / 2)
+  assert.equal(await cat.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
+  await page.locator('.cover-wand').focus()
+  await page.keyboard.press('Shift+Tab')
+  assert.ok(await cat.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).filter !== 'none'))
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Space')
+  assert.equal(await heart.count(), 1)
+  assert.deepEqual(await page.evaluate(() => [window.queries, window.teases]), [0, 0])
+  await click('.cover-wand')
+  await page.waitForSelector('.waking')
+  assert.equal(await heart.count(), 0)
+  await page.waitForSelector('.stage.live')
+  assert.deepEqual(await page.evaluate(() => [window.queries, window.teases]), [1, 0])
+})
+
+for (const mobile of [true, false])
+  test((mobile ? '手机' : '桌面') + '全屏闲置隐藏，唤回时不误触，退出全屏后常显', async t => {
+    const { page, click } = await room(t, mobile)
+    const cat = page.getByRole('button', { name: /摸摸小[猫熊]/ })
+    await cat.evaluate(el => el.dispatchEvent(new MouseEvent('click')))
+    assert.equal(await page.locator('.pet-heart').evaluate(el => getComputedStyle(el).animationName), 'none')
+    await click('.cover-wand')
+    await page.waitForSelector('.stage.live')
+    await page.clock.install()
+    await click('[aria-label="全屏"]')
+    await page.waitForSelector(mobile ? '.stage.pseudo' : '.stage:fullscreen')
+    const controls = page.locator('.stage .playback-controls')
+    const opacity = () => controls.evaluate(el => getComputedStyle(el).opacity)
+    const stop = await page.locator('.stop-stream').boundingBox()
+    await page.clock.fastForward(2200)
+    await click('.stream-tools button:first-child')
+    await page.clock.fastForward(1500)
+    assert.equal(await opacity(), '1')
+    await page.clock.fastForward(1700)
+    assert.equal(await opacity(), '0')
+    assert.equal(await page.locator('.stop-stream').evaluate(el => getComputedStyle(el).pointerEvents), 'none')
+    if (mobile) await page.touchscreen.tap(stop.x + stop.width / 2, stop.y + stop.height / 2)
+    else await page.mouse.move(340, 330)
+    assert.equal(await opacity(), '1')
+    assert.equal(await page.locator('.immersive .stage.live').count(), 1)
+    if (mobile) await click('[aria-label="退出全屏"]')
+    else {
+      await page.clock.fastForward(3200)
+      assert.equal(await opacity(), '0')
+      await page.keyboard.press('Tab')
+      assert.equal(await opacity(), '1')
+      await page.locator('.stop-stream').focus()
+      await page.clock.fastForward(3200)
+      assert.equal(await opacity(), '1')
+      await page.mouse.dblclick(340, 330)
+    }
+    await page.waitForSelector('.stream-tools.docked')
+    await page.clock.fastForward(4000)
+    assert.equal(await opacity(), '1')
+    assert.equal(await page.locator('.immersive').count(), 0)
+  })
+
+test('旧版手机全屏隐藏整组控制，点画面唤回后仍可退出', async t => {
+  const { page, click } = await room(t, true, true)
+  await click('.play-btn:enabled')
+  await page.waitForSelector('.stage.live')
+  await page.clock.install()
+  const screen = await page.locator('.stage.live').boundingBox()
+  await page.touchscreen.tap(screen.x + screen.width / 2, screen.y + screen.height / 2)
+  await page.waitForSelector('.stage.pseudo .control-deck')
+  await page.clock.fastForward(3200)
+  assert.equal(await page.locator('.playback-panel').evaluate(el => getComputedStyle(el).opacity), '0')
+  await page.touchscreen.tap(180, 172)
+  await page.waitForSelector('.stage.pseudo:not(.controls-hidden)')
+  await click('.fullscreen-toggle')
+  await page.waitForSelector('.control-deck.docked')
 })

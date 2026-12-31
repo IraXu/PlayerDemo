@@ -215,7 +215,7 @@
 <script setup lang="ts">
 import HollowCat from '../room/HollowCat.vue'
 import { legacy } from '../room/layout'
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { Modal } from '../ui'
 import { ImageIcon, SpinnerIcon } from '../ui/icons'
 import {
@@ -253,10 +253,23 @@ const canSubmit = computed(
   () => Boolean(treeMessage.value.trim()) && !treeSending.value && !treeImageLoading.value,
 )
 
+const hasDraft = ref(false)
+function readDraftStatus() {
+  try {
+    hasDraft.value = !!localStorage.getItem(DRAFT_KEY)?.trim()
+  } catch {
+    hasDraft.value = false
+  }
+}
+readDraftStatus()
+window.addEventListener('storage', readDraftStatus)
+onBeforeUnmount(() => window.removeEventListener('storage', readDraftStatus))
+
 function persistDraft(value: string) {
   try {
     if (value) localStorage.setItem(DRAFT_KEY, value)
     else localStorage.removeItem(DRAFT_KEY)
+    hasDraft.value = !!value.trim()
     return true
   } catch {
     return false
@@ -264,6 +277,7 @@ function persistDraft(value: string) {
 }
 
 function clearDraft() {
+  hasDraft.value = false
   try {
     localStorage.removeItem(DRAFT_KEY)
   } catch {
@@ -408,7 +422,7 @@ async function submitTreeHole() {
   }
 }
 
-defineExpose({ openHollow })
+defineExpose({ open, openHollow, hasDraft })
 </script>
 
 <style scoped>

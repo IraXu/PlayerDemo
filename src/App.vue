@@ -3,8 +3,8 @@
     class="page"
     :class="{ seaside: !legacy, opening, immersive: fullActive, touch: touchMode, 'bear-day': isBear, teasing: teasing }"
   >
-    <RoomHeader
-      v-if="!legacy"
+    <view.Header
+      v-if="view.kind === 'seaside'"
       :active="activeTab"
       :unread="!!companionRef?.hasNews"
       @select="(tab) => (tab === 'home' ? goHome() : selectTab(tab))"
@@ -36,7 +36,7 @@
             </svg> </span
           ><span>十七的逗猫室<small>THE EVERYDAY OFFICE</small></span></a
         >
-        <CompanionSettings @switch="toggleLayout" />
+        <view.Settings @switch="toggleLayout" />
       </div>
       <span class="header-date">{{ officeDate }} <span>宜 · 来逗猫</span></span>
       <button class="beta-entry" type="button" title="切换到新版界面" @click="toggleLayout">
@@ -64,7 +64,7 @@
           <div class="player">
             <div
               ref="stageRef"
-              :class="['stage', { live: isLive, pseudo: pseudoFullscreen, rotated, mini: miniFloating }]"
+              :class="['stage', { live: isLive, pseudo: pseudoFullscreen, rotated, mini: miniFloating, 'controls-hidden': controlsHidden }]"
               @click="onStageTap"
               @dblclick="onStageDoubleClick"
             >
@@ -72,7 +72,7 @@
 
               <transition name="tease-fade">
                 <component
-                  :is="legacy ? TeaseEffects : LiveWand"
+                  :is="view.Effects"
                   v-if="isLive && teasing"
                   :label="copy.teasingText"
                   :duration="TEASE_DURATION_MS"
@@ -84,20 +84,23 @@
                 <span>请将手机横过来观看</span>
               </div>
 
-              <RoomCover
-                v-if="!legacy && !isLive"
-                :active="!activeTab && !catPlayOpen && !eggRevealed"
-                :status="status"
+              <view.Cover
+                v-if="view.kind === 'seaside' && !isLive"
+                :now="now"
+                :active="coverActive"
+                :status="waking ? 'idle' : status"
                 :loading="playbackLoading"
                 :preparing="preparing"
                 :title="placeholderTitle"
                 :description="placeholderText"
-                @start="onPlaybackButtonClick"
+                @start="onPlaybackButtonClick()"
+                @wake="startWake"
+                @reveal="revealPlayback"
                 @close="closePlayback"
               />
-              <div v-else-if="!isLive" class="placeholder" :class="{ idle: status === 'idle' }">
+              <div v-else-if="view.kind === 'classic' && !isLive" class="placeholder" :class="{ idle: status === 'idle' }">
                 <span class="print-index">THE OFFICE / 017</span>
-                <div class="waiting-art"><QuietWindow /></div>
+                <div class="waiting-art"><view.Window /></div>
                 <div class="waiting-copy" :class="{ feedback: preparing || warmFailed || status === 'error' }">
                   <span class="waiting-eyebrow">工位有猫，欢迎打扰。</span>
                   <div role="status">
@@ -123,8 +126,9 @@
               </div>
 
               <component
-                :is="legacy ? PlayerControls : RoomControls"
+                :is="view.Controls"
                 v-if="isLive"
+                class="playback-controls"
                 :dock-target="miniFloating ? undefined : controlsDockRef"
                 :muted="muted"
                 :volume="volumePercent"
@@ -156,9 +160,17 @@
       </div>
       <div class="room-friends" :class="{ 'has-home-cat': homeTheaterEnabled }">
         <CompanionCat v-if="!legacy || homeTheaterEnabled" :modern="!legacy" :stage="stageTarget" ref="companionRef" />
-        <DogIntruder v-if="!isBear && !fullActive" :companion="homeTheaterEnabled ? companionRef : null" />
+        <DogIntruder v-if="dogEnabled && !isBear && !fullActive" :companion="homeTheaterEnabled ? companionRef : null" />
       </div>
-      <RoomActivities v-if="!legacy" @action="onBreakAction" />
+      <view.Activities
+        v-if="view.kind === 'seaside'"
+        :now="now"
+        :fortune="fortuneRef?.progress"
+        :weather="weatherRef?.report"
+        :draft="treeRef?.hasDraft"
+        :resume="playRef?.mounted"
+        @action="onBreakAction"
+      />
       <section v-else class="office-note" aria-label="办公室小记">
         <span>OFFICE NOTE</span>
         <p>十七今天也辛苦咯，来和猫猫待一会儿吧～</p>
@@ -169,7 +181,7 @@
       <span>十七的逗猫室</span><span>GOOD COMPANY, EVERY DAY.</span><span>慢一点，也没关系。</span>
     </footer>
 
-    <DailyFortune ref="fortuneRef" />
+    <DailyFortune ref="fortuneRef" :today="now" />
     <WeatherNote ref="weatherRef" />
 
     <TreeHollow ref="treeRef" @toast="showToast" />
@@ -182,9 +194,9 @@
       <CatKeepsake v-if="eggOpen" :photo="eggPhoto" :wish="copy.eggWish" @close="closeEgg" />
     </transition>
 
-    <CatPlayOverlay v-model:open="catPlayOpen" />
-    <RoomOptions
-      v-if="!legacy"
+    <CatPlayOverlay ref="playRef" v-model:open="catPlayOpen" />
+    <view.Options
+      v-if="view.kind === 'seaside'"
       v-model:panel="options"
       v-model:about="about"
       :show="companionRef?.showState"
@@ -192,49 +204,56 @@
       @perform="perform"
       @switch="toggleLayout"
     />
-    <BreakMenu v-else :immersive="fullActive" @action="onBreakAction" />
+    <view.Menu v-else :immersive="fullActive" @action="onBreakAction" />
     <SnowScene v-if="showSnow && !fullActive" :key="layout" @invite="companionRef?.visitSnowman($event)" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, shallowRef, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, shallowRef, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { PlayIcon, RefreshIcon, SmartphoneIcon, SpinnerIcon } from './ui/icons'
 import eggPhoto from './assets/easter-egg.webp'
 import { copy, isBear } from './theme'
-import CatKeepsake from './components/CatKeepsake.vue'
-import PlayerControls from './components/PlayerControls.vue'
-import BreakMenu from './components/BreakMenu.vue'
 import CatPlayOverlay from './components/CatPlayOverlay.vue'
-import QuietWindow from './components/QuietWindow.vue'
-import TeaseEffects from './components/TeaseEffects.vue'
 import AnimalArtwork from './components/AnimalArtwork.vue'
 import CompanionCat from './components/CompanionCat.vue'
-import SnowScene from './components/SnowScene.vue'
-import CompanionSettings from './components/CompanionSettings.vue'
-import DogIntruder from './components/DogIntruder.vue'
-import { homeTheaterEnabled, initializeSeasidePreferences } from './companion/settings'
+import { dogEnabled, homeTheaterEnabled, initializeSeasidePreferences } from './companion/settings'
 import { showSnow } from './companion/holiday'
 import DailyFortune from './components/DailyFortune.vue'
 import TreeHollow from './components/TreeHollow.vue'
 import WeatherNote from './components/WeatherNote.vue'
 
-import './room/room.css'
-import './room/opening.css'
 import { useRoomOpening } from './room/useRoomOpening'
-import RoomHeader from './room/RoomHeader.vue'
-import LiveWand from './room/LiveWand.vue'
 import PlayerProgress from './components/PlayerProgress.vue'
-import RoomCover from './room/RoomCover.vue'
-import RoomActivities from './room/RoomActivities.vue'
-import RoomOptions from './room/RoomOptions.vue'
-import RoomControls from './room/RoomControls.vue'
-import { layout, legacy, tabbed, toggleLayout, useBackLayer } from './room/layout'
+import { layout, legacy, tabbed, toggleLayout as changeLayout, useBackLayer } from './room/layout'
 import { usePlayback } from './usePlayback'
+import { useRoomClock } from './room/useRoomClock'
+import { loadView, type RoomView } from './room/views'
+
+const props = defineProps<{ initialView: RoomView }>()
+const view = shallowRef(props.initialView)
+const DogIntruder = defineAsyncComponent(() => import('./components/DogIntruder.vue'))
+const SnowScene = defineAsyncComponent(() => import('./components/SnowScene.vue'))
+const CatKeepsake = defineAsyncComponent(() => import('./components/CatKeepsake.vue'))
+
+let switching = false
+async function toggleLayout() {
+  if (switching) return
+  switching = true
+  try {
+    view.value = await loadView(legacy.value ? 'seaside' : 'classic')
+    changeLayout()
+  } catch {
+    showToast('界面加载失败，请检查网络后重试')
+  } finally {
+    switching = false
+  }
+}
 
 // 首屏直接打开新版，或从旧版的任一入口切换时，在渲染前初始化。
 watch(legacy, initializeSeasidePreferences, { immediate: !legacy.value, once: true, flush: 'sync' })
 
+const now = useRoomClock()
 const stageTarget = shallowRef<HTMLElement | null>(null)
 const companionRef = ref<InstanceType<typeof CompanionCat> | null>(null)
 const about = ref(false)
@@ -274,6 +293,7 @@ const {
   isLive,
   touchMode,
   fullActive,
+  controlsHidden,
   pseudoFullscreen,
   rotated,
   rotateHint,
@@ -297,6 +317,9 @@ const {
   statusLabel,
   onStageTap,
   onStageDoubleClick,
+  waking,
+  startWake,
+  revealPlayback,
   onPlaybackButtonClick,
   closePlayback,
   toggleMute,
@@ -316,15 +339,19 @@ function perform() {
 }
 
 // Office date stamp and break-time dialogs
-const officeDate = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', weekday: 'short' }).format(
-  new Date(),
-)
+const officeDateFormat = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', weekday: 'short' })
+const officeDate = computed(() => officeDateFormat.format(now.value))
 const catPlayOpen = ref(false)
-const fortuneRef = ref<{ openNote: () => void } | null>(null)
-const weatherRef = ref<{ openNote: () => void } | null>(null)
-const treeRef = ref<{ openHollow: () => void } | null>(null)
+const playRef = ref<InstanceType<typeof CatPlayOverlay> | null>(null)
+const fortuneRef = ref<InstanceType<typeof DailyFortune> | null>(null)
+const weatherRef = ref<InstanceType<typeof WeatherNote> | null>(null)
+const treeRef = ref<InstanceType<typeof TreeHollow> | null>(null)
 const eggOpen = ref(false)
 const eggRevealed = ref(false)
+const coverActive = computed(() =>
+  !activeTab.value && !catPlayOpen.value && !eggRevealed.value &&
+  !fortuneRef.value?.open && !weatherRef.value?.open && !treeRef.value?.open,
+)
 let eggRevealTimer: ReturnType<typeof setTimeout> | null = null
 
 // ==================== 彩蛋 ====================

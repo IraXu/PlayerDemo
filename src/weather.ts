@@ -524,7 +524,7 @@ async function fetchWeather(): Promise<WeatherReport> {
   }
 }
 
-function readCache(): WeatherReport | null {
+export function readCachedWeather(): WeatherReport | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY)
     if (!raw) return null
@@ -561,7 +561,7 @@ export function loadWeather(force = false): Promise<WeatherReport> {
       /* ignore */
     }
   } else {
-    const cached = readCache()
+    const cached = readCachedWeather()
     if (cached) return Promise.resolve(cached)
   }
   inflight = fetchWeather()

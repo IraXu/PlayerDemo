@@ -20,6 +20,7 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const frameRef = ref<HTMLIFrameElement>()
 const mounted = ref(false)
+defineExpose({ mounted })
 const src = computed(() => `${import.meta.env.BASE_URL}cat-play/index.html#play`)
 let savedOverflow = ''
 let locked = false

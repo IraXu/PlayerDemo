@@ -56,8 +56,48 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   const playbackButtonLabel = computed(() => playbackLoading.value ? '猫猫准备中…'
     : status.value === 'error' || warmFailed.value ? '重新连接' : '开始逗猫')
 
-  const isLive = computed(() => status.value === 'playing')
+  // 首帧可以比伸爪动画更早到，揭开封面前不开放控制栏和声音。
+  const waking = ref(false)
+  const isLive = computed(() => status.value === 'playing' && !waking.value)
   const fullActive = computed(() => isFullscreen.value || pseudoFullscreen.value)
+  const controlsHidden = ref(false)
+  watch([fullActive, isLive], ([full, live], _, cleanup) => {
+    const stage = stageRef.value
+    if (!full || !live || !stage) return
+
+    const listeners = new AbortController()
+    const options = { capture: true, signal: listeners.signal }
+    let timer = 0
+    function showControls() {
+      controlsHidden.value = false
+      clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        // 拖动音量或用键盘操作时，保留控制栏，直到松手或移走焦点。
+        if (stage?.querySelector('.playback-controls :is(:active, :focus-visible)')) return
+        controlsHidden.value = true
+      }, 3000)
+    }
+    // 控制栏会阻止点击冒泡，在捕获阶段统一重置计时。
+    for (const event of ['click', 'input', 'focusin', 'focusout']) {
+      stage.addEventListener(event, showControls, options)
+    }
+    // 触屏浏览器在松手之后才决定合成 click 的目标，不能提前露出手指下方的按钮。
+    stage.addEventListener('pointermove', event => {
+      if (event.pointerType === 'mouse' || !controlsHidden.value) showControls()
+    }, options)
+    for (const event of ['pointerup', 'pointercancel']) {
+      window.addEventListener(event, () => {
+        if (!controlsHidden.value) showControls()
+      }, options)
+    }
+    window.addEventListener('keydown', showControls, options)
+    showControls()
+    cleanup(() => {
+      listeners.abort()
+      clearTimeout(timer)
+      controlsHidden.value = false
+    })
+  })
   const statusLabel = computed(() => {
     if (status.value === 'playing') return copy.value.liveStatus
     if (status.value === 'error') return '未连接'
@@ -147,6 +187,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   let wantLive = false
   // 取消后即使马上再次点击，旧的取流请求和 SDK 回调也不能接管新会话。
   let generation = 0
+  let streamRequest: AbortController | undefined
   let teardown: Promise<void> | undefined
   let reconnectAttempt = 0
   let reconnecting = false
@@ -183,12 +224,13 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   function applyVideoFix(video: HTMLVideoElement) {
     video.controls = false
     if (video.hasAttribute('controls')) video.removeAttribute('controls')
-    video.muted = muted.value
-    video.defaultMuted = muted.value
+    const silent = muted.value || waking.value
+    video.muted = silent
+    video.defaultMuted = silent
     video.setAttribute('playsinline', '')
     video.setAttribute('webkit-playsinline', '')
     video.setAttribute('autoplay', '')
-    if (muted.value) video.setAttribute('muted', '')
+    if (silent) video.setAttribute('muted', '')
     else video.removeAttribute('muted')
     video.style.setProperty('width', '100%', 'important')
     video.style.setProperty('height', '100%', 'important')
@@ -291,7 +333,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   function applyAudioState() {
     if (!player) return
     try {
-      if (muted.value) player.mute()
+      if (muted.value || waking.value) player.mute()
       else {
         player.unMute()
         player.setVolume(volumePercent.value)
@@ -433,6 +475,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   }
 
   async function releasePlayer() {
+    streamRequest?.abort()
     const instance = player
     player = null
     finishStartup()
@@ -624,7 +667,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
 
   function finishStartup() {
     startup.value = null
-    // 动画预取的 SDK 由多个播放请求共用，释放旧实例时不打断它的进度。
+    // SDK 由多个播放请求共用，释放旧实例时不打断它的进度。
     downloads.value.clear()
   }
 
@@ -656,15 +699,20 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
 
   async function prepareStream(ticket: number) {
     startup.value = 'connecting'
+    const request = new AbortController()
+    streamRequest = request
     // 首次访问时 SW 可能尚未接管，直接跟踪脚本加载。接管后仅在缓存未命中时提示。
     if (!navigator.serviceWorker?.controller) sdkPending.value = typeof window.HMWebPlayer !== 'function'
     try {
       const sdk = loadPlayerSdk().finally(() => { sdkPending.value = false })
-      const [info] = await Promise.all([queryStream(), sdk])
+      const [info] = await Promise.all([queryStream(request.signal), sdk])
       return info
     } catch (error) {
+      request.abort()
       if (ticket === generation) finishStartup()
       throw error
+    } finally {
+      if (streamRequest === request) streamRequest = undefined
     }
   }
 
@@ -771,8 +819,10 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
         if (player) await destroyPlayer()
         muted.value = warmMutedBefore
       } finally {
-        if (ticket === generation && !player) finishStartup()
-        warmStart = null
+        if (ticket === generation) {
+          if (!player) finishStartup()
+          warmStart = null
+        }
       }
     })()
   }
@@ -791,6 +841,22 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
         warmConnect()
       }
     }, 1500)
+  }
+
+  function startWake() {
+    if (waking.value || status.value !== 'idle' || legacy.value) return
+    waking.value = true
+    void connect()
+  }
+
+  function revealPlayback() {
+    if (!waking.value) return
+    waking.value = false
+    if (!player) return
+    const video = containerRef.value?.querySelector('video')
+    if (video && !muted.value) applyVideoFix(video)
+    applyAudioState()
+    if (firstFrameReady.value) forceRedraw()
   }
 
   async function onPlaybackButtonClick() {
@@ -815,11 +881,16 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     clearHiddenSuspendTimer()
     // 下次再打开时重新取一次地址，顺便重新预热
     clearStreamCache()
-    await destroyPlayer()
+    warmStart = null
+    const released = destroyPlayer()
+    waking.value = false
+    status.value = 'idle'
+    const ticket = generation
+    await released
+    if (ticket !== generation || wantLive) return
     stopWatchdog()
     errorMsg.value = ''
     warmFailed.value = false
-    status.value = 'idle'
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined)
     if (pseudoFullscreen.value) exitPseudoFullscreen()
     scheduleWarmup()
@@ -1179,9 +1250,8 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
       exitMini()
       return
     }
-    if (!legacy.value && !fullActive.value) return
-    // 旧版触屏保留单击全屏
-    void toggleFullscreen()
+    // 全屏轻触只唤回控制栏，旧版非全屏仍可单击进入全屏。
+    if (legacy.value && !fullActive.value) void toggleFullscreen()
   }
 
   function onStageDoubleClick(event: MouseEvent) {
@@ -1282,7 +1352,10 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   watch(legacy, classic => {
     if (wantLive || status.value !== 'idle') return
     if (classic) scheduleWarmup()
-    else if (player) {
+    else if (player || warmStart) {
+      // 离开经典版时也取消还在取地址的预热，不能阻塞新版首次点击。
+      generation++
+      warmStart = null
       stopWarmWatchdog()
       muted.value = warmMutedBefore
       clearStreamCache()
@@ -1327,11 +1400,11 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   })
 
   return {
-    containerRef, stageRef, status, isLive, touchMode, fullActive, pseudoFullscreen, rotated,
+    containerRef, stageRef, status, isLive, touchMode, fullActive, controlsHidden, pseudoFullscreen, rotated,
     rotateHint, floating, miniFloating, stream, muted, volumePercent, interacting, teasing,
     cooldownLeft, TEASE_DURATION_MS, toast, showToast, playbackLoading, playbackButtonLabel,
     warmFailed, preparing, placeholderTitle, placeholderText, statusLabel, onStageTap, onStageDoubleClick,
-    onPlaybackButtonClick, closePlayback, toggleMute, onVolumeChange, onQualityChange,
+    waking, startWake, revealPlayback, onPlaybackButtonClick, closePlayback, toggleMute, onVolumeChange, onQualityChange,
     takeScreenshot, toggleFullscreen, toggleFloating, triggerInteract, exitPseudoFullscreen,
   }
 }
