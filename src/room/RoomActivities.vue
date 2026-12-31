@@ -2,7 +2,14 @@
   <section class="activities" aria-labelledby="cafe-heading">
     <h2 id="cafe-heading" tabindex="-1">猫咖小憩 <small>CAT CAFÉ</small></h2>
     <div class="activity-grid">
-      <button v-for="item in activities" :key="item.id" class="activity" @click="$emit('action', item.id)">
+      <button
+        v-for="item in activities"
+        :key="item.id"
+        class="activity"
+        @pointerenter="$emit('warm', item.id)"
+        @focus="$emit('warm', item.id)"
+        @click="$emit('action', item.id)"
+      >
         <ActivityArt :kind="item.id" />
         <span>
           <strong>{{ item.id === 'fortune' ? copy.fortuneTitle : item.title }}</strong>
@@ -45,7 +52,8 @@ const activities = [
   { id: 'tree', title: '悄悄树洞', caption: '写下你的心事' },
   { id: 'play', title: '和猫玩', caption: '和小猫玩一会儿' },
 ] as const
-defineEmits<{ action: [id: (typeof activities)[number]['id']] }>()
+type Action = (typeof activities)[number]['id']
+defineEmits<{ action: [id: Action]; warm: [id: Action] }>()
 </script>
 
 <style scoped>

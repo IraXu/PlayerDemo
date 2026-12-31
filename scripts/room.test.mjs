@@ -925,9 +925,9 @@ test('旧版已保存的陪伴和装扮选项只在第一次进入新版时重�
   await click('.to-seaside')
   await nav('设置')
   const values = () =>
-    page
-      .locator('.preferences [role=switch]')
-      .evaluateAll((items) => items.map((el) => el.getAttribute('aria-checked')))
+    page.locator('.preferences').evaluate(panel =>
+      Array.from(panel.querySelectorAll('[role=switch]'), el => el.getAttribute('aria-checked')),
+    )
   assert.deepEqual(await values(), ['false', 'false', 'false', 'true'])
   assert.deepEqual(
     await page.evaluate(() =>
@@ -1093,4 +1093,152 @@ test('旧版手机全屏隐藏整组控制，点画面唤回后仍可退出', as
   await page.waitForSelector('.stage.pseudo:not(.controls-hidden)')
   await click('.fullscreen-toggle')
   await page.waitForSelector('.control-deck.docked')
+})
+
+test('播放卡顿检测、首页猫咪自检只在可见且需要时运行', async t => {
+  const { page, nav, click } = await room(t)
+  await page.addInitScript(() => {
+    const start = window.setInterval
+    const stop = window.clearInterval
+    const intervals = new Map()
+    window.setInterval = (fn, ms, ...args) => {
+      const id = start(fn, ms, ...args)
+      if (ms === 2000 || ms === 4000) intervals.set(id, ms)
+      return id
+    }
+    window.clearInterval = id => {
+      intervals.delete(id)
+      stop(id)
+    }
+    window.checks = () => [...intervals.values()].sort()
+  })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.cover-wand')
+  const checks = async expected => assert.deepEqual(await page.evaluate(() => window.checks()), expected)
+  const toggle = async () => {
+    await nav('设置')
+    await click('[role=switch][aria-label="首页小剧场"]')
+    await nav('看猫')
+    await page.waitForSelector('.preferences', { state: 'detached' })
+  }
+  await checks([])
+  await toggle()
+  await checks([4000])
+  await click('.cover-wand')
+  await page.waitForSelector('.stage.live')
+  await checks([2000, 4000])
+  for (const hidden of [true, false]) {
+    await page.evaluate(value => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, hidden)
+    await checks(hidden ? [] : [2000, 4000])
+  }
+  await click('.stop-stream')
+  await page.waitForSelector('.cover-wand')
+  await checks([4000])
+  await toggle()
+  await checks([])
+})
+
+test('弹窗加载前即可读取本机摘要，慢网下切页不会弹出旧请求', async t => {
+  const { page, nav } = await room(t)
+  await page.evaluate(() => {
+    const today = new Date()
+    const id = document.documentElement.dataset.theme + ':' + [today.getFullYear(), today.getMonth() + 1, today.getDate()].join('-')
+    localStorage.setItem('office-fortune:' + id, 'read')
+    localStorage.setItem('office-fortune-todo:' + id, 'done')
+    localStorage.setItem('office-tree-draft', '你好')
+    const day = { outfit: { items: ['外套'] }, trend: null, rainTimes: [], feelsMax: 15, feelsMin: 9, wind: 6 }
+    localStorage.setItem('cafe-weather-v5', JSON.stringify({
+      at: Date.now(),
+      report: { validUntil: Date.now() + 60000, current: { temp: 12, text: '晴' }, days: [day, day] },
+    }))
+  })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.activity')
+  assert.deepEqual((await page.locator('.activity small').allTextContents()).slice(0, 3),
+    ['今日已打卡', '12°C · 晴', '有一份草稿'])
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  await page.route('**/TreeHollow.vue', async route => {
+    await gate
+    await route.continue()
+  })
+  const loading = page.waitForRequest('**/TreeHollow.vue')
+  await page.locator('.activity').nth(2).click()
+  await loading
+  await nav('设置')
+  await page.waitForSelector('.preferences')
+  release()
+  await page.waitForLoadState('networkidle')
+  assert.equal(await page.locator('.hollow-shell').count(), 0)
+  await nav('看猫')
+  await page.locator('.activity').nth(2).click()
+  await page.waitForSelector('.hollow-shell')
+})
+
+test('手机和猫玩慢网可返回，脚本失败可重试，首帧后才撤下提示，后台和关闭均停止绘制', async t => {
+  const { page } = await room(t, true, false, 'no-preference')
+  const play = page.locator('.activity').nth(3)
+  const wait = page.locator('.play-wait')
+  const overlay = page.locator('.cat-play-overlay')
+  const gate = Promise.withResolvers()
+  let requests = 0
+  await page.route('**/cat-play/app.js', async route => {
+    if (++requests > 1) return route.continue()
+    await gate.promise
+    await route.abort()
+  })
+  await play.click()
+  await wait.getByText('小猫正在准备玩具…').waitFor()
+  await wait.getByText('返回猫咖').click()
+  await overlay.waitFor({ state: 'hidden' })
+  await page.waitForFunction(() => !history.state?.roomLayer)
+  gate.resolve()
+  await play.click()
+  await wait.getByText('重新加载').click()
+  await wait.waitFor({ state: 'detached' })
+  assert.equal(requests, 2)
+  assert.equal(await page.locator('.page').evaluate(el => el.inert), true)
+  const game = page.frames().find(f => f.url().includes('/cat-play/'))
+  await game.evaluate(() => {
+    window.draws = 0
+    const draw = CatRig.draw
+    CatRig.draw = (...args) => { window.draws++; return draw(...args) }
+    window.setHidden = value => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+  })
+  await game.waitForFunction(() => window.draws > 1)
+  const paused = await game.evaluate(() => { window.setHidden(true); return window.draws })
+  await page.waitForTimeout(180)
+  assert.equal(await game.evaluate(() => window.draws), paused)
+  await game.evaluate(() => window.setHidden(false))
+  await game.waitForFunction(n => window.draws > n, paused)
+  await game.click('#close')
+  await overlay.waitFor({ state: 'hidden' })
+  await page.waitForFunction(() => !history.state?.roomLayer)
+  assert.equal(await page.locator('.page').evaluate(el => el.inert), false)
+  const stopped = await game.evaluate(() => { window.setHidden(true); window.setHidden(false); return window.draws })
+  await page.waitForTimeout(180)
+  assert.equal(await game.evaluate(() => window.draws), stopped)
+  await play.click()
+  await game.waitForFunction(n => window.draws > n, stopped)
+  assert.equal(requests, 2)
+})
+
+test('经典版和猫玩期间不再后台预热直播，返回恢复预热', async t => {
+  const { page, click } = await room(t, true, true)
+  await page.waitForFunction(() => window.starts > 0)
+  await click('.break-trigger')
+  await click('.hotspot[title^="和猫玩"]')
+  await page.waitForSelector('.cat-play-frame:not([inert])')
+  await page.waitForFunction(() => window.destroyed > 0)
+  const previous = await page.evaluate(() => window.starts)
+  await page.waitForTimeout(1800)
+  assert.equal(await page.evaluate(() => window.starts), previous)
+  await page.frameLocator('.cat-play-frame').locator('#close').click()
+  await page.waitForFunction(n => window.starts > n, previous)
 })

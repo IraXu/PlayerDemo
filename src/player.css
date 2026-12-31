@@ -105,3 +105,8 @@
 .stage.controls-hidden { cursor: none }
 .controls-hidden .playback-controls { opacity: 0 }
 .controls-hidden .playback-controls :deep(*) { pointer-events: none !important }
+
+/* 游戏通过 Teleport 全屏覆盖房间，返回时让底层动画从原处继续。 */
+.page.game-covered :deep(*),
+.page.game-covered :deep(*::before),
+.page.game-covered :deep(*::after) { animation-play-state: paused !important }

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 // 官方播放器文件没有压缩；在构建产物里就地压缩，源码保持原样便于比对。
@@ -101,11 +101,11 @@ if (existsSync(swFile)) {
   }
   const playerVersion = playerHash.digest('hex').slice(0, 12)
   // 首次打开新版页面时旧 SW 可能仍在控制页面。全套组件使用新路径，避免命中旧 SW 和 HTTP 缓存。
-  // 根目录文件保留给升级前已打开的页面。
+  // 构建产物只保留一份。旧页面的根目录请求由 SW 映射到同一版本目录。
   const directory = `player/${playerVersion}/`
   mkdirSync(path.join(dist, directory), { recursive: true })
   for (const file of manifestFiles) {
-    copyFileSync(path.join(dist, file.name), path.join(dist, directory, file.name))
+    renameSync(path.join(dist, file.name), path.join(dist, directory, file.name))
     file.name = directory + file.name
   }
   const index = path.join(dist, 'index.html')

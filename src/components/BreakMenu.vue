@@ -61,7 +61,7 @@
         <div class="hotspots" role="group" aria-label="猫咖功能">
           <button v-for="item in activities" :key="item.action" type="button" class="hotspot"
                   :title="item.title" @click="choose(item.action)"
-                  @pointerenter="warmPlay(item)" @focus="warmPlay(item)" @pointerdown.passive="warmPlay(item)">
+                  @pointerenter="$emit('warm', item.action)" @focus="$emit('warm', item.action)" @pointerdown.passive="$emit('warm', item.action)">
             <img class="hs-art" :src="item.art" alt="" draggable="false" />
             <span>{{ item.label }}</span>
           </button>
@@ -88,7 +88,7 @@ const activities = [
   { action: 'play', label: '和猫玩', art: playArt, title: '和猫玩 · 让小猫光标陪你玩一会儿' },
 ] as const
 type BreakAction = typeof activities[number]['action']
-const emit = defineEmits<{ action: [value: BreakAction] }>()
+const emit = defineEmits<{ action: [value: BreakAction]; warm: [value: BreakAction] }>()
 const sheet = ref<HTMLElement>()
 const trigger = ref<HTMLButtonElement>()
 const opened = ref(false)
@@ -139,23 +139,7 @@ function preloadKuroCat() {
   kuroCatWarmed = true
   void import('../lib/kurocat').catch(() => { kuroCatWarmed = false })
 }
-// 只把和猫玩页面所需的静态文件放进缓存，不解析也不执行；真正打开时 iframe 直接命中缓存。
-let catPlayWarmed = false
-function preloadCatPlay() {
-  if (catPlayWarmed) return
-  catPlayWarmed = true
-  const base = import.meta.env.BASE_URL
-  const files = ['cat-play/index.html', 'cat-play/style.css', 'cat-play/app.js', 'cat-play/wooper.js', 'cat-play/wooper-art.js']
-  for (const file of files) {
-    void fetch(`${base}${file}`)
-      .then(response => response.arrayBuffer())
-      .catch(() => { catPlayWarmed = false })
-  }
-}
-function warmPlay(item: (typeof activities)[number]) {
-  if (item.action === 'play') preloadCatPlay()
-}
-watch(opened, open => { if (open) preloadCatPlay() })
+watch(opened, open => { if (open) emit('warm', 'play') })
 watch(() => props.immersive, immersive => { if (immersive) closeMenu() })
 onBeforeUnmount(closeMenu)
 </script>

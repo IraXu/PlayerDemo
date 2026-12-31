@@ -1,7 +1,8 @@
 <template>
   <div
     class="page"
-    :class="{ seaside: !legacy, opening, immersive: fullActive, touch: touchMode, 'bear-day': isBear, teasing: teasing }"
+    :inert="catPlayOpen"
+    :class="{ seaside: !legacy, opening, 'game-covered': catPlayOpen, immersive: fullActive, touch: touchMode, 'bear-day': isBear, teasing: teasing }"
   >
     <view.Header
       v-if="view.kind === 'seaside'"
@@ -165,10 +166,11 @@
       <view.Activities
         v-if="view.kind === 'seaside'"
         :now="now"
-        :fortune="fortuneRef?.progress"
-        :weather="weatherRef?.report"
-        :draft="treeRef?.hasDraft"
+        :fortune="progress"
+        :weather="report"
+        :draft="hasDraft"
         :resume="playRef?.mounted"
+        @warm="warmPanel"
         @action="onBreakAction"
       />
       <section v-else class="office-note" aria-label="办公室小记">
@@ -181,10 +183,10 @@
       <span>十七的逗猫室</span><span>GOOD COMPANY, EVERY DAY.</span><span>慢一点，也没关系。</span>
     </footer>
 
-    <DailyFortune ref="fortuneRef" :today="now" />
-    <WeatherNote ref="weatherRef" />
+    <DailyFortune v-if="DailyFortune" ref="fortuneRef" v-model:progress="progress" :today="now" />
+    <WeatherNote v-if="WeatherNote" ref="weatherRef" v-model:report="report" />
 
-    <TreeHollow ref="treeRef" @toast="showToast" />
+    <TreeHollow v-if="TreeHollow" ref="treeRef" v-model:has-draft="hasDraft" @toast="showToast" />
 
     <transition name="fade">
       <div v-if="toast" class="toast" role="status" aria-live="polite">{{ toast }}</div>
@@ -194,9 +196,9 @@
       <CatKeepsake v-if="eggOpen" :photo="eggPhoto" :wish="copy.eggWish" @close="closeEgg" />
     </transition>
 
-    <CatPlayOverlay ref="playRef" v-model:open="catPlayOpen" />
-    <view.Options
-      v-if="view.kind === 'seaside'"
+    <CatPlayOverlay v-if="CatPlayOverlay" ref="playRef" v-model:open="catPlayOpen" />
+    <RoomOptions
+      v-if="view.kind === 'seaside' && RoomOptions"
       v-model:panel="options"
       v-model:about="about"
       :show="companionRef?.showState"
@@ -204,7 +206,7 @@
       @perform="perform"
       @switch="toggleLayout"
     />
-    <view.Menu v-else :immersive="fullActive" @action="onBreakAction" />
+    <view.Menu v-if="view.kind === 'classic'" :immersive="fullActive" @warm="warmPanel" @action="onBreakAction" />
     <SnowScene v-if="showSnow && !fullActive" :key="layout" @invite="companionRef?.visitSnowman($event)" />
   </div>
 </template>
@@ -214,15 +216,13 @@ import { computed, defineAsyncComponent, shallowRef, onBeforeUnmount, onMounted,
 import { PlayIcon, RefreshIcon, SmartphoneIcon, SpinnerIcon } from './ui/icons'
 import eggPhoto from './assets/easter-egg.webp'
 import { copy, isBear } from './theme'
-import CatPlayOverlay from './components/CatPlayOverlay.vue'
 import AnimalArtwork from './components/AnimalArtwork.vue'
 import CompanionCat from './components/CompanionCat.vue'
 import { dogEnabled, homeTheaterEnabled, initializeSeasidePreferences } from './companion/settings'
 import { showSnow } from './companion/holiday'
-import DailyFortune from './components/DailyFortune.vue'
-import TreeHollow from './components/TreeHollow.vue'
-import WeatherNote from './components/WeatherNote.vue'
 
+import { useActivityStatus } from './room/useActivityStatus'
+import { useRoomPanels } from './room/useRoomPanels'
 import { useRoomOpening } from './room/useRoomOpening'
 import PlayerProgress from './components/PlayerProgress.vue'
 import { layout, legacy, tabbed, toggleLayout as changeLayout, useBackLayer } from './room/layout'
@@ -261,10 +261,18 @@ const options = ref<'settings' | 'theater' | null>(null)
 const activeTab = computed(() => (companionRef.value?.messageOpen ? 'mail' : options.value))
 
 function selectTab(tab: 'settings' | 'theater' | 'mail' | null) {
+  cancelPendingPanel()
   if (tab === activeTab.value) return
-  options.value = tab === 'mail' ? null : tab
-  if (tab === 'mail') companionRef.value?.openMessageDialog()
-  else companionRef.value?.closeMessageDialog()
+  if (tab === 'settings' || tab === 'theater') {
+    openPanel('options', () => {
+      options.value = tab
+      companionRef.value?.closeMessageDialog()
+    })
+  } else {
+    options.value = null
+    if (tab === 'mail') companionRef.value?.openMessageDialog()
+    else companionRef.value?.closeMessageDialog()
+  }
 }
 function goHome() {
   selectTab(null)
@@ -285,6 +293,7 @@ useBackLayer(
   },
 )
 
+const catPlayOpen = ref(false)
 const controlsDockRef = ref<HTMLElement>()
 const {
   containerRef,
@@ -330,7 +339,7 @@ const {
   toggleFloating,
   triggerInteract,
   exitPseudoFullscreen,
-} = usePlayback(legacy)
+} = usePlayback(legacy, catPlayOpen)
 
 const opening = useRoomOpening(legacy, status)
 
@@ -341,13 +350,18 @@ function perform() {
 // Office date stamp and break-time dialogs
 const officeDateFormat = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', weekday: 'short' })
 const officeDate = computed(() => officeDateFormat.format(now.value))
-const catPlayOpen = ref(false)
-const playRef = ref<InstanceType<typeof CatPlayOverlay> | null>(null)
-const fortuneRef = ref<InstanceType<typeof DailyFortune> | null>(null)
-const weatherRef = ref<InstanceType<typeof WeatherNote> | null>(null)
-const treeRef = ref<InstanceType<typeof TreeHollow> | null>(null)
+const { progress, report, hasDraft } = useActivityStatus(now)
+const {
+  RoomOptions, DailyFortune, WeatherNote, TreeHollow, CatPlayOverlay,
+  warmPanel, openPanel, cancelPendingPanel,
+} = useRoomPanels(legacy, showToast)
+const playRef = ref<InstanceType<typeof import('./components/CatPlayOverlay.vue').default> | null>(null)
+const fortuneRef = ref<InstanceType<typeof import('./components/DailyFortune.vue').default> | null>(null)
+const weatherRef = ref<InstanceType<typeof import('./components/WeatherNote.vue').default> | null>(null)
+const treeRef = ref<InstanceType<typeof import('./components/TreeHollow.vue').default> | null>(null)
 const eggOpen = ref(false)
 const eggRevealed = ref(false)
+watch([layout, waking, eggRevealed], cancelPendingPanel)
 const coverActive = computed(() =>
   !activeTab.value && !catPlayOpen.value && !eggRevealed.value &&
   !fortuneRef.value?.open && !weatherRef.value?.open && !treeRef.value?.open,
@@ -377,20 +391,17 @@ function closeEgg() {
 
 // ==================== 小角落菜单 ====================
 function onBreakAction(action: 'fortune' | 'weather' | 'tree' | 'play') {
-  switch (action) {
-    case 'fortune':
-      return fortuneRef.value?.openNote()
-    case 'weather':
-      return weatherRef.value?.openNote()
-    case 'tree':
-      return treeRef.value?.openHollow()
-    case 'play':
-      catPlayOpen.value = true
-  }
+  openPanel(action, () => {
+    if (action === 'fortune') fortuneRef.value?.openNote()
+    else if (action === 'weather') weatherRef.value?.openNote()
+    else if (action === 'tree') treeRef.value?.openHollow()
+    else catPlayOpen.value = true
+  })
 }
 
 function onEscape(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
+  cancelPendingPanel()
   if (eggRevealed.value) closeEgg()
   else if (tabbed.value && about.value) about.value = false
   else if (tabbed.value && activeTab.value) selectTab(null)

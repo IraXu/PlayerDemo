@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
+import { basename } from 'node:path'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
@@ -13,6 +14,7 @@ const separate = 'shiqi-cat-room-player-26d8a8ccf8ef'
 const other = 'another-pages-project'
 const sw = readFileSync('dist/sw.js', 'utf8')
 let browser, server, base, deployed, failure, downloads
+const assetRequests = []
 
 before(async () => {
   const executablePath = process.env.CHROMIUM_PATH || [
@@ -29,6 +31,10 @@ before(async () => {
       configurePreviewServer({ middlewares }) {
         middlewares.use((req, res, next) => {
           const file = new URL(req.url, 'http://localhost').pathname.replace(/^\/PlayerDemo\//, '')
+          if (file.startsWith('assets/') || file.startsWith('cat-play/')) {
+            assetRequests.push(file)
+            res.setHeader('Cache-Control', 'no-store')
+          }
           if (file === 'test-decoder.js') {
             res.setHeader('Content-Type', 'application/javascript')
             return res.end("onmessage = async e => postMessage((await (await fetch(e.data)).arrayBuffer()).byteLength)")
@@ -189,16 +195,27 @@ for (const fail of ['offline', 'corrupt']) {
   })
 }
 
-test('没有旧播放器缓存时按需下载', async t => {
+test('播放器组件只发布到版本目录，不再保留根目录副本', () => {
+  assert.equal(files.length, 6)
+  for (const file of files) {
+    assert.equal(file, `player/${manifest.version}/${basename(file)}`)
+    assert.ok(existsSync('dist/' + file), file)
+    assert.ok(!existsSync('dist/' + basename(file)), basename(file))
+  }
+})
+
+test('没有旧播放器缓存时按需下载，旧路径和版本路径共用缓存', async t => {
   const page = await upgrade(t, null)
   await waitForCaches(page, names => names.some(k => k.startsWith('shiqi-cat-room-')))
   assert.equal(downloads.length, 0)
   assert.equal(await page.evaluate(() => document.querySelector('meta[name="player-directory"]').content), 'player/' + manifest.version + '/')
-  await page.evaluate(async name => {
-    await (await fetch(name)).arrayBuffer()
-    await (await fetch('worker.js')).arrayBuffer()
-  }, files.find(name => name.endsWith('/worker.js')))
-  assert.equal(downloads.length, 1)
+  const worker = manifest.files.find(file => file.name.endsWith('/worker.js'))
+  const size = path => page.evaluate(async path => (await (await fetch(path)).arrayBuffer()).byteLength, path)
+  assert.equal(await size('worker.js'), worker.size)
+  assert.equal(await size(worker.name), worker.size)
+  assert.deepEqual(downloads, [worker.name])
+  assert.equal(await size('worker.js?refresh=1'), worker.size)
+  assert.deepEqual(downloads, [worker.name, worker.name])
 })
 
 test('生产版动画期间预取的脚本仍在下载时延续提示，取消后不启动播放器', async t => {
@@ -297,7 +314,9 @@ test('两种界面只加载所选风格的脚本和样式，切换时不刷新�
   for (const layout of ['seaside', 'classic']) {
     const page = await browser.newPage({ serviceWorkers: 'block', reducedMotion: 'reduce' })
     t.after(() => page.close())
+    page.setDefaultTimeout(60000)
     const loaded = new Set()
+    assetRequests.length = 0
     await page.route('**/*', route => {
       const url = new URL(route.request().url())
       if (url.origin !== new URL(base).origin || route.request().method() !== 'GET') return route.abort()
@@ -308,16 +327,30 @@ test('两种界面只加载所选风格的脚本和样式，切换时不刷新�
       localStorage.setItem('shiqi-room-layout', layout)
       navigator.sendBeacon = () => false
     }, layout)
-    await page.goto(base)
+    await page.goto(base, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector(layout === 'classic' ? '.settings-btn' : '.cover-wand')
+    const early = await page.evaluate(() => Array.from(document.querySelectorAll('link[rel=modulepreload],link[rel=preload]'),
+      link => link.href.split('/').pop()))
+    for (const ext of ['css', 'js']) {
+      const file = early.find(f => f.startsWith(layout + '-') && f.endsWith('.' + ext))
+      assert.ok(file, '预加载 ' + layout + '.' + ext)
+      assert.equal(assetRequests.filter(name => name === 'assets/' + file).length, 1, file)
+    }
     const other = layout === 'classic' ? 'seaside' : 'classic'
     const has = (name, ext) => [...loaded].some(f => f.startsWith(name + '-') && f.endsWith('.' + ext))
     for (const ext of ['js', 'css']) {
       assert.ok(has(layout, ext))
       assert.equal(has(other, ext), false)
     }
+    for (const name of ['DailyFortune', 'WeatherNote', 'TreeHollow', 'CatPlayOverlay']) {
+      assert.equal(has(name, 'js') || has(name, 'css'), false, name)
+    }
     if (layout === 'seaside') {
       for (const name of ['DogIntruder', 'SnowScene', 'CatKeepsake']) assert.equal(has(name, 'js'), false)
+      // 没有 SW 接管时，当前页面也应直接从版本目录启动两种 Worker。
+      downloads = []
+      await checkPlayerWorkers(page)
+      assert.ok(downloads.includes(`player/${manifest.version}/worker.js`))
     }
     const video = await page.locator('.video').elementHandle()
     if (layout === 'seaside') {
@@ -332,4 +365,48 @@ test('两种界面只加载所选风格的脚本和样式，切换时不刷新�
     assert.ok(await video.evaluate(el => el === document.querySelector('.video')))
     await page.close()
   }
+})
+
+test('页面缓存命中后不重复请求带内容哈希的脚本和样式', async t => {
+  const page = await upgrade(t, null)
+  await waitForCaches(page, names => names.some(k => k.startsWith('shiqi-cat-room-')))
+  // 首次安装 SW 时入口已加载。再打开一次让当前版本的 SW 缓存全部首屏依赖。
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.cover-wand')
+  const assets = await page.evaluate(async () => {
+    const urls = performance.getEntriesByType('resource').map(entry => entry.name)
+      .filter(url => url.includes('/assets/') && /\.(css|js)$/.test(url))
+    // 此处只确认存在缓存条目。真实重访由下方 reload 验证，包括 Vary 请求头匹配。
+    for (const url of urls) {
+      if (!await caches.match(url, { ignoreVary: true })) throw Error('未缓存 ' + url)
+    }
+    return urls.map(url => 'assets/' + url.split('/').pop())
+  })
+  assert.ok(assets.some(file => file.startsWith('assets/seaside-')))
+  assetRequests.length = 0
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForSelector('.cover-wand')
+  assert.deepEqual(assetRequests.filter(file => assets.includes(file)), [])
+})
+
+test('游戏预取和点击共用一次请求，断网后 iframe 仍能打开游戏', async t => {
+  const page = await upgrade(t, null)
+  await waitForCaches(page, names => names.some(k => k.startsWith('shiqi-cat-room-')))
+  const play = page.locator('.activity').nth(3)
+  await play.waitFor()
+  assetRequests.length = 0
+  await play.click()
+  await page.waitForSelector('.cat-play-frame:not([inert])', { timeout: 10000 })
+  const files = ['app.js', 'index.html', 'style.css', 'wooper-art.js', 'wooper.js'].map(f => 'cat-play/' + f)
+  assert.deepEqual(assetRequests.filter(f => f.startsWith('cat-play/')).sort(), files)
+  await page.context().setOffline(true)
+  // 用新的 iframe 导航，避免只改变 hash 而没有真正重新请求文档。
+  await page.evaluate(() => {
+    const frame = document.createElement('iframe')
+    frame.id = 'offline'
+    frame.src = './cat-play/index.html#play'
+    document.body.append(frame)
+  })
+  await page.frameLocator('#offline').locator('html.live #cat').waitFor({ timeout: 5000 })
+  assert.deepEqual(assetRequests.filter(f => f.startsWith('cat-play/')).sort(), files)
 })

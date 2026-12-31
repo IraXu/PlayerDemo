@@ -164,7 +164,8 @@
 
 <script setup lang="ts">
 import { legacy } from '../room/layout'
-import { computed, nextTick, ref, watch, onBeforeUnmount } from 'vue'
+import { noteKeys, type FortuneProgress } from '../room/useActivityStatus'
+import { computed, nextTick, ref } from 'vue'
 import ActivityArt from '../room/ActivityArt.vue'
 import { Modal } from '../ui'
 import FortunePeekArtwork from './FortunePeekArtwork.vue'
@@ -211,30 +212,7 @@ const levelTone = computed(() => {
   return 'tone-lucky'
 })
 
-function noteKeys(date: Date) {
-  const id = `${theme.value}:${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
-  return { note: `office-fortune:${id}`, todo: `office-fortune-todo:${id}` }
-}
-
-function readProgress(date: Date) {
-  const keys = noteKeys(date)
-  try {
-    if (localStorage.getItem(keys.note) === 'read') {
-      return localStorage.getItem(keys.todo) === 'done' ? 'done' : 'read'
-    }
-  } catch {
-    /* 本机存储不可用时，保留当前页面的打卡状态。 */
-  }
-  return 'new'
-}
-
-const progress = ref<'new' | 'read' | 'done'>('new')
-function refreshProgress() {
-  progress.value = readProgress(props.today)
-}
-watch(() => noteKeys(props.today).note, refreshProgress, { immediate: true })
-window.addEventListener('storage', refreshProgress)
-onBeforeUnmount(() => window.removeEventListener('storage', refreshProgress))
+const progress = defineModel<FortuneProgress>('progress', { required: true })
 
 function openNote() {
   today.value = new Date()
@@ -271,7 +249,7 @@ function toggleTodo() {
   }
 }
 
-defineExpose({ open, openNote, progress })
+defineExpose({ open, openNote })
 </script>
 
 <style scoped>

@@ -482,9 +482,10 @@ let healTimer: ReturnType<typeof setInterval> | null = null
 
 /** 视口变化集中到一帧里处理，避免 resize 期间反复改位置 */
 function scheduleClamp() {
-  if (clampFrame) return
+  if (!homeTheaterEnabled.value || clampFrame) return
   clampFrame = requestAnimationFrame(() => {
     clampFrame = 0
+    if (!homeTheaterEnabled.value) return
     clampPosition()
     rescueIfOffscreen()
     if (bubbleHint.value) void updateBubbleClamp()
@@ -493,6 +494,7 @@ function scheduleClamp() {
 
 /** iOS 旋转后尺寸会晚一点才更新，等变化停下来再校正一次 */
 function scheduleClampLater() {
+  if (!homeTheaterEnabled.value) return
   scheduleClamp()
   if (clampLaterTimer) clearTimeout(clampLaterTimer)
   clampLaterTimer = setTimeout(() => {
@@ -740,9 +742,12 @@ watch([homeTheaterEnabled, () => props.stage], ([home, stage], [wasHome]) => {
   if (!home && !stage && scene.value !== 'none') finishScene()
   if (home === wasHome) return
   if (home) {
+    startHeal()
+    scheduleClampLater()
     schedule()
     scheduleInvite()
   } else {
+    stopHeal()
     clearTimer()
     if (inviteTimer) clearTimeout(inviteTimer)
     showInvite.value = false
@@ -1004,7 +1009,7 @@ function stopHeal() {
   if (healTimer) { clearInterval(healTimer); healTimer = null }
 }
 function startHeal() {
-  if (healTimer) return
+  if (healTimer || !homeTheaterEnabled.value || document.hidden) return
   healTimer = setInterval(() => {
     if (document.hidden) return
     clampPosition()

@@ -213,9 +213,10 @@
 </template>
 
 <script setup lang="ts">
+import { DRAFT_KEY } from '../room/useActivityStatus'
 import HollowCat from '../room/HollowCat.vue'
 import { legacy } from '../room/layout'
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { Modal } from '../ui'
 import { ImageIcon, SpinnerIcon } from '../ui/icons'
 import {
@@ -229,7 +230,6 @@ import { isBear } from '../theme'
 import HollowScene from './HollowScene.vue'
 
 const TREE_WEBHOOK = 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=ab1da84d-6f0f-4d9f-8f7b-73ea0dc9db3b'
-const DRAFT_KEY = 'office-tree-draft'
 const MAX_LENGTH = 500
 
 const emit = defineEmits<{ toast: [message: string] }>()
@@ -253,17 +253,7 @@ const canSubmit = computed(
   () => Boolean(treeMessage.value.trim()) && !treeSending.value && !treeImageLoading.value,
 )
 
-const hasDraft = ref(false)
-function readDraftStatus() {
-  try {
-    hasDraft.value = !!localStorage.getItem(DRAFT_KEY)?.trim()
-  } catch {
-    hasDraft.value = false
-  }
-}
-readDraftStatus()
-window.addEventListener('storage', readDraftStatus)
-onBeforeUnmount(() => window.removeEventListener('storage', readDraftStatus))
+const hasDraft = defineModel<boolean>('hasDraft', { required: true })
 
 function persistDraft(value: string) {
   try {
@@ -422,7 +412,7 @@ async function submitTreeHole() {
   }
 }
 
-defineExpose({ open, openHollow, hasDraft })
+defineExpose({ open, openHollow })
 </script>
 
 <style scoped>

@@ -100,12 +100,47 @@ async function playerWindow(clientId) {
   return windows.length === 1 ? windows[0] : undefined
 }
 
+// 游戏入口和脚本随构建版本一起失效。预取和 iframe 共用下载，避免慢网下重复请求。
+// 直接打开时先将响应交给浏览器，不让缓存写入阻塞脚本解析。
+const gameFiles = new Set(['index.html', 'style.css', 'app.js', 'wooper.js', 'wooper-art.js']
+  .map(name => scope + 'cat-play/' + name))
+const gameLoads = new Map()
+function gameAsset(url, event) {
+  let pending = gameLoads.get(url)
+  if (!pending) {
+    pending = (async () => {
+      const cache = await caches.open(CACHE).catch(() => null)
+      const hit = await cache?.match(url).catch(() => undefined)
+      if (hit) return { response: hit }
+      const response = await fetch(url, { cache: 'no-cache' })
+      const write = response.status === 200 && cache
+        ? cache.put(url, response.clone()).catch(() => undefined)
+        : undefined
+      return { response, write }
+    })()
+    gameLoads.set(url, pending)
+    event.waitUntil(pending.then(result => result.write, () => undefined).finally(() => gameLoads.delete(url)))
+  }
+  return pending
+}
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'WARM_CAT_PLAY') return
+  for (const url of gameFiles) gameAsset(url, event)
+})
+
 self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET') return
 
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
+
+  // 子页面断网时不能回退到房间外壳，否则会在游戏里再次加载整站。
+  url.hash = ''
+  if (gameFiles.has(url.href)) {
+    event.respondWith(gameAsset(url.href, event).then(({ response }) => response.clone()))
+    return
+  }
 
   // 页面导航：网络优先，断网时回退到缓存的壳
   if (request.mode === 'navigate') {
@@ -134,8 +169,11 @@ self.addEventListener('fetch', (event) => {
 
   const file = playerByPath.get(url.pathname)
   if (file) {
-    // 设置中手动重新下载的响应由页面统计进度并写入。
-    if (url.searchParams.has('refresh')) return
+    // 手动重新下载由页面写入缓存。旧页面的根路径已不再发布，也要转到版本目录。
+    if (url.searchParams.has('refresh')) {
+      if (url.pathname !== BASE + file.name) event.respondWith(fetch(playerRequest(file)))
+      return
+    }
     event.respondWith(
       (async () => {
         const cache = await caches.open(PLAYER_CACHE)
@@ -165,7 +203,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // 构建产物、图标、猫咖静态资源和留言图片用 stale-while-revalidate，其余请求放行。
+  // 带内容哈希的构建产物优先使用缓存。图标、猫咖静态资源和留言图片仍在后台更新。
   // messages.json 本身每次轮询都带 ?t= 时间戳，不能按 URL 缓存，故意不在这里拦截。
   const isRuntimeAsset =
     url.pathname.startsWith(`${BASE}assets/`) ||
@@ -178,6 +216,7 @@ self.addEventListener('fetch', (event) => {
     (async () => {
       const cache = await caches.open(CACHE)
       const hit = await cache.match(request)
+      if (hit && url.pathname.startsWith(`${BASE}assets/`) && /-[\w-]{8}\.[^/]+$/.test(url.pathname)) return hit
       const network = fetch(request)
         .then(async (response) => {
           if (response.status === 200) {

@@ -9,7 +9,8 @@ import {
 import { PLAYER_LOAD_ERROR, loadPlayerSdk, bridgeManagedMse, failManagedMseBridge, isManagedMseBridged } from './playerSdk'
 import { copy, isBear } from './theme'
 
-export function usePlayback(legacy: Readonly<Ref<boolean>>) {
+export function usePlayback(legacy: Readonly<Ref<boolean>>, catPlayOpen: Readonly<Ref<boolean>>) {
+  const canWarm = computed(() => legacy.value && !catPlayOpen.value)
   const did = '1200010180ee9bea'
 
   const containerRef = ref<HTMLElement>()
@@ -351,7 +352,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
 
     await loadPlayerSdk()
     if (ticket !== generation) return
-    if (silent && !wantLive && (!legacy.value || document.hidden)) return
+    if (silent && !wantLive && (!canWarm.value || document.hidden)) return
     // iPhone：把 iOS 17.1+ 的 ManagedMediaSource 桥接成 MediaSource，
     // 让 SDK 输出真实 <video>，系统画中画和后台播放才有落脚点
     bridgeManagedMse()
@@ -573,8 +574,10 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     }, bridged ? BRIDGED_FIRST_FRAME_TIMEOUT : FIRST_FRAME_TIMEOUT)
   }
 
-  function startStallWatchdog() {
-    stopStallWatchdog()
+  watch(status, syncStallWatchdog)
+  function syncStallWatchdog() {
+    if (status.value !== 'playing' || document.hidden) return stopStallWatchdog()
+    if (stallTimer) return
     stallTimer = setInterval(() => {
       if (!wantLive || !player || status.value !== 'playing' || document.hidden) return
       if (!lastFrameAt || Date.now() - lastFrameAt <= STALL_TIMEOUT_MS) return
@@ -790,7 +793,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
    * 但一直藏在占位层后面。点“开始逗猫”时只是把画面亮出来。
    */
   function warmConnect() {
-    if (!legacy.value || warmStart || player || status.value !== 'idle' || document.hidden) return
+    if (!canWarm.value || warmStart || player || status.value !== 'idle' || document.hidden) return
     if (!navigator.onLine) { warmFailed.value = true; return }
     warmFailed.value = false
     errorMsg.value = ''
@@ -800,9 +803,9 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
       try {
         // 上一次预热可能还在销毁，等它清空容器再重新建
         if (teardown) await teardown
-        if (ticket !== generation || !legacy.value || document.hidden) return
+        if (ticket !== generation || !canWarm.value || document.hidden) return
         const info = await prepareStream(ticket)
-        if (ticket !== generation || !legacy.value || player || status.value !== 'idle' || document.hidden) return
+        if (ticket !== generation || !canWarm.value || player || status.value !== 'idle' || document.hidden) return
         warmMutedBefore = muted.value
         muted.value = true
         await startPlayer(info, stream.value, ticket, true)
@@ -832,7 +835,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
    * 用户点“开始逗猫”时只是把画面亮出来，不再等下载和连接。
    */
   function scheduleWarmup() {
-    if (!legacy.value || warmupTimer) return
+    if (!canWarm.value || warmupTimer) return
     warmupTimer = setTimeout(() => {
       warmupTimer = null
       if (typeof window.requestIdleCallback === 'function') {
@@ -1304,6 +1307,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   }
 
   function onVisibilityChange() {
+    syncStallWatchdog()
     if (document.hidden) {
       scheduleHiddenSuspend()
       // 后台不再白占一路摄像头码流，回到前台会重新预热
@@ -1348,10 +1352,10 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     void reconnectStream()
   }
 
-  // 切换外观不替换播放容器。仅在离开经典版的待机页时释放预热流。
-  watch(legacy, classic => {
+  // 切换外观不替换播放容器。游戏打开期间释放经典版的后台预热流，保留用户主动播放的直播。
+  watch(canWarm, enabled => {
     if (wantLive || status.value !== 'idle') return
-    if (classic) scheduleWarmup()
+    if (enabled) scheduleWarmup()
     else if (player || warmStart) {
       // 离开经典版时也取消还在取地址的预热，不能阻塞新版首次点击。
       generation++
@@ -1373,7 +1377,6 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     window.addEventListener('keydown', onKeydown)
     window.addEventListener('online', onOnline)
     navigator.serviceWorker?.addEventListener('message', onPlayerDownload)
-    startStallWatchdog()
     scheduleWarmup()
   })
 
