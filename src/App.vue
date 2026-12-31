@@ -89,6 +89,7 @@
                 :active="!activeTab && !catPlayOpen && !eggRevealed"
                 :status="status"
                 :loading="playbackLoading"
+                :preparing="preparing"
                 :title="placeholderTitle"
                 :description="placeholderText"
                 @start="onPlaybackButtonClick"
@@ -97,16 +98,12 @@
               <div v-else-if="!isLive" class="placeholder" :class="{ idle: status === 'idle' }">
                 <span class="print-index">THE OFFICE / 017</span>
                 <div class="waiting-art"><QuietWindow /></div>
-                <div class="waiting-copy">
+                <div class="waiting-copy" :class="{ feedback: preparing || warmFailed || status === 'error' }">
                   <span class="waiting-eyebrow">工位有猫，欢迎打扰。</span>
-                  <h2>{{ status === 'idle' ? '猫猫忙着，等你捣乱' : placeholderTitle }}</h2>
-                  <p>
-                    {{
-                      status === 'idle'
-                        ? '需求改了三遍，小鱼干还没加餐。\n来逗逗它，给这班添点可爱。'
-                        : placeholderText
-                    }}
-                  </p>
+                  <div role="status">
+                    <h2>{{ placeholderTitle }}</h2>
+                    <p>{{ placeholderText }}<PlayerProgress v-if="preparing" /></p>
+                  </div>
                   <button
                     class="play-btn"
                     :class="{ 'is-loading': playbackLoading }"
@@ -227,6 +224,7 @@ import './room/opening.css'
 import { useRoomOpening } from './room/useRoomOpening'
 import RoomHeader from './room/RoomHeader.vue'
 import LiveWand from './room/LiveWand.vue'
+import PlayerProgress from './components/PlayerProgress.vue'
 import RoomCover from './room/RoomCover.vue'
 import RoomActivities from './room/RoomActivities.vue'
 import RoomOptions from './room/RoomOptions.vue'
@@ -293,6 +291,7 @@ const {
   playbackLoading,
   playbackButtonLabel,
   warmFailed,
+  preparing,
   placeholderTitle,
   placeholderText,
   statusLabel,

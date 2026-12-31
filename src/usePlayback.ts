@@ -6,8 +6,8 @@ import {
   queryStream,
   type StreamInfo,
 } from './api'
-import { loadPlayerSdk, bridgeManagedMse, failManagedMseBridge, isManagedMseBridged } from './playerSdk'
-import { copy } from './theme'
+import { PLAYER_LOAD_ERROR, loadPlayerSdk, bridgeManagedMse, failManagedMseBridge, isManagedMseBridged } from './playerSdk'
+import { copy, isBear } from './theme'
 
 export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   const did = '1200010180ee9bea'
@@ -64,16 +64,36 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     if (status.value === 'idle') return copy.value.idleStatus
     return status.value === 'switching' ? '切换中' : '连接中'
   })
+  const startup = ref<'connecting' | 'frame' | null>(null)
+  const sdkPending = ref(false)
+  const downloads = ref(new Set<number>())
+  const showPreparation = ref(false)
+  let playerStartedAt = 0
+
+  // 每次下载单独防闪烁。已缓存时直接进入连接，切换清晰度保留原提示。
+  watch(() => sdkPending.value || downloads.value.size > 0, (pending, _, onCleanup) => {
+    showPreparation.value = false
+    if (!pending) return
+    const timer = setTimeout(() => { showPreparation.value = true }, 1000)
+    onCleanup(() => clearTimeout(timer))
+  })
+  const preparing = computed(() => startup.value !== null && playbackLoading.value
+    && status.value !== 'switching' && showPreparation.value)
   const placeholderTitle = computed(() => {
-    if (status.value === 'error') return copy.value.errorTitle
-    if (status.value === 'idle') return copy.value.playTitle
-    return status.value === 'switching' ? copy.value.switchingTitle : copy.value.loadingTitle
+    if (status.value === 'error' || (status.value === 'idle' && warmFailed.value)) return copy.value.errorTitle
+    if (preparing.value) return '正在准备播放器…'
+    if (status.value === 'switching') return copy.value.switchingTitle
+    if (startup.value === 'frame') return isBear.value ? '马上就能看到小熊啦～' : '马上就能看到猫猫啦～'
+    if (status.value === 'idle' && !startup.value) return '猫猫忙着，等你捣乱'
+    return copy.value.loadingTitle
   })
   const placeholderText = computed(() => {
-    if (status.value === 'error') return errorMsg.value || copy.value.errorText
-    if (status.value === 'idle') return copy.value.playText
+    if (status.value === 'error' || (status.value === 'idle' && warmFailed.value)) return errorMsg.value || copy.value.errorText
+    if (preparing.value) return slowConnect.value ? '组件下载比平时慢一点，请稍候…' : '首次播放需要下载部分组件，之后会更快哦～'
     if (status.value === 'switching') return copy.value.switchingText
-    if (slowConnect.value) return '网络有点慢，正在努力连上画面，再等一下下～'
+    if (status.value === 'idle' && !startup.value) return '需求改了三遍，小鱼干还没加餐。\n来逗逗它，给这班添点可爱。'
+    if (slowConnect.value) return '加载比平时久一点，请稍候…'
+    if (startup.value === 'frame') return '已连接，正在等画面出现…'
     return copy.value.loadingText
   })
   const interactDisabled = computed(
@@ -99,7 +119,13 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   const WARM_FRAME_STALE_MS = 20_000
 
   const slowConnect = ref(false)
-  let slowTimer: ReturnType<typeof setTimeout> | null = null
+  watch(() => startup.value !== null, (active, _, onCleanup) => {
+    slowConnect.value = false
+    if (!active) return
+    const timer = setTimeout(() => { slowConnect.value = true },
+      isManagedMseBridged() ? BRIDGED_SLOW_CONNECT_MS : SLOW_CONNECT_MS)
+    onCleanup(() => clearTimeout(timer))
+  })
   let warmupTimer: ReturnType<typeof setTimeout> | null = null
 
   let player: HMPlayerInstance | null = null
@@ -288,6 +314,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     // 让 SDK 输出真实 <video>，系统画中画和后台播放才有落脚点
     bridgeManagedMse()
 
+    playerStartedAt = Date.now()
     const instance = new window.HMWebPlayer({
       container: el,
       x: 0,
@@ -313,6 +340,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     const markFrame = () => {
       if (gotFrame) return
       gotFrame = true
+      finishStartup()
       firstFrameReady.value = true
       warmFailed.value = false
       lastFrameAt = Date.now()
@@ -348,6 +376,8 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     // SDK 内部把渲染模式降级成 canvas 时立刻记住桥接失败，下次直接走软解
     instance.on('updateOptions', (options: { renderMode?: string } | undefined) => {
       if (player !== instance) return
+      // SDK 在收到媒体参数并完成解码器初始化后才发出 updateOptions。
+      if (!gotFrame) startup.value = 'frame'
       if (isManagedMseBridged() && options?.renderMode && options.renderMode !== 'mse') {
         fallbackToCanvas()
       }
@@ -405,6 +435,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   async function releasePlayer() {
     const instance = player
     player = null
+    finishStartup()
     stopWatchdog()
     stopWarmWatchdog()
     firstFrameReady.value = false
@@ -476,10 +507,6 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   function startWatchdog() {
     stopWatchdog()
     const bridged = isManagedMseBridged()
-    slowTimer = setTimeout(() => {
-      slowTimer = null
-      if (status.value === 'loading' || status.value === 'switching') slowConnect.value = true
-    }, bridged ? BRIDGED_SLOW_CONNECT_MS : SLOW_CONNECT_MS)
     watchdogTimer = setTimeout(() => {
       watchdogTimer = null
       if (status.value !== 'loading' && status.value !== 'switching') return
@@ -525,11 +552,6 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
       clearTimeout(watchdogTimer)
       watchdogTimer = null
     }
-    if (slowTimer) {
-      clearTimeout(slowTimer)
-      slowTimer = null
-    }
-    slowConnect.value = false
   }
 
   function clearReconnectTimer() {
@@ -600,8 +622,54 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     }
   }
 
+  function finishStartup() {
+    startup.value = null
+    // 动画预取的 SDK 由多个播放请求共用，释放旧实例时不打断它的进度。
+    downloads.value.clear()
+  }
+
+  function onPlayerDownload({ data, source }: MessageEvent) {
+    if (source !== navigator.serviceWorker.controller || data?.type !== 'PLAYER_DOWNLOAD') return
+    // 脚本可能在动画期间已经开始下载。加载失败由 script.onerror 处理。
+    if (data.name.endsWith('/hmwebplayer.js')) {
+      sdkPending.value = data.state === 'start' && typeof window.HMWebPlayer !== 'function'
+      return
+    }
+    // 只追踪当前播放器出图前启动的 Worker 和解码器请求。
+    if (!player || !startup.value || data.started < playerStartedAt) return
+    if (data.state === 'start') {
+      downloads.value.add(data.id)
+      return
+    }
+    if (!downloads.value.delete(data.id) || data.state !== 'failed') return
+    errorMsg.value = PLAYER_LOAD_ERROR
+    if (wantLive) {
+      status.value = 'error'
+      wantLive = !navigator.onLine
+    } else {
+      warmFailed.value = true
+      muted.value = warmMutedBefore
+    }
+    clearStreamCache()
+    void destroyPlayer()
+  }
+
+  async function prepareStream(ticket: number) {
+    startup.value = 'connecting'
+    // 首次访问时 SW 可能尚未接管，直接跟踪脚本加载。接管后仅在缓存未命中时提示。
+    if (!navigator.serviceWorker?.controller) sdkPending.value = typeof window.HMWebPlayer !== 'function'
+    try {
+      const sdk = loadPlayerSdk().finally(() => { sdkPending.value = false })
+      const [info] = await Promise.all([queryStream(), sdk])
+      return info
+    } catch (error) {
+      if (ticket === generation) finishStartup()
+      throw error
+    }
+  }
+
   async function loadStream(ticket: number) {
-    const [info] = await Promise.all([queryStream(), loadPlayerSdk()])
+    const info = await prepareStream(ticket)
     if (ticket !== generation || !wantLive) return
     await startPlayer(info, stream.value, ticket)
     if (ticket === generation && player && !firstFrameReady.value) startWatchdog()
@@ -677,6 +745,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     if (!legacy.value || warmStart || player || status.value !== 'idle' || document.hidden) return
     if (!navigator.onLine) { warmFailed.value = true; return }
     warmFailed.value = false
+    errorMsg.value = ''
 
     const ticket = generation
     warmStart = (async () => {
@@ -684,7 +753,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
         // 上一次预热可能还在销毁，等它清空容器再重新建
         if (teardown) await teardown
         if (ticket !== generation || !legacy.value || document.hidden) return
-        const [info] = await Promise.all([queryStream(), loadPlayerSdk()])
+        const info = await prepareStream(ticket)
         if (ticket !== generation || !legacy.value || player || status.value !== 'idle' || document.hidden) return
         warmMutedBefore = muted.value
         muted.value = true
@@ -693,14 +762,16 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
           if (player) startWarmWatchdog()
           else muted.value = warmMutedBefore
         }
-      } catch {
+      } catch (error) {
         if (ticket !== generation) return
+        if ((error as Error).message === PLAYER_LOAD_ERROR) errorMsg.value = PLAYER_LOAD_ERROR
         warmFailed.value = true
         // 失败后提供重试入口，避免按钮无限 loading。
         clearStreamCache()
         if (player) await destroyPlayer()
         muted.value = warmMutedBefore
       } finally {
+        if (ticket === generation && !player) finishStartup()
         warmStart = null
       }
     })()
@@ -1228,6 +1299,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     window.visualViewport?.addEventListener('resize', onViewportResize)
     window.addEventListener('keydown', onKeydown)
     window.addEventListener('online', onOnline)
+    navigator.serviceWorker?.addEventListener('message', onPlayerDownload)
     startStallWatchdog()
     scheduleWarmup()
   })
@@ -1249,6 +1321,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     window.visualViewport?.removeEventListener('resize', onViewportResize)
     window.removeEventListener('keydown', onKeydown)
     window.removeEventListener('online', onOnline)
+    navigator.serviceWorker?.removeEventListener('message', onPlayerDownload)
     lockScroll(false)
     void destroyPlayer()
   })
@@ -1257,7 +1330,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     containerRef, stageRef, status, isLive, touchMode, fullActive, pseudoFullscreen, rotated,
     rotateHint, floating, miniFloating, stream, muted, volumePercent, interacting, teasing,
     cooldownLeft, TEASE_DURATION_MS, toast, showToast, playbackLoading, playbackButtonLabel,
-    warmFailed, placeholderTitle, placeholderText, statusLabel, onStageTap, onStageDoubleClick,
+    warmFailed, preparing, placeholderTitle, placeholderText, statusLabel, onStageTap, onStageDoubleClick,
     onPlaybackButtonClick, closePlayback, toggleMute, onVolumeChange, onQualityChange,
     takeScreenshot, toggleFullscreen, toggleFloating, triggerInteract, exitPseudoFullscreen,
   }

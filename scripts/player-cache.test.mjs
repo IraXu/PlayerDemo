@@ -29,6 +29,10 @@ before(async () => {
       configurePreviewServer({ middlewares }) {
         middlewares.use((req, res, next) => {
           const file = new URL(req.url, 'http://localhost').pathname.replace(/^\/PlayerDemo\//, '')
+          if (file === 'test-decoder.js') {
+            res.setHeader('Content-Type', 'application/javascript')
+            return res.end("onmessage = async e => postMessage((await (await fetch(e.data)).arrayBuffer()).byteLength)")
+          }
           if (file === 'seed.html') {
             res.setHeader('Content-Type', 'text/html')
             return res.end('<!doctype html><title>旧版</title>')
@@ -40,6 +44,8 @@ before(async () => {
           }
           if (files.includes(file)) {
             downloads.push(file)
+            if (failure === 'slow-sdk' && file.endsWith('/hmwebplayer.js')) return setTimeout(next, 3500)
+            if (failure === 'slow' && file.endsWith('.wasm')) return setTimeout(next, 1800)
             if (failure && file.endsWith('/worker.js')) {
               if (failure === 'offline') return req.socket.destroy()
               res.setHeader('Content-Type', 'application/javascript')
@@ -193,6 +199,72 @@ test('没有旧播放器缓存时按需下载', async t => {
     await (await fetch('worker.js')).arrayBuffer()
   }, files.find(name => name.endsWith('/worker.js')))
   assert.equal(downloads.length, 1)
+})
+
+test('生产版动画期间预取的脚本仍在下载时延续提示，取消后不启动播放器', async t => {
+  const page = await upgrade(t, null, 'slow-sdk')
+  await waitForCaches(page, names => names.some(k => k.startsWith('shiqi-cat-room-')))
+  await page.evaluate(() => {
+    const localFetch = window.fetch
+    window.fetch = (request, options) => options?.method === 'POST' ? new Promise(() => {}) : localFetch(request, options)
+  })
+  await page.locator('.cover-wand').click()
+  await page.waitForSelector('.player-progress', { timeout: 7000 })
+  await page.locator('.cancel-stream').click()
+  await page.waitForFunction(() => typeof window.HMWebPlayer === 'function')
+  assert.equal(await page.locator('.player-progress').count(), 0)
+  assert.ok(await page.locator('.cover-wand').isVisible())
+  assert.deepEqual(downloads, [files.find(name => name.endsWith('/hmwebplayer.js'))])
+})
+
+test('解码线程首次下载才显示准备提示，命中缓存直接等首帧', async t => {
+  const page = await upgrade(t, null, 'slow')
+  await waitForCaches(page, names => names.some(k => k.startsWith('shiqi-cat-room-')))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(name => {
+    const localFetch = window.fetch
+    window.fetch = (request, options) => {
+      if (options?.method === 'POST' && String(request).includes('/GMModule/')) {
+        return Promise.resolve(Response.json({ Code: '0', Data: { AccessToken: 'test', WSUrl: 'test' } }))
+      }
+      return localFetch(request, options)
+    }
+    window.testFile = name
+    window.transfers = []
+    navigator.serviceWorker.addEventListener('message', ({ data }) => {
+      if (data?.type === 'PLAYER_DOWNLOAD') window.transfers.push(data.state)
+    })
+    window.HMWebPlayer = class {
+      on(event, handler) { this[event] = handler }
+      startHMLiveStream() {
+        this.worker = new Worker('./test-decoder.js')
+        this.worker.onmessage = () => this.updateOptions({ renderMode: 'mse' })
+        this.worker.postMessage(window.testFile)
+      }
+      destroy() { this.worker.terminate() }
+      mute() {}
+    }
+  }, files.find(name => name.endsWith('/hmbusiness.wasm')))
+  await page.locator('.cover-wand').click()
+  await page.waitForSelector('.player-progress', { timeout: 8000 })
+  await page.getByText(/马上就能看到/).waitFor({ timeout: 8000 })
+  assert.equal(await page.locator('.player-progress').count(), 0)
+  await page.locator('.cancel-stream').click()
+  await page.locator('.cover-wand').click()
+  await page.getByText(/马上就能看到/).waitFor({ timeout: 8000 })
+  assert.deepEqual(await page.evaluate(() => window.transfers), ['start', 'done'])
+  assert.deepEqual(downloads, [files.find(name => name.endsWith('/hmbusiness.wasm'))])
+
+  // 校验失败的文件不应卡在等待首帧，也不能污染重试。
+  await page.locator('.cancel-stream').click()
+  await page.evaluate(name => { window.testFile = name }, files.find(name => name.endsWith('/worker.js')))
+  failure = 'corrupt'
+  await page.locator('.cover-wand').click()
+  await page.getByText(/播放器组件加载失败/).waitFor({ timeout: 8000 })
+  failure = null
+  await page.getByRole('button', { name: '重新连接' }).click()
+  await page.getByText(/马上就能看到/).waitFor({ timeout: 8000 })
+  assert.deepEqual(await page.evaluate(() => window.transfers), ['start', 'done', 'start', 'failed', 'start', 'done'])
 })
 
 test('生产版设置显示真实组件数量和大小，补齐后可重新下载', async t => {

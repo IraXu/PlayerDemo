@@ -1,7 +1,9 @@
 /**
  * 播放器 SDK 按需加载：首屏不下载 172KB 的 hmwebplayer.js，
- * 第一次点播放时再加载，并和取流请求并行，避免增加首帧等待。
+ * 新版在逗猫动画期间预加载。正式播放和旧版预热共用同一个加载请求。
  */
+
+export const PLAYER_LOAD_ERROR = '播放器组件加载失败，请检查网络后重试。'
 
 let loading: Promise<void> | null = null
 
@@ -12,7 +14,7 @@ function playerUrl(name: string) {
 
 export function loadPlayerSdk(): Promise<void> {
   if (typeof window === 'undefined') {
-    return Promise.reject(new Error('播放器加载失败，请刷新重试'))
+    return Promise.reject(new Error(PLAYER_LOAD_ERROR))
   }
   if (typeof window.HMWebPlayer === 'function') return Promise.resolve()
 
@@ -20,19 +22,13 @@ export function loadPlayerSdk(): Promise<void> {
     const script = document.createElement('script')
     script.src = playerUrl('hmwebplayer.js')
     script.async = true
-    script.onload = () => {
-      if (typeof window.HMWebPlayer === 'function') {
-        resolve()
-        return
-      }
-      loading = null
-      reject(new Error('播放器加载失败，请刷新重试'))
-    }
-    script.onerror = () => {
+    const fail = () => {
       loading = null
       script.remove()
-      reject(new Error('播放器加载失败，请刷新重试'))
+      reject(new Error(PLAYER_LOAD_ERROR))
     }
+    script.onload = () => typeof window.HMWebPlayer === 'function' ? resolve() : fail()
+    script.onerror = fail
     document.head.appendChild(script)
   })
 

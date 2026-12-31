@@ -91,7 +91,10 @@ async function room(t, mobile = true, firstVisit = false, reducedMotion = 'reduc
       }
       startHMLiveStream() {
         window.starts++
-        setTimeout(() => this.stats({ vFramerate: 25 }), 15)
+        this.updateOptions({ renderMode: 'mse' })
+        const firstFrame = () => this.stats({ vFramerate: 25 })
+        if (window.holdFrame) window.releaseFrame = firstFrame
+        else setTimeout(firstFrame, 15)
       }
       destroy() {}
       resizeView() {}
@@ -543,6 +546,91 @@ test('活动入口、签文打卡、今明天气对照、树洞草稿、小游�
   await page.waitForSelector('.cat-play-overlay', { state: 'hidden' })
 })
 
+test('动画预加载组件，慢下载、连接和首帧各有提示，缓存命中不闪提示', async (t) => {
+  const { page, click, snap } = await room(t)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.evaluate(() => {
+    window.Player = window.HMWebPlayer
+    delete window.HMWebPlayer
+    window.holdStream = window.holdFrame = true
+  })
+  let requests = 0
+  const gate = Promise.withResolvers()
+  await page.route('**/hmwebplayer.js', async route => {
+    requests++
+    await gate.promise
+    await route.fulfill({ contentType: 'text/javascript', body: 'window.HMWebPlayer = window.Player' })
+  })
+  const download = page.waitForRequest('**/hmwebplayer.js')
+  await click('.cover-wand')
+  await download
+  assert.ok(await page.locator('.waking').isVisible())
+  assert.equal(await page.evaluate(() => window.queries), 0)
+  await page.waitForFunction(() => !!window.release)
+  const progress = page.locator('.player-progress')
+  assert.equal(await progress.count(), 0)
+  await progress.waitFor()
+  await page.getByText('正在准备播放器…').waitFor()
+  assert.doesNotMatch(await page.locator('.connection-info').innerText(), /%/)
+  await snap('preparing')
+  gate.resolve()
+  await progress.waitFor({ state: 'detached' })
+  await page.getByText(/正在连接猫猫|正在连接小熊/).waitFor()
+  await page.evaluate(() => window.release())
+  await page.getByText(/马上就能看到/).waitFor()
+  await page.getByText(/加载比平时久/).waitFor()
+  await page.evaluate(() => window.releaseFrame())
+  await page.waitForSelector('.stage.live')
+  assert.equal(await page.locator('.connection-info').count(), 0)
+  await click('.stop-stream')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => { window.release = null })
+  await click('.cover-wand')
+  await page.waitForFunction(() => !!window.release)
+  await page.waitForTimeout(1100)
+  assert.equal(await progress.count(), 0)
+  assert.equal(requests, 1)
+  await click('.cancel-stream')
+  await page.evaluate(() => window.release())
+  await page.waitForSelector('.cover-wand')
+  assert.equal(await page.evaluate(() => window.starts), 1)
+})
+
+test('组件加载失败可直接重试，旧版预热也提示下载', async (t) => {
+  const { page, click, snap } = await room(t, true, true)
+  await page.evaluate(() => {
+    window.Player = window.HMWebPlayer
+    delete window.HMWebPlayer
+  })
+  const gate = Promise.withResolvers()
+  let requests = 0
+  await page.route('**/hmwebplayer.js', async route => {
+    if (++requests === 1) {
+      await gate.promise
+      return route.abort()
+    }
+    return route.fulfill({ contentType: 'text/javascript', body: 'window.HMWebPlayer = window.Player' })
+  })
+  await page.waitForSelector('.waiting-copy .player-progress')
+  await snap('classicPreparing')
+  await page.setViewportSize({ width: 320, height: 640 })
+  // 随机来访的小狗即使落在窗口中间也不能挡住加载说明或重试。
+  await page.locator('.dog-intruder').evaluate(dog => {
+    Object.assign(dog.style, { visibility: 'visible', left: '60px', top: '150px' })
+  })
+  await snap('classicPreparing320')
+  gate.resolve()
+  await page.getByText(/播放器组件加载失败/).waitFor()
+  await snap('classicRetry320')
+  await click('.play-btn')
+  await page.getByText('开始逗猫', { exact: true }).waitFor()
+  await page.locator('.dog-intruder').evaluate(dog => { dog.style.top = '420px' })
+  assert.equal(requests, 2)
+  await click('.play-btn')
+  await page.waitForSelector('.stage.live')
+  assert.equal(await page.evaluate(() => window.starts), 1)
+})
+
 for (const mobile of [true, false])
   test((mobile ? '手机' : '桌面') + '连接取消、重试、界面切换、清晰度、逗猫和小窗', async (t) => {
     const { page, click, nav, snap } = await room(t, mobile)
@@ -564,6 +652,18 @@ for (const mobile of [true, false])
     await start()
     await live()
     assert.equal(await page.locator('.stream-overlay').getByText(/直播中|播放中/).count(), 0)
+    for (const [width, height] of mobile ? [[320, 640], [430, 920], [844, 390], [390, 844]] : [[768, 900], [1440, 900]]) {
+      await page.setViewportSize({ width, height })
+      const stop = await page.locator('.stream-tools.docked .stop-stream').boundingBox()
+      const stage = await page.locator('.stage.live').boundingBox()
+      assert.ok(stop.y >= stage.y + stage.height - 1 && stop.x + stop.width <= width, JSON.stringify({ width, stage, stop }))
+      const full = await page.getByRole('button', { name: '全屏', exact: true }).boundingBox()
+      assert.ok(Math.abs(stop.y - full.y) < 1 && stop.x >= full.x + full.width, '关闭图标应在全屏右侧的同一排')
+      assert.equal(stop.width, 44)
+      assert.ok(stop.height >= 44)
+      assert.equal(await page.locator('.stop-stream').innerText(), '')
+      if (width === 320 || width === 844) await snap('controls-' + width)
+    }
     await snap(mobile ? 'live' : 'desktopLive')
     await nav('设置')
     await click('.appearance')
@@ -588,7 +688,7 @@ for (const mobile of [true, false])
     assert.equal(await page.evaluate(() => window.starts), 2)
     if (mobile) {
       await click('[aria-label="全屏"]')
-      await page.waitForSelector('.stage.pseudo')
+      await page.waitForSelector('.stage.pseudo .stream-tools .stop-stream')
       await page.goBack()
       await page.waitForSelector('.stage.pseudo', { state: 'detached' })
     } else {
@@ -597,7 +697,7 @@ for (const mobile of [true, false])
       await page.keyboard.press('Escape')
     }
     await click('[aria-label="悬浮窗观看"]')
-    await page.waitForSelector('.stage.mini')
+    await page.waitForSelector('.stage.mini .stream-tools .stop-stream')
     await snap(mobile ? 'mini' : 'desktopMini')
     if (mobile) {
       const mini = await page.locator('.stage.mini').boundingBox()

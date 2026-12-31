@@ -88,3 +88,12 @@
   .beta-entry { margin-right: 27px }
   .beta-entry span { padding-inline: 6px }
 }
+
+/* 旧版随机来访的小狗不能挡住加载提示和重试按钮。 */
+.stage:has(.waiting-copy.feedback, .waiting-copy .is-loading) { z-index:10 }
+.waiting-copy.feedback p { position:relative; font-size:clamp(10px,1vw,13px); line-height:1.55; color:#56788f; text-wrap:balance; margin-bottom:16px }
+@media(max-width:720px) {
+  .waiting-copy.feedback { top:50%; transform:translateY(-50%); width:42% }
+  .waiting-copy.feedback .waiting-eyebrow { display:none }
+  .waiting-copy.feedback h2 { font-size:clamp(13px,4vw,17px) }
+}

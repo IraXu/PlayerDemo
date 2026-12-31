@@ -92,6 +92,14 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+// Worker 发起的解码器请求不一定带有窗口 ID。无法区分多个页面时跳过提示。
+async function playerWindow(clientId) {
+  const client = clientId && await self.clients.get(clientId)
+  if (client?.type === 'window') return client
+  const windows = await self.clients.matchAll({ type: 'window' })
+  return windows.length === 1 ? windows[0] : undefined
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET') return
@@ -134,11 +142,24 @@ self.addEventListener('fetch', (event) => {
         const key = scope + file.name
         const hit = await cache.match(key)
         if (hit) return hit
-        const response = await fetch(playerRequest(file))
-        if (response.status === 200) {
-          await cache.put(key, response.clone()).catch(() => undefined)
+        // 仅上报播放时实际缺少的文件。设置页下载、安装迁移和命中缓存都不触发。
+        const owner = playerWindow(event.clientId).catch(() => undefined)
+        const transfer = { type: 'PLAYER_DOWNLOAD', id: Math.random(), started: Date.now(), name: file.name }
+        function notify(state) {
+          void owner.then(client => client?.postMessage({ ...transfer, state })).catch(() => undefined)
         }
-        return response
+        notify('start')
+        let ok = false
+        try {
+          const response = await fetch(playerRequest(file))
+          if (response.status === 200) {
+            await cache.put(key, response.clone()).catch(() => undefined)
+            ok = true
+          }
+          return response
+        } finally {
+          notify(ok ? 'done' : 'failed')
+        }
       })(),
     )
     return

@@ -1,8 +1,5 @@
 <template>
   <div class="stream-overlay" @click.stop @dblclick.stop>
-    <button class="stop-stream" aria-label="结束观看" title="结束观看" @click="$emit('stop')">
-      <CloseIcon />
-    </button>
     <Teleport :to="dockTarget || 'body'" :disabled="!docked">
       <div
         class="stream-tools"
@@ -36,6 +33,12 @@
         </button>
         <button :aria-label="fullscreen ? '退出全屏' : '全屏'" title="全屏" @click="$emit('fullscreen')">
           <MinimizeIcon v-if="fullscreen" /><MaximizeIcon v-else />
+        </button>
+        <button class="stop-stream" aria-label="结束观看" title="结束观看" @click="$emit('stop')">
+          <CloseIcon v-if="docked" :size="22" />
+          <svg v-else width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor" />
+          </svg>
         </button>
         <button
           class="wand-button"
@@ -108,11 +111,23 @@ button {
   white-space: nowrap;
   font-weight: 600;
 }
-.stop-stream {
+.docked .stop-stream {
+  position: relative;
+  width: 44px;
+  padding: 0;
+  margin-left: 8px;
+  color: #586f86;
+}
+.docked .stop-stream::before {
+  content: '';
   position: absolute;
-  top: 14px;
-  right: 14px;
-  background: #122646bf;
+  left: -7px;
+  width: 1px;
+  height: 16px;
+  background: #d9e4ed;
+}
+.stream-tools:not(.docked) .stop-stream {
+  order: 1;
 }
 .stream-tools {
   display: flex;
@@ -186,7 +201,7 @@ button:hover {
   margin: 0;
   padding: 0;
 }
-@media (max-width: 760px), (max-height: 510px) {
+@media (max-width: 760px), (max-height: 540px) {
   .stream-tools {
     gap: 0;
     width: min(98%, 580px);
@@ -219,15 +234,14 @@ button:hover {
     width: 52px;
     margin-right: 4px;
   }
-  .stop-stream {
-    top: 7px;
-    right: 7px;
+  .docked .stop-stream::before {
+    left: -4px;
   }
 }
-@media (max-width: 420px) and (orientation: portrait) {
+@media (max-width: 500px) and (orientation: portrait) {
   .docked {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: 44px minmax(0, 1.2fr) repeat(4, 1fr) 52px;
     row-gap: 5px;
   }
   .docked input {
@@ -238,14 +252,20 @@ button:hover {
     grid-column: 1/-1;
     gap: 4px;
   }
+}
+@media (max-width: 500px) {
   .stream-tools:not(.docked) input {
     display: none;
   }
-  .stream-tools:not(.docked) button {
+  .stream-tools:not(.docked,.mini) button {
     min-width: 35px;
   }
-  .stream-tools:not(.docked) .wand-button {
+  .stream-tools:not(.docked,.mini) .wand-button {
     min-width: 74px;
   }
+}
+@media (max-width: 500px) and (orientation: landscape) {
+  .docked input { display: none }
+  .docked button { min-width: 35px }
 }
 </style>

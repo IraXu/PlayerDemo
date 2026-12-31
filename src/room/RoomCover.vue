@@ -14,8 +14,11 @@
     </div>
     <div class="cover-actions">
       <div v-if="status !== 'idle'" class="connection-info" role="status">
-        <h2>{{ title }}</h2>
-        <p>{{ description }}</p>
+        <h2>
+          <SpinnerIcon v-if="loading && !preparing" class="spinner" aria-hidden="true" />
+          {{ title }}
+        </h2>
+        <p>{{ description }}<PlayerProgress v-if="preparing" /></p>
       </div>
       <button
         v-if="status === 'idle'"
@@ -46,28 +49,10 @@
         <span>{{ isBear ? '逗熊' : '逗猫' }}</span>
       </button>
       <div v-else class="connect-buttons">
-        <button
-          class="room-action start-stream"
-          :disabled="loading"
-          :aria-busy="loading"
-          @click.stop="$emit('start')"
-        >
-          <SpinnerIcon v-if="loading" class="spinner" />
-          <RefreshIcon v-else-if="status === 'error'" />
-          <RoomIcon v-else name="play" :size="18" />
-          {{
-            loading
-              ? status === 'switching'
-                ? '切换中'
-                : '连接中'
-              : status === 'error'
-                ? '重新连接'
-                : isBear
-                  ? '逗熊'
-                  : '逗猫'
-          }}
+        <button v-if="status === 'error'" class="room-action start-stream" @click.stop="$emit('start')">
+          <RefreshIcon />重新连接
         </button>
-        <button class="cancel-stream" @click.stop="$emit('close')">
+        <button class="cancel-stream" :class="{ standalone: loading }" @click.stop="$emit('close')">
           {{ loading ? '取消' : '返回' }}
         </button>
       </div>
@@ -76,17 +61,19 @@
 </template>
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import PlayerProgress from '../components/PlayerProgress.vue'
+import { loadPlayerSdk } from '../playerSdk'
 import { isBear } from '../theme'
 import { RefreshIcon, SpinnerIcon } from '../ui/icons'
 import CoastView from './CoastView.vue'
 import FeatherWand from './FeatherWand.vue'
 import { WAKE_DURATION, wandPose } from './teaseMotion'
 import ReadingRoom from './ReadingRoom.vue'
-import RoomIcon from './RoomIcon.vue'
 const props = defineProps<{
   active: boolean
   status: string
   loading: boolean
+  preparing: boolean
   title: string
   description: string
 }>()
@@ -131,6 +118,8 @@ function wake() {
     emit('start')
     return
   }
+  // 只预取脚本。动画完成才请求直播地址，预取失败时由正式连接重试。
+  void loadPlayerSdk().catch(() => undefined)
   document.addEventListener('visibilitychange', cancelWake)
   resize = new ResizeObserver(measure)
   if (cover.value) resize.observe(cover.value)
