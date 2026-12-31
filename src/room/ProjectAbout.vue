@@ -17,7 +17,9 @@
         <li v-for="entry in changes" :key="entry.date">
           <time :datetime="entry.date">{{ entry.date.replaceAll('-', '.') }}</time>
           <strong>{{ entry.title }}</strong>
-          <p>{{ entry.detail }}</p>
+          <p v-for="paragraph in Array.isArray(entry.detail) ? entry.detail : [entry.detail]" :key="paragraph">
+            {{ paragraph }}
+          </p>
         </li>
       </ol>
     </section>
@@ -33,6 +35,16 @@ const intent = [
 ]
 // 按 main 的提交日期归纳面向访客的变化，同一轮改动用完成当天的日期。
 const changes = [
+  {
+    date: '2026-12-31',
+    title: 'v2.0.1 · 优化播放体验',
+    detail: [
+      '看猫时，如果迟迟没有画面，播放器会更快切换到兼容模式，并记住这次选择，减少下次打开时的等待。',
+      '直播画面长时间卡住时，播放器会自动尝试重连。',
+      '已缓存过播放器组件时，联网打开新版后会自动下载并校验新组件，完成后清理旧缓存。以后只更新页面时，无需重复下载组件。',
+      '设置能查看播放器组件的缓存进度和占用空间。遇到黑屏或加载异常时，也可以手动重新下载。',
+    ],
+  },
   {
     date: '2026-12-30',
     title: '风格焕新',

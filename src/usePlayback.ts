@@ -85,8 +85,14 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   const HIDDEN_SUSPEND_MS = 3 * 60_000
   // 首帧超过这个时间还没出来就视为连接异常；软解 wasm 在弱网下可能要十几秒
   const FIRST_FRAME_TIMEOUT = 20_000
+  // iPhone 桥接 MSE 一旦解不了会一直黑屏，缩短超时尽快退回 canvas 软解
+  const BRIDGED_FIRST_FRAME_TIMEOUT = 8_000
+  // 播放中超过这个时间没有新帧就认为画面卡死，主动重连
+  const STALL_TIMEOUT_MS = 8_000
+  const STALL_CHECK_INTERVAL_MS = 2_000
   // 等太久时换一句文案，避免用户以为页面卡死
   const SLOW_CONNECT_MS = 6_000
+  const BRIDGED_SLOW_CONNECT_MS = 4_000
   // 后台预热如果一直没出图，就悄悄放弃，等用户点击时再正常连接
   const WARM_FIRST_FRAME_TIMEOUT = 25_000
   // 后台画面超过这个时间没有新帧，接管时重新拉一次
@@ -103,6 +109,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
   let resizeObserver: ResizeObserver | null = null
   let videoGuard: MutationObserver | null = null
   let watchdogTimer: ReturnType<typeof setTimeout> | null = null
+  let stallTimer: ReturnType<typeof setInterval> | null = null
   let toastTimer: ReturnType<typeof setTimeout> | null = null
   let teaseEndTimer: ReturnType<typeof setTimeout> | null = null
   let cooldownTimer: ReturnType<typeof setInterval> | null = null
@@ -134,6 +141,18 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     toastTimer = setTimeout(() => (toast.value = ''), duration)
   }
 
+  // iPhone 桥接 MSE 降级到 canvas 时，每个页面会话只轻轻提示一次，避免反复打扰
+  let bridgeFallbackNotified = false
+  function fallbackToCanvas(notice = '画面已切换到兼容模式，继续看猫猫～') {
+    if (!isManagedMseBridged()) return false
+    failManagedMseBridge()
+    if (wantLive && !bridgeFallbackNotified) {
+      bridgeFallbackNotified = true
+      showToast(notice, 2400)
+    }
+    return true
+  }
+
   // ==================== 播放器 ====================
   function applyVideoFix(video: HTMLVideoElement) {
     video.controls = false
@@ -152,8 +171,21 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     video.disablePictureInPicture = false
     video.disableRemotePlayback = true
     bindPipEvents(video as PipVideo)
+    bindVideoErrorGuard(video)
     const played = video.play()
     if (played) played.catch(() => undefined)
+  }
+
+  /** iPhone 桥接 MSE 的 <video> 报解码错误时立刻退回 canvas，不再等 SDK 黑屏重启 */
+  function bindVideoErrorGuard(video: HTMLVideoElement) {
+    if (video.dataset.errorGuard === '1') return
+    video.dataset.errorGuard = '1'
+    video.addEventListener('error', () => {
+      if (!player || !wantLive || !isManagedMseBridged()) return
+      if (status.value === 'switching' || reconnectTimer) return
+      fallbackToCanvas()
+      handleStreamInterruption('画面解码异常，已切换到兼容模式重连…')
+    })
   }
 
   function setupVideoGuard(el: HTMLElement) {
@@ -288,7 +320,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
       stopWatchdog()
       stopWarmWatchdog()
       // SDK 可能内部降级成了 canvas：说明桥接的 MSE 解不了，别再尝试
-      if (isManagedMseBridged() && !el.querySelector('video')) failManagedMseBridge()
+      if (isManagedMseBridged() && !el.querySelector('video')) fallbackToCanvas()
       attachResizeObserver(el)
       forceRedraw()
       if (wantLive) {
@@ -313,10 +345,20 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
       }
     })
 
+    // SDK 内部把渲染模式降级成 canvas 时立刻记住桥接失败，下次直接走软解
+    instance.on('updateOptions', (options: { renderMode?: string } | undefined) => {
+      if (player !== instance) return
+      if (isManagedMseBridged() && options?.renderMode && options.renderMode !== 'mse') {
+        fallbackToCanvas()
+      }
+    })
+
     instance.on('stats', (stats) => {
       if (player !== instance) return
       if (stats.vFramerate > 0 || stats.yuvFramerate > 0) {
         lastFrameAt = Date.now()
+        // 首帧之后桥接 MSE 才降级成 canvas 的情况也要记住，避免下次仍然先黑一下
+        if (isManagedMseBridged() && !el.querySelector('video')) fallbackToCanvas()
         if (!gotFrame) markFrame()
       }
     })
@@ -423,7 +465,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     firstFrameReady.value = false
     lastFrameAt = 0
     // 桥接后的 MSE 一直出不了图，说明这台设备解不了这路流，退回 canvas
-    if (!gotFrame && isManagedMseBridged()) failManagedMseBridge()
+    if (!gotFrame && isManagedMseBridged()) fallbackToCanvas()
     if (!player || wantLive) return
     // 预热断掉多半是地址或链路过期，下次重新取一次
     clearStreamCache()
@@ -433,13 +475,16 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
 
   function startWatchdog() {
     stopWatchdog()
+    const bridged = isManagedMseBridged()
     slowTimer = setTimeout(() => {
       slowTimer = null
       if (status.value === 'loading' || status.value === 'switching') slowConnect.value = true
-    }, SLOW_CONNECT_MS)
+    }, bridged ? BRIDGED_SLOW_CONNECT_MS : SLOW_CONNECT_MS)
     watchdogTimer = setTimeout(() => {
       watchdogTimer = null
       if (status.value !== 'loading' && status.value !== 'switching') return
+      // 桥接 MSE 超时说明这路流解不了，先退回 canvas 软解再重连
+      const usedFallback = fallbackToCanvas()
       // 超清迟迟不出图：先自动降到高清重连，别让用户一直盯着黑屏等
       if (stream.value === 0) {
         stream.value = 1
@@ -450,12 +495,29 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
         }
         reconnectAttempt = 0
         clearStreamCache()
-        showToast('网络有点慢，先切到高清模式重连…')
+        showToast(usedFallback ? '画面加载超时，已切到高清兼容模式重连…' : '网络有点慢，先切到高清模式重连…')
         void reconnectStream()
         return
       }
-      handleStreamInterruption('连接超时，正在重试…')
-    }, FIRST_FRAME_TIMEOUT)
+      handleStreamInterruption(bridged ? '画面加载超时，已切换到兼容模式重连…' : '连接超时，正在重试…')
+    }, bridged ? BRIDGED_FIRST_FRAME_TIMEOUT : FIRST_FRAME_TIMEOUT)
+  }
+
+  function startStallWatchdog() {
+    stopStallWatchdog()
+    stallTimer = setInterval(() => {
+      if (!wantLive || !player || status.value !== 'playing' || document.hidden) return
+      if (!lastFrameAt || Date.now() - lastFrameAt <= STALL_TIMEOUT_MS) return
+      const usedFallback = fallbackToCanvas()
+      handleStreamInterruption(usedFallback ? '画面卡住了，已切换到兼容模式重连…' : '画面卡住了，正在重连…')
+    }, STALL_CHECK_INTERVAL_MS)
+  }
+
+  function stopStallWatchdog() {
+    if (stallTimer) {
+      clearInterval(stallTimer)
+      stallTimer = null
+    }
   }
 
   function stopWatchdog() {
@@ -486,9 +548,9 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
 
   /** 直播中途断开：保持“还想看”的意图，按指数退避自动重连 */
   function handleStreamInterruption(message: string) {
-    if (!wantLive || reconnecting) return
+    if (!wantLive || reconnecting || reconnectTimer) return
     // 还没出图就失败：iPhone 的 ManagedMediaSource 解不了这路流，退回 canvas
-    if (!firstFrameReady.value && isManagedMseBridged()) failManagedMseBridge()
+    if (!firstFrameReady.value && isManagedMseBridged()) fallbackToCanvas()
     stopWatchdog()
     // 地址可能已经过期，重连时重新取一次
     clearStreamCache()
@@ -566,6 +628,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
       // 后台画面还活着：直接把占位层收起来，等同于秒开
       if (firstFrameReady.value && Date.now() - lastFrameAt < WARM_FRAME_STALE_MS) {
         muted.value = warmMutedBefore
+        lastFrameAt = Date.now()
         status.value = 'playing'
         applyAudioState()
         forceRedraw()
@@ -1121,6 +1184,8 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
       return
     }
     if (player && status.value === 'playing') {
+      // 后台期间不判定卡帧，回到前台先给画面恢复的时间
+      lastFrameAt = Date.now()
       // 悬浮窗里画面还在播，不用再触发重绘
       if (!floating.value) forceRedraw()
       applyAudioState()
@@ -1163,6 +1228,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     window.visualViewport?.addEventListener('resize', onViewportResize)
     window.addEventListener('keydown', onKeydown)
     window.addEventListener('online', onOnline)
+    startStallWatchdog()
     scheduleWarmup()
   })
 
@@ -1175,6 +1241,7 @@ export function usePlayback(legacy: Readonly<Ref<boolean>>) {
     if (rotateHintTimer) clearTimeout(rotateHintTimer)
     clearReconnectTimer()
     clearHiddenSuspendTimer()
+    stopStallWatchdog()
     document.removeEventListener('fullscreenchange', onFullscreenChange)
     document.removeEventListener('visibilitychange', onVisibilityChange)
     window.removeEventListener('resize', onViewportResize)

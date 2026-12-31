@@ -3985,6 +3985,8 @@ void main(void) {
 	  }
 	}
 
+	// Worker 及其相对加载的解码器与当前 SDK 使用同一版本目录。
+	const playerWorkerUrl = new URL('worker.js', document.currentScript?.src || document.baseURI).href;
 	class MainPlayer extends eventemitter3 {
 	  worker = undefined;
 	  player;
@@ -4020,7 +4022,7 @@ void main(void) {
 	    }
 	  }
 	  createWorker() {
-	    this.worker = new Worker('worker.js');
+	    this.worker = new Worker(playerWorkerUrl);
 	    this.worker.onmessageerror = event => {
 	      logger.info(this.tag, `start worker thread err ${event}`);
 	    };
@@ -4627,7 +4629,7 @@ void main(void) {
 	// mse 硬解失败记录（按流），避免每次都先出图再黑一下
 	// 播放器逻辑改了（比如这版改 hvc1 + 剥参数集）就把版本号 +1，让老记录失效、自动重试一次硬解
 	const MSE_FAIL_CACHE_KEY = 'HMWebPlayerMseDecodeFail';
-	const MSE_FAIL_CACHE_VERSION = 2;
+	const MSE_FAIL_CACHE_VERSION = 3;
 	const MSE_FAIL_CACHE_EXPIRE = 7 * 24 * 3600 * 1000;
 	const DEFAULT_PLAYER_OPTIONS = {
 	  logEnable: false,
@@ -4930,10 +4932,6 @@ void main(void) {
 	   * 那一下黑屏就没了。码流换设备/换清晰度时 key 也跟着变，不会把能硬解的流也拦住；
 	   * 记录 7 天过期，清 localStorage 也能立刻重试。
 	   */
-	  mseFailSignature() {
-	    let o = this.options;
-	    return [o.streamBusiType, o.playUrl || o.url || '', o.peerId || '', o.camId ?? ''].join('|');
-	  }
 	  mseFailCache() {
 	    try {
 	      if (typeof localStorage == 'undefined') {
@@ -4947,6 +4945,12 @@ void main(void) {
 	  }
 
 	  // mse 渲染时 video 元素解码失败，由 VideoMSERender 调用
+	  mseFailSignature() {
+	    let o = this.options;
+	    // ws_url 每次都带新的会话参数，不能进签名，否则失败记录永远命中不了
+	    // 同一台设备/同一路码流用稳定字段：resourceId + streamId（清晰度）+ camId
+	    return [o.streamBusiType, o.resourceId || o.peerId || '', o.streamId ?? 0, o.camId ?? 0].join('|');
+	  }
 	  notifyMseDecodeError(err) {
 	    let code = err && err.code;
 	    if (!this.options.enableMseFallbackCache || this.options.renderMode != 'mse') {

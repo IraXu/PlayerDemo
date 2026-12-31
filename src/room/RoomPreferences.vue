@@ -74,6 +74,12 @@
         <button class="open-about" @click="$emit('about')">关于<RoomIcon name="arrow" :size="18" /></button>
       </div>
     </section>
+    <section aria-labelledby="player-label">
+      <h3 id="player-label">播放器组件</h3>
+      <div class="rows">
+        <PlayerCacheSetting standalone />
+      </div>
+    </section>
   </div>
 </template>
 <script setup lang="ts">
@@ -104,6 +110,7 @@ import {
   toggleHolidayPreview,
 } from '../companion/holiday'
 import RoomIcon from './RoomIcon.vue'
+import PlayerCacheSetting from '../components/PlayerCacheSetting.vue'
 
 defineEmits<{ switch: []; about: [] }>()
 const intervals = dogIntervalOptions.map(({ value, label }) => ({ id: value, label }))
@@ -138,7 +145,9 @@ a {
   text-align: left;
   text-decoration: none;
 }
-.rows > :deep(*) {
+.rows > :deep(button),
+.rows > .outfit,
+.rows > .outfit-preview {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -148,7 +157,9 @@ a {
   font-weight: 600;
   gap: 8px;
 }
-.rows > :deep(* + *) {
+.rows > :deep(* + button),
+.rows > .outfit,
+.rows > .outfit-preview {
   border-top: 1px solid #e6eff4;
 }
 .rows > :deep(.choice),

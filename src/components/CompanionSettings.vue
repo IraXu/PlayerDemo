@@ -211,6 +211,7 @@
         </section>
         <div class="classic-links">
           <button class="to-seaside" @click="open = false; emit('switch')">界面风格<span>切换新版 ⇄</span></button>
+          <PlayerCacheSetting />
           <button class="open-about" @click="about = true">关于<span>→</span></button>
         </div>
       </div>
@@ -229,6 +230,7 @@ import AboutHeader from '../room/AboutHeader.vue'
 import ProjectAbout from '../room/ProjectAbout.vue'
 import { Button, Modal } from '../ui'
 import DogArtwork from './DogArtwork.vue'
+import PlayerCacheSetting from './PlayerCacheSetting.vue'
 import {
   dogIntervalOptions,
   dogOptions,
@@ -317,7 +319,7 @@ function openHolidayPage(outfit: HolidayOutfit) {
 .settings-btn[aria-expanded='true']{background:#eaf2f7;color:#42677f}
 .settings-btn:focus-visible{outline:2px solid #9fbfd5;outline-offset:2px}
 
-.classic-links button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 6px;min-height:46px;color:inherit;background:none;border:0;border-top:1px solid #15304d20}
+.classic-links > :deep(button){display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 6px;min-height:46px;color:inherit;background:none;border:0;border-top:1px solid #15304d20}
 .classic-links span{font-size:13px}
 .settings-panel{display:grid;gap:12px;text-align:left}
 

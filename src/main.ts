@@ -7,9 +7,19 @@ createApp(App).mount('#app')
 
 // 只在生产环境注册，开发时避免缓存干扰热更新
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register(`${import.meta.env.BASE_URL}sw.js`)
-      .catch(() => undefined)
-  })
+  async function checkUpdate() {
+    try {
+      const registration = await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
+        updateViaCache: 'none',
+      })
+      if (registration.active && !registration.installing && !registration.waiting) {
+        await registration.update()
+      }
+    } catch {
+      // 离线、浏览器禁用或安装失败，下次联网/打开页面再检查。
+    }
+  }
+  // 图片等非关键资源可能加载较慢，页面挂载后即可在后台检查。
+  void checkUpdate()
+  window.addEventListener('online', checkUpdate)
 }

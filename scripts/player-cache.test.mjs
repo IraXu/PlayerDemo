@@ -1,0 +1,222 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { after, before, test } from 'node:test'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+
+// 使用真实构建产物和浏览器 SW。在同一站点切换版本，不连接摄像头。
+const manifest = JSON.parse(readFileSync('dist/player-assets.json', 'utf8'))
+const current = 'shiqi-cat-room-player-' + manifest.version
+const files = manifest.files.map(({ name }) => name)
+const mixed = 'shiqi-cat-room-v8'
+const separate = 'shiqi-cat-room-player-26d8a8ccf8ef'
+const other = 'another-pages-project'
+const sw = readFileSync('dist/sw.js', 'utf8')
+let browser, server, base, deployed, failure, downloads
+
+before(async () => {
+  const executablePath = process.env.CHROMIUM_PATH || [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Helium.app/Contents/MacOS/Helium',
+    '/usr/bin/chromium',
+    '/usr/bin/google-chrome',
+  ].find((path) => existsSync(path))
+  browser = await chromium.launch({ executablePath, args: ['--no-proxy-server'] })
+  server = await preview({
+    preview: { host: '127.0.0.1', port: 0 },
+    plugins: [{
+      name: 'simulate-player-deploy',
+      configurePreviewServer({ middlewares }) {
+        middlewares.use((req, res, next) => {
+          const file = new URL(req.url, 'http://localhost').pathname.replace(/^\/PlayerDemo\//, '')
+          if (file === 'seed.html') {
+            res.setHeader('Content-Type', 'text/html')
+            return res.end('<!doctype html><title>旧版</title>')
+          }
+          if (file === 'sw.js') {
+            res.setHeader('Content-Type', 'application/javascript')
+            res.setHeader('Cache-Control', 'no-store')
+            return res.end(deployed)
+          }
+          if (files.includes(file)) {
+            downloads.push(file)
+            if (failure && file.endsWith('/worker.js')) {
+              if (failure === 'offline') return req.socket.destroy()
+              res.setHeader('Content-Type', 'application/javascript')
+              return res.end('/* stale */')
+            }
+          }
+          next()
+        })
+      },
+    }],
+  })
+  base = server.resolvedUrls.local[0]
+})
+after(async () => {
+  await browser?.close()
+  await server?.close()
+})
+
+async function upgrade(t, oldKey, fail) {
+  downloads = []
+  failure = fail
+  deployed = "self.addEventListener('activate', e => e.waitUntil(self.clients.claim()))"
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  page.setDefaultTimeout(60000)
+  await page.addInitScript(() => {
+    localStorage.setItem('shiqi-room-layout', 'seaside')
+    navigator.sendBeacon = () => false
+    const send = window.fetch
+    window.fetch = (request, options) => {
+      if (new URL(request.url || request, location.href).origin !== location.origin) return Promise.reject(new TypeError())
+      return send(request, options)
+    }
+  })
+  await page.goto(base + 'seed.html')
+  await page.evaluate(async ({ oldKey, other }) => {
+    await navigator.serviceWorker.register('./sw.js')
+    await navigator.serviceWorker.ready
+    await (await caches.open(other)).put('./other', new Response('preserve'))
+    if (oldKey) await (await caches.open(oldKey)).put('./worker.js?old=1', new Response('old'))
+  }, { oldKey, other })
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  deployed = sw
+  // 仅打开新版页面，不点击播放或设置。
+  await page.goto(base, { waitUntil: 'domcontentloaded' })
+  return page
+}
+
+async function waitForCaches(page, predicate) {
+  const deadline = Date.now() + 60000
+  while (true) {
+    const state = await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.ready
+      return { names: await caches.keys(), installing: !!reg.installing, waiting: !!reg.waiting, active: reg.active?.state }
+    })
+    if (predicate(state.names) && !state.installing && !state.waiting && state.active === 'activated') return
+    if (Date.now() > deadline) assert.fail(JSON.stringify({ state, downloads }))
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+}
+
+async function checkUpgrade(page, oldKey) {
+  await waitForCaches(page, names => !names.includes(oldKey))
+  const names = await page.evaluate(() => caches.keys())
+  assert.ok(names.includes(other))
+  assert.ok(names.includes(current))
+  assert.equal(files.length, 6)
+  assert.deepEqual([...downloads].sort(), [...files].sort())
+  const sizes = await page.evaluate(async ({ current, files }) => {
+    const cache = await caches.open(current)
+    return Promise.all(files.map(async file => (await (await cache.match(file)).arrayBuffer()).byteLength))
+  }, { current, files })
+  assert.deepEqual(sizes, manifest.files.map(file => file.size))
+  await page.evaluate(async files => {
+    for (const name of files) await (await fetch(name)).arrayBuffer()
+  }, files)
+  assert.equal(downloads.length, 6)
+}
+
+// SDK 和 iPhone 桥接入口都必须从新目录启动。仅等 Worker 就绪，不发送取流指令。
+async function checkPlayerWorkers(page) {
+  const workerUrl = await page.evaluate(async () => {
+    const directory = document.querySelector('meta[name="player-directory"]').content
+    const sdk = document.createElement('script')
+    sdk.src = directory + 'hmwebplayer.js'
+    await new Promise((resolve, reject) => {
+      sdk.onload = resolve
+      sdk.onerror = () => reject(new Error('SDK 加载失败'))
+      document.head.append(sdk)
+    })
+    let url
+    const Original = window.Worker
+    try {
+      window.Worker = class { constructor(path) { url = path } }
+      new window.HMWebPlayer({ container: document.createElement('div') }).start()
+    } finally {
+      window.Worker = Original
+    }
+    for (const path of [url, directory + 'mms-worker.js']) {
+      const worker = new Worker(path)
+      try {
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('Worker 启动超时 ' + path)), 10000)
+          worker.onmessage = () => { clearTimeout(timer); resolve() }
+          worker.onerror = e => { clearTimeout(timer); reject(new Error(e.message)) }
+        })
+      } finally {
+        worker.terminate()
+      }
+    }
+    return url
+  })
+  assert.equal(workerUrl, new URL('player/' + manifest.version + '/worker.js', base).href)
+}
+
+for (const key of [mixed, separate]) {
+  test('自动升级并复用播放器缓存 ' + key, async t => {
+    const page = await upgrade(t, key)
+    await checkUpgrade(page, key)
+    if (key === mixed) await checkPlayerWorkers(page)
+    // 只更新页面版本时，保留已验证的组件。
+    const oldShell = await page.evaluate(async prefix => (await caches.keys()).find(k => k.startsWith(prefix) && !k.includes('player-')), 'shiqi-cat-room-')
+    deployed = sw.replace(/const VERSION = '[^']+'/, "const VERSION = 'ui-only'")
+    await page.evaluate(async () => (await navigator.serviceWorker.ready).update())
+    await waitForCaches(page, names => !names.includes(oldShell))
+    assert.equal(downloads.length, 6)
+    assert.ok(await page.evaluate(name => caches.has(name), current))
+  })
+}
+
+for (const fail of ['offline', 'corrupt']) {
+  test('升级失败保留旧缓存，恢复联网自动重试 ' + fail, async t => {
+    const page = await upgrade(t, mixed, fail)
+    await waitForCaches(page, names => names.includes(current))
+    assert.equal(await page.evaluate(async name => (await (await caches.open(name)).match('./worker.js?old=1')).text(), mixed), 'old')
+    assert.equal(await page.evaluate(async name => (await (await caches.open(name)).keys()).length, current), 0)
+    failure = null
+    downloads = []
+    await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    await checkUpgrade(page, mixed)
+  })
+}
+
+test('没有旧播放器缓存时按需下载', async t => {
+  const page = await upgrade(t, null)
+  await waitForCaches(page, names => names.some(k => k.startsWith('shiqi-cat-room-')))
+  assert.equal(downloads.length, 0)
+  assert.equal(await page.evaluate(() => document.querySelector('meta[name="player-directory"]').content), 'player/' + manifest.version + '/')
+  await page.evaluate(async name => {
+    await (await fetch(name)).arrayBuffer()
+    await (await fetch('worker.js')).arrayBuffer()
+  }, files.find(name => name.endsWith('/worker.js')))
+  assert.equal(downloads.length, 1)
+})
+
+test('生产版设置显示真实组件数量和大小，补齐后可重新下载', async t => {
+  const page = await upgrade(t, null)
+  await waitForCaches(page, names => names.some(k => k.startsWith('shiqi-cat-room-')))
+  await page.evaluate(async name => (await fetch(name)).arrayBuffer(), files[0])
+  await page.locator('.room-nav button[aria-label="设置"]').click()
+  const row = page.locator('.player-cache')
+  await row.getByText('1 / 6 项').waitFor()
+  await row.getByRole('button', { name: '补全缓存' }).click()
+  await row.getByText('已就绪').waitFor()
+  await row.getByText('6 / 6 项').waitFor()
+  await row.getByText((manifest.totalBytes / 1024 / 1024).toFixed(1) + ' MB', { exact: true }).waitFor()
+  assert.deepEqual([...downloads].sort(), [...files].sort())
+  if (process.env.ROOM_SHOTS) await page.screenshot({ path: process.env.ROOM_SHOTS + '/cache-desktop.png' })
+  downloads = []
+  await row.getByRole('button', { name: '重新下载' }).click()
+  await page.getByRole('button', { name: '确认下载' }).click()
+  await row.getByText('已就绪').waitFor()
+  assert.deepEqual([...downloads].sort(), [...files].sort())
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('.room-tab .player-cache').waitFor()
+  await row.evaluate(el => el.scrollIntoView({ block: 'end' }))
+  const box = await row.boundingBox()
+  assert.ok(box.y + box.height < (await page.locator('.room-nav').boundingBox()).y)
+  if (process.env.ROOM_SHOTS) await page.screenshot({ path: process.env.ROOM_SHOTS + '/cache-phone.png' })
+})

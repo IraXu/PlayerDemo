@@ -5,6 +5,11 @@
 
 let loading: Promise<void> | null = null
 
+function playerUrl(name: string) {
+  const directory = document.querySelector<HTMLMetaElement>('meta[name="player-directory"]')?.content ?? ''
+  return import.meta.env.BASE_URL + directory + name
+}
+
 export function loadPlayerSdk(): Promise<void> {
   if (typeof window === 'undefined') {
     return Promise.reject(new Error('播放器加载失败，请刷新重试'))
@@ -13,7 +18,7 @@ export function loadPlayerSdk(): Promise<void> {
 
   loading ??= new Promise<void>((resolve, reject) => {
     const script = document.createElement('script')
-    script.src = `${import.meta.env.BASE_URL}hmwebplayer.js`
+    script.src = playerUrl('hmwebplayer.js')
     script.async = true
     script.onload = () => {
       if (typeof window.HMWebPlayer === 'function') {
@@ -50,15 +55,35 @@ let bridged = false
 let bridgeFailed = false
 let originalWorker: typeof Worker | null = null
 
+const BRIDGE_FAIL_KEY = 'cat-ios-mms-bridge-failed'
+const BRIDGE_FAIL_TTL = 7 * 24 * 3600 * 1000
+
+function bridgeRecentlyFailed(): boolean {
+  try {
+    const saved = Number(localStorage.getItem(BRIDGE_FAIL_KEY) || 0)
+    if (!saved) return false
+    if (Date.now() - saved < BRIDGE_FAIL_TTL) return true
+    localStorage.removeItem(BRIDGE_FAIL_KEY)
+  } catch {
+    /* 隐私模式忽略 */
+  }
+  return false
+}
+
 export function isManagedMseBridged(): boolean {
   return bridged
 }
 
-/** 桥接后的 MSE 播不了这路流：本次会话退回 canvas，别反复重试 */
+/** 桥接后的 MSE 播不了这路流：本次会话退回 canvas，并记住失败，别每次都黑屏重试 */
 export function failManagedMseBridge(): void {
   if (!bridged) return
   bridged = false
   bridgeFailed = true
+  try {
+    localStorage.setItem(BRIDGE_FAIL_KEY, String(Date.now()))
+  } catch {
+    /* 隐私模式忽略 */
+  }
   delete (window as MmsWindow).MediaSource
   if (originalWorker) {
     window.Worker = originalWorker
@@ -71,7 +96,7 @@ export function failManagedMseBridge(): void {
  * SDK 的解封装 worker 也会检查 MediaSource，所以同时包一层 worker。
  */
 export function bridgeManagedMse(): void {
-  if (bridged || bridgeFailed) return
+  if (bridged || bridgeFailed || bridgeRecentlyFailed()) return
   if (typeof window.MediaSource !== 'undefined') return
   const ManagedMse = (window as MmsWindow).ManagedMediaSource
   if (typeof ManagedMse !== 'function') return
@@ -91,7 +116,7 @@ function wrapPlayerWorker() {
       const url = String(scriptURL)
       // 只替换播放器的解封装线程入口，其余 worker 保持原样。
       // 注意不能换成 blob URL：worker 里的 wasm 是按脚本位置相对加载的。
-      super(isPlayerWorker(url) ? `${import.meta.env.BASE_URL}mms-worker.js` : scriptURL, options)
+      super(isPlayerWorker(url) ? playerUrl('mms-worker.js') : scriptURL, options)
     }
   }
 }

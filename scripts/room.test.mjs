@@ -157,6 +157,96 @@ for (const mobile of [true, false])
     assert.equal(await page.evaluate(() => localStorage.getItem('shiqi-room-layout')), 'classic')
   })
 
+for (const classic of [true, false])
+  test((classic ? '旧版' : '新版') + '播放器缓存可补齐、确认重下、取消和重试', async (t) => {
+    const { page, click, nav, snap } = await room(t, true, classic)
+    const id = classic ? 'classic' : 'seaside'
+    await page.setViewportSize({ width: 320, height: 740 })
+    const files = [{ name: 'worker.js', size: 2048 }, { name: 'mms-worker.js', size: 1 }]
+    await page.route('**/player-assets.json?*', (route) =>
+      route.fulfill({ json: { version: 'test', totalBytes: 2049, files } }),
+    )
+    const requests = []
+    let fail = false
+    let hold
+    for (const file of files) {
+      await page.route('**/' + file.name + '?*refresh=*', async route => {
+        requests.push(file.name)
+        if (hold) await hold
+        if (fail) return route.abort()
+        return route.fulfill({ body: 'x'.repeat(file.size) })
+      })
+    }
+    if (classic) await click('.settings-btn')
+    else await nav('设置')
+    const row = page.locator('.player-cache')
+    const action = name => row.getByRole('button', { name, exact: true })
+    const cacheEntry = () => page.evaluate(async () => (await (await caches.open('shiqi-cat-room-player-test')).match('/worker.js')).text())
+    const check = async state => {
+      await row.evaluate(el => el.scrollIntoView({ block: 'nearest' }))
+      if (!classic) {
+        const box = await row.boundingBox()
+        assert.ok(box.y + box.height <= (await page.locator('.room-nav').boundingBox()).y)
+      }
+      assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth))
+      assert.ok((await row.locator('.pc-action').boundingBox()).height >= 44)
+      await snap(id + '-' + state)
+    }
+    await action('下载全部').waitFor()
+    if (classic) assert.match(await row.innerText(), /播放器缓存/)
+    else assert.equal(await page.locator('.preferences > section:last-child h3').innerText(), '播放器组件')
+    await check('empty')
+    await page.evaluate(async () => {
+      const cache = await caches.open('shiqi-cat-room-player-test')
+      await cache.put('/worker.js', new Response('old'))
+    })
+    await row.getByText(/99%/).waitFor()
+    await check('partial')
+    const sheet = page.getByRole('dialog', { name: '重新下载播放器组件？' })
+    await action('重新下载').click()
+    await sheet.getByText(/约 2 KB/).waitFor()
+    await snap(id + '-confirm')
+    await page.goBack()
+    await sheet.waitFor({ state: 'detached' })
+    assert.equal(requests.length, 0)
+    await action('补全缓存').click()
+    const complete = row.getByText('播放器组件已全部缓存。若遇到黑屏或加载异常，可尝试重新下载。')
+    await complete.waitFor()
+    assert.deepEqual(requests, ['mms-worker.js'])
+    assert.equal(await cacheEntry(), 'old')
+    assert.equal(await row.getByRole('progressbar').getAttribute('aria-valuenow'), '100')
+    await check('full')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await check('full390')
+    const replace = async name => {
+      await action(name).click()
+      await sheet.getByRole('button', { name: '确认下载' }).click()
+      await sheet.waitFor({ state: 'detached' })
+    }
+    let resume
+    hold = new Promise(r => { resume = r })
+    await replace('重新下载')
+    await row.getByText('下载中 0%').waitFor()
+    await check('busy')
+    await action('取消').click()
+    resume()
+    hold = null
+    await complete.waitFor()
+    assert.equal(await cacheEntry(), 'old')
+    fail = true
+    await replace('重新下载')
+    await action('重试').waitFor()
+    assert.match(await row.innerText(), /已保留本地缓存/)
+    assert.equal(await row.getByRole('progressbar').getAttribute('aria-valuenow'), '100')
+    await check('retry')
+    assert.equal(await cacheEntry(), 'old')
+    fail = false
+    await replace('重试')
+    await complete.waitFor()
+    assert.equal(await cacheEntry(), 'x'.repeat(2048))
+    assert.deepEqual(requests.slice(-2), ['worker.js', 'mms-worker.js'])
+  })
+
 test('手机主导航、返回键、信件翻页和设置', async (t) => {
   const { page, click, nav, snap } = await room(t)
   for (const [width, height] of [
@@ -262,8 +352,11 @@ test('手机主导航、返回键、信件翻页和设置', async (t) => {
   await page.getByText('更新日志').waitFor()
   await snap('about')
   assert.equal(await page.locator('header.nested h2').innerText(), '关于')
+  const latest = page.locator('.about-project li').first()
+  assert.equal(await latest.locator('strong').innerText(), 'v2.0.1 · 优化播放体验')
+  assert.match(await latest.innerText(), /iPhone.*兼容模式.*重连.*播放器组件.*重新下载/s)
   assert.equal(
-    await page.locator('.about-project li p').first().innerText(),
+    await page.locator('.about-project li').nth(1).locator('p').innerText(),
     '超万行代码变更，逗猫室步入 2.0 时代～UI/UX和交互体验全面焕新！电脑端和手机端完全独立的布局。希望十七能喜欢，希望十七能多来逗猫！',
   )
   assert.equal(
@@ -281,7 +374,7 @@ test('手机主导航、返回键、信件翻页和设置', async (t) => {
   await page.setViewportSize({ width: 320, height: 650 })
   await snap('about320')
   await page.setViewportSize({ width: 390, height: 844 })
-  assert.equal(await page.locator('.about-project li strong').first().innerText(), '风格焕新')
+  assert.equal(await page.locator('.about-project li strong').nth(1).innerText(), '风格焕新')
   await page.locator('.about-project li').last().scrollIntoViewIfNeeded()
   assert.ok((await page.locator('header.nested button').boundingBox()).y >= 0)
   await page.goBack()
