@@ -10,6 +10,16 @@
     <meta name="apple-mobile-web-app-title" content="逗猫室" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script>
+      // 入口模块下载失败时 Vue 还没启动，由静态页给出可操作的提示。
+      function onEntryError(event) {
+        if (!(event.target instanceof HTMLScriptElement) || event.target.type !== 'module') return
+        const boot = document.querySelector('.boot')
+        if (boot) boot.textContent = '页面脚本加载失败，请刷新重试。若仍失败，请检查 assets 目录和脚本类型。'
+      }
+      window.addEventListener('error', onEntryError, true)
+      window.addEventListener('load', () => window.removeEventListener('error', onEntryError, true), { once: true })
+    </script>
     <!-- preload-room -->
     <title>十七的逗猫室</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

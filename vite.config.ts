@@ -2,10 +2,14 @@ import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 // 在入口模块执行前请求所选界面。只遍历静态依赖，样式仍由 Vite 在切换界面时应用。
-function preloadRoom(base: string): Plugin {
+function preloadRoom(): Plugin {
+  let base: string
   return {
     name: 'preload-room',
     apply: 'build',
+    configResolved(config) {
+      base = config.base
+    },
     transformIndexHtml(html, { bundle, chunk }) {
       if (!bundle || !chunk) return
       const outputs = bundle
@@ -58,11 +62,11 @@ function preloadRoom(base: string): Plugin {
   }
 }
 
-export default defineConfig(({ mode }) => {
-  const base = mode === 'production' ? '/PlayerDemo/' : '/'
+export default defineConfig(({ command }) => {
   return {
-    base,
-    plugins: [vue(), preloadRoom(base)],
+    // 同一份静态包可部署到 OSS 根目录、任意子目录或 GitHub Pages。
+    base: command === 'build' ? './' : '/',
+    plugins: [vue(), preloadRoom()],
     // 合并多个弹窗共享的小模块，避免首屏为每个图标单独发起请求。
     build: {
       rolldownOptions: {

@@ -25,6 +25,8 @@ before(async () => {
   ].find((path) => existsSync(path))
   browser = await chromium.launch({ executablePath, args: ['--no-proxy-server'] })
   server = await preview({
+    // 继续在子目录验证播放器缓存和 SW，确保没有错误地回退到站点根目录。
+    base: '/PlayerDemo/',
     preview: { host: '127.0.0.1', port: 0 },
     plugins: [{
       name: 'simulate-player-deploy',
@@ -308,6 +310,36 @@ test('生产版设置显示真实组件数量和大小，补齐后可重新下�
   const box = await row.boundingBox()
   assert.ok(box.y + box.height < (await page.locator('.room-nav').boundingBox()).y)
   if (process.env.ROOM_SHOTS) await page.screenshot({ path: process.env.ROOM_SHOTS + '/cache-phone.png' })
+})
+
+test('同一静态包可从根目录和任意子目录的 index.html 启动，入口脚本缺失时给出提示', async t => {
+  for (const prefix of ['/', '/oss/demo/']) {
+    const page = await browser.newPage({ serviceWorkers: 'block', reducedMotion: 'reduce' })
+    t.after(() => page.close())
+    page.setDefaultTimeout(10000)
+    const root = new URL(prefix, base).href
+    const missing = []
+    // 只提供对应目录下的真实文件，不让 SPA 回退或开发服务器掩盖路径错误。
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url())
+      if (url.origin !== new URL(root).origin || route.request().method() !== 'GET') return route.abort()
+      const path = 'dist/' + url.pathname.slice(prefix.length)
+      if (url.href.startsWith(root) && existsSync(path)) return route.fulfill({ path })
+      missing.push(url.pathname)
+      return route.fulfill({ status: 404 })
+    })
+    await page.addInitScript(() => {
+      navigator.sendBeacon = () => false
+      localStorage.setItem('shiqi-room-layout', 'seaside')
+    })
+    await page.goto(root + 'index.html')
+    await page.locator('.cover-wand').waitFor()
+    assert.deepEqual(missing, [])
+    await page.route('**/assets/index-*.js', route => route.fulfill({ status: 404 }))
+    await page.reload()
+    await page.getByText('页面脚本加载失败', { exact: false }).waitFor()
+    await page.close()
+  }
 })
 
 test('两种界面只加载所选风格的脚本和样式，切换时不刷新播放器容器', async t => {

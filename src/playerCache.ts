@@ -76,7 +76,7 @@ async function loadManifest(signal?: AbortSignal): Promise<PlayerAssetManifest> 
 }
 
 function assetUrl(name: string): string {
-  return new URL(`${import.meta.env.BASE_URL}${name}`, window.location.origin).href
+  return new URL(`${import.meta.env.BASE_URL}${name}`, document.baseURI).href
 }
 
 // 旧版 SW 只返回版本号，仍可通过独立清单读取文件大小。
